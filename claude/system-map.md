@@ -13,7 +13,7 @@
 |---|---|---|---|---|---|
 | 業務客戶拜訪系統 | DarciaChen/sales-visit-system（private） | main | 客戶拜訪紀錄 Web App（Apps Script） | repo 根目錄 交接摘要.md、事故紀錄.md；CLAUDE.md 的 sales-visit-system 節 | 使用中 |
 | LINE 助理機器人 | DarciaChen/sales-visit-system（private） | linebot-gas（與 main 無共用檔案） | 生活與工作助理：一般問答、SCR 查價選型、銷售資料查詢、手冊問答、業績分析、IG 蒐集、轉 Claude 深入研究；權限分 一般／工作／擁有者 | 該分支 README.md；資料來源寫在 gas/Code.js（SALES_SHEETS）、gas/Biz.js（BIZ_FOLDER）、gas/Scr.js | 使用中，push 該分支即自動測試＋部署 |
-| LINE 機器人舊版（Render） | DarciaChen/linebot-gemini（private） | main；upgrade-2026-11（PR #1 未合併） | Node.js 版，現僅作備援（機器人指令「切回Render」） | 該 repo README（在 upgrade 分支） | 備援，待決定封存或合併 |
+| LINE 機器人舊版（Render） | DarciaChen/linebot-gemini（private） | main；upgrade-2026-11（PR #1 未合併） | Node.js 版，現僅作備援（機器人指令「切回Render」） | 該 repo README（在 upgrade 分支） | 備援（2026-12-01 Darcia 決定保留，不封存、不合併） |
 | 個人工具庫＋作業制度 | DarciaChen/pub（public） | main | GitHub Pages 單檔 HTML 工具；claude/ 為作業制度 | index.html 的 ITEMS；claude/CLAUDE.md | 使用中 |
 | 作戰中心 | DarciaChen/work-center（public） | main | 單頁 index.html（標題「作戰中心」）；用途【待確認】 | 該 repo index.html | 2026-08 後未更新【待確認是否仍使用】 |
 | LOOPR RC-50 | DarciaChen/loopr-RC-50（public） | main | 網頁版 Loop Station（音樂） | 該 repo loopr.html | 2026-06 後未更新 |
@@ -29,8 +29,8 @@
 claude.ai 專案只是討論區，結論一律寫回 repo。專案名稱與負責系統：
 - 系統層級 優化：作業制度、系統架構
 - （待補）生活助理專案 →
-- （待補）業務拜訪系統開發專案 →
-- （待補）業績分析報表專案 →
+- （待補，Darcia 整併工作專案中）客戶拜訪系統專案 →
+- （待補，Darcia 整併工作專案中）業績分析專案 →
 
 ## 更新規則
 - 新建 repo、新分支、新資料表、新機器人功能、或系統停用時：同一次任務內更新本檔，交付訊息寫「已更新系統地圖」。（CLAUDE.md 硬規則 5）
