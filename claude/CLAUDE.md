@@ -41,6 +41,10 @@ Claude Code 本機找不到檔案時，改 fetch 上述 URL。
   行動場景走「部署工具庫」Apps Script 端點（通關語欄位名為 secret；完整規格存於
   Claude 記憶與各 Project instructions）。部署成功的唯一依據是回傳的 commit SHA；
   Pages URL 與 raw URL 有 CDN 快取，不作為驗證依據。ITEMS 登錄用選填 entry 欄位。
+- LINE 助理改功能／部署：Claude 可自己改＋自己部署（掛 sales-visit-system repo 的 linebot-gas 分支，push 即自動測試＋部署）。
+  流程、驗證與注意事項見 claude/system-map.md「Claude 能直接動手的串接」。
+- 生圖素材（遊戲角色等）：走 LINE 助理的貼紙 API（Cloudflare Flux），網址向 Darcia 要（LINE 私訊「貼紙金鑰」），
+  不寫進任何檔案。去背後自己加統一白邊，再嵌進單檔 HTML。
 - Conch 技術支援：P50 校正用 Modbus 暫存器 0x201 / 0x203（Pt100 兩點線性校正）。
   所有暫存器值與接線建議必須引用手冊或規格檔，不得背誦。
 - 行銷文案：工程師痛點導向、短句、繁體中文。品質判準見 judgment-rubrics.md 文案節。
