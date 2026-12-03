@@ -1,6 +1,6 @@
 # 系統地圖：Darcia 所有系統在哪裡
 
-版本 2026-12-01。本檔是「上帝視角」的總索引：只寫每個系統在哪個 repo、哪個分支、做什麼、細節去哪看。
+版本 2026-12-03。本檔是「上帝視角」的總索引：只寫每個系統在哪個 repo、哪個分支、做什麼、細節去哪看。
 本 repo 是公開的：這裡只放 repo 與分支名稱，不放試算表 ID、資料夾 ID、token、端點網址。
 那些細節放在各系統自己的私有 repo 裡。
 
@@ -12,12 +12,35 @@
 | 系統 | Repo（可見度） | 分支 | 用途 | 細節去哪看 | 狀態 |
 |---|---|---|---|---|---|
 | 業務客戶拜訪系統 | DarciaChen/sales-visit-system（private） | main | 客戶拜訪紀錄 Web App（Apps Script） | repo 根目錄 交接摘要.md、事故紀錄.md；CLAUDE.md 的 sales-visit-system 節 | 使用中 |
-| LINE 助理機器人 | DarciaChen/sales-visit-system（private） | linebot-gas（與 main 無共用檔案） | 生活與工作助理：一般問答、SCR 查價選型、銷售資料查詢、手冊問答、業績分析、IG 蒐集、轉 Claude 深入研究；權限分 一般／工作／擁有者 | 該分支 README.md；資料來源寫在 gas/Code.js（SALES_SHEETS）、gas/Biz.js（BIZ_FOLDER）、gas/Scr.js | 使用中，push 該分支即自動測試＋部署 |
+| LINE 助理機器人 | DarciaChen/sales-visit-system（private） | linebot-gas（與 main 無共用檔案） | 生活與工作助理：一般問答、SCR 查價選型、銷售資料查詢、手冊問答、業績分析、IG 蒐集、轉 Claude 深入研究、貼紙生圖（Cloudflare Flux，存雲端硬碟）＋給 Claude 批次生圖的貼紙 API；權限分 一般／工作／擁有者 | 該分支 README.md；資料來源寫在 gas/Code.js（SALES_SHEETS）、gas/Biz.js（BIZ_FOLDER）、gas/Scr.js；生圖在 gas/Sticker.js、gas/StickerApi.js | 使用中，push 該分支即自動測試＋部署（見下方「Claude 能直接動手的串接」） |
 | LINE 機器人舊版（Render） | DarciaChen/linebot-gemini（private） | main；upgrade-2026-11（PR #1 未合併） | Node.js 版，現僅作備援（機器人指令「切回Render」） | 該 repo README（在 upgrade 分支） | 備援（2026-12-01 Darcia 決定保留，不封存、不合併） |
 | 個人工具庫＋作業制度 | DarciaChen/pub（public） | main | GitHub Pages 單檔 HTML 工具；claude/ 為作業制度 | index.html 的 ITEMS；claude/CLAUDE.md | 使用中 |
 | 作戰中心 | DarciaChen/work-center（public） | main | 單頁 index.html（標題「作戰中心」）；用途【待確認】 | 該 repo index.html | 2026-08 後未更新【待確認是否仍使用】 |
 | LOOPR RC-50 | DarciaChen/loopr-RC-50（public） | main | 網頁版 Loop Station（音樂） | 該 repo loopr.html | 2026-06 後未更新 |
 | voicebox | DarciaChen/voicebox（public，fork） | — | 他人專案的 fork；用途【待確認】 | — | 2026-04 後未更新 |
+
+## Claude 能直接動手的串接（2026-12-03 實測可用）
+不寫任何網址、金鑰、ID；那些在私有 repo 或 Apps Script 的 Script Properties。
+
+1. **改 LINE 助理並部署（不用 Darcia 開電腦）**
+   - 在雲端 Code／claude.ai 對話用 add_repo 掛上 DarciaChen/sales-visit-system（push 權限），clone `linebot-gas` 分支。
+   - 改 `gas/*.js` → 本機跑 `node test/run.js`（全過才推）→ push 到 `linebot-gas`。
+   - GitHub Actions（.github/workflows/linebot-deploy.yml）自動：離線測試 → clasp push → `clasp deploy -i` 更新同一個部署（網址不變）→ 結果寫回 `state/last-run.txt`。
+   - 驗證：看 Actions run 成功＋`state/last-run.txt` 的「結果: 成功」與 commit；必要時用錯的金鑰打線上網址，確認新路由有回應。
+   - 推之前先比對線上程式與 repo 是否一致（教訓 2026-07-23：clasp push --force 會蓋掉線上直接改過的程式）。比對方法：Google 雲端硬碟連線匯出 Apps Script 專案「LINE助理」（download_file_content，exportMimeType = `application/vnd.google-apps.script+json`），逐檔比對 `gas/*.js`。
+   - 新增 .js 檔時，test/run.js 的檔案清單要一起加，否則測試讀不到。
+2. **貼紙生圖 API（Claude 批次生遊戲素材）**
+   - LINE 助理 Web App 的 `stkapi` 路由：給主題或整段英文提示詞，回 JSON（jpg base64），可指定純色背景、可不存檔。
+   - 金鑰只存在 Script Properties（STICKER_API_KEY），只能生圖。Darcia 在 LINE 私訊機器人「貼紙金鑰」取得完整網址、「貼紙金鑰重設」換新（舊的立即失效）。
+   - 網址只放在 Claude 工作環境的私檔，不寫進任何 repo、記憶、文件。
+   - Cloudflare flux-1-schnell 不接受 seed 參數（實測 400），同一提示詞每次結果不同。
+3. **Google 雲端硬碟（claude.ai 的 Google Drive 連線）**
+   - 可搜尋、下載雲端檔案（例：機器人存的貼紙圖在「LINE貼紙（機器人）」資料夾），可匯出 Apps Script 專案原始碼。
+   - 不能修改非該連線建立的檔案（含 Apps Script 專案本身），所以改程式一律走第 1 條。
+4. **網路限制**
+   - Claude 雲端工作環境連得到 script.google.com、GitHub；連不到 api.cloudflare.com（代理回 403）。
+   - 個人方案無法自訂允許網域（官方說明只有 Team／Enterprise 管理員能加），所以呼叫外部 AI 服務一律經由 Apps Script 代轉。
+5. **工具庫部署**：見 CLAUDE.md「高頻任務速查」。
 
 ## 共用資料來源（只列名稱，ID 在私有 repo）
 - 銷售與客戶資料：台南銷貨明細、上海銷貨、客戶拜訪紀錄、台南客戶資料、嘉義名單2025、琦勝查找工具（含 SCR工具 分頁）
