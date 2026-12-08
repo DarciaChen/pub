@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>會議成本計算機</title>
+<style>
+:root {
+  --bg: #f8f9fa;
+  --card: #ffffff;
+  --text: #212529;
+  --muted: #6c757d;
+  --primary: #0d6efd;
+  --primary-hover: #0b5ed7;
+  --danger: #dc3545;
+  --border: #dee2e6;
+  --shadow: 0 2px 8px rgba(0,0,0,0.08);
+  --radius: 12px;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121212;
+    --card: #1e1e1e;
+    --text: #e4e6eb;
+    --muted: #a0a0a0;
+    --primary: #6ea8fe;
+    --primary-hover: #8ab4fe;
+    --danger: #ff6b6b;
+    --border: #333;
+    --shadow: 0 2px 8px rgba(0,0,0,0.4);
+  }
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; -webkit-text-size-adjust: 100%; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  min-height: 100vh;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+header { text-align: center; margin-bottom: 24px; }
+h1 { font-size: 1.75rem; font-weight: 700; color: var(--text); }
+.subtitle { color: var(--muted); font-size: 0.95rem; margin-top: 4px; }
+
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 20px;
+  width: 100%;
+  max-width: 420px;
+  border: 1px solid var(--border);
+}
+.section { margin-bottom: 20px; }
+.section:last-child { margin-bottom: 0; }
+label { display: block; font-size: 1rem; font-weight: 600; margin-bottom: 8px; color: var(--text); }
+.input-row { display: flex; gap: 12px; }
+.input-group { flex: 1; display: flex; flex-direction: column; }
+.input-group.small { flex: 0 0 80px; }
+input[type="number"], select {
+  font-family: inherit;
+  font-size: 1.1rem;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  touch-action: manipulation;
+  -webkit-appearance: none;
+  appearance: none;
+}
+input:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 25%, transparent); }
+input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+input[type=number] { -moz-appearance: textfield; }
+
+.result-box {
+  background: color-mix(in srgb, var(--primary) 12%, var(--card));
+  border: 1px solid color-mix(in srgb, var(--primary) 40%, var(--border));
+  border-radius: 10px;
+  padding: 20px;
+  text-align: center;
+}
+.result-label { font-size: 0.95rem; color: var(--muted); margin-bottom: 6px; }
+.result-value { font-size: 2.5rem; font-weight: 800; color: var(--primary); font-variant-numeric: tabular-nums; line-height: 1.2; }
+.result-detail { font-size: 0.9rem; color: var(--muted); margin-top: 8px; }
+
+.btn-group { display: flex; gap: 12px; margin-top: 8px; }
+button {
+  flex: 1;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  padding: 14px;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.15s, transform 0.05s;
+}
+button:active { transform: scale(0.98); }
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-primary:hover { background: var(--primary-hover); }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-danger:hover { background: color-mix(in srgb, var(--danger) 85%, black); }
+.btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+.btn-ghost:hover { background: var(--bg); }
+
+.presets { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border); }
+.preset-list { display: flex; flex-direction: column; gap: 8px; max-height: 200px; overflow-y: auto; padding-right: 4px; }
+.preset-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 14px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+}
+.preset-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.preset-name { font-weight: 600; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.preset-rate { font-size: 0.85rem; color: var(--muted); }
+.preset-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.icon-btn {
+  width: 36px; height: 36px; padding: 0; display: flex; align-items: center; justify-content: center;
+  border-radius: 8px; background: var(--card); border: 1px solid var(--border); color: var(--text);
+}
+.icon-btn:hover { background: var(--bg); }
+.icon-btn.delete:hover { background: color-mix(in srgb, var(--danger) 15%, var(--card)); border-color: var(--danger); color: var(--danger); }
+.icon-btn svg { width: 18px; height: 18px; stroke-width: 2.5; }
+
+.empty-state { text-align: center; color: var(--muted); font-size: 0.9rem; padding: 20px; }
+footer { margin-top: 32px; text-align: center; font-size: 0.8rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>會議成本計算機</h1>
+  <p class="subtitle">算出每分鐘的成本，開會前先思考必要性</p>
+</header>
+
+<main class="card">
+  <section class="section">
+    <label>參會人數</label>
+    <input type="number" id="people" inputmode="numeric" min="1" max="100" value="1" aria-label="參會人數">
+  </section>
+
+  <section class="section">
+    <label>平均時薪 (元)</label>
+    <div class="input-row">
+      <div class="input-group">
+        <input type="number" id="hourlyRate" inputmode="decimal" min="0" step="0.5" value="300" placeholder="例如 300" aria-label="時薪">
+      </div>
+      <div class="input-group small">
+        <select id="presetSelect" aria-label="選擇常用薪資">
+          <option value="">常用薪資</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <label>會議時長</label>
+    <div class="input-row">
+      <div class="input-group">
+        <input type="number" id="hours" inputmode="numeric" min="0" max="24" value="1" placeholder="時" aria-label="小時">
+      </div>
+      <div class="input-group">
+        <input type="number" id="minutes" inputmode="numeric" min="0" max="59" value="0" placeholder="分" aria-label="分鐘">
+      </div>
+    </div>
+  </section>
+
+  <section class="section result-box" aria-live="polite">
+    <div class="result-label">預估會議總成本</div>
+    <div class="result-value" id="totalCost">NT$ 0</div>
+    <div class="result-detail" id="costDetail">—</div>
+  </section>
+
+  <div class="btn-group">
+    <button type="button" class="btn-primary" id="savePresetBtn">儲存目前時薪為常用</button>
+    <button type="button" class="btn-ghost" id="clearBtn">重設</button>
+  </div>
+
+  <section class="section presets" aria-labelledby="presetTitle">
+    <h2 id="presetTitle" style="font-size:1rem;font-weight:600;margin-bottom:12px;">常用薪資設定</h2>
+    <div class="preset-list" id="presetList" role="list"></div>
+  </section>
+</main>
+
+<footer>資料僅儲存在您的瀏覽器 localStorage，不會上傳任何資料。</footer>
+
+<script>
+(() => {
+  const STORAGE_KEY = 'meetingCostPresets_v1';
+  const peopleEl = document.getElementById('people');
+  const rateEl = document.getElementById('hourlyRate');
+  const hoursEl = document.getElementById('hours');
+  const minutesEl = document.getElementById('minutes');
+  const presetSelect = document.getElementById('presetSelect');
+  const presetList = document.getElementById('presetList');
+  const totalCostEl = document.getElementById('totalCost');
+  const detailEl = document.getElementById('costDetail');
+  const saveBtn = document.getElementById('savePresetBtn');
+  const clearBtn = document.getElementById('clearBtn');
+
+  let presets = [];
+
+  function loadPresets() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) presets = JSON.parse(raw);
+      if (!Array.isArray(presets)) presets = [];
+    } catch (e) { presets = []; }
+    renderPresets();
+  }
+
+  function savePresets() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(presets)); } catch (e) {}
+  }
+
+  function renderPresets() {
+    presetSelect.innerHTML = '<option value="">常用薪資</option>';
+    presetList.innerHTML = '';
+
+    if (presets.length === 0) {
+      presetList.innerHTML = '<div class="empty-state" role="status">尚無常用薪資，計算後可點擊上方按鈕儲存</div>';
+      return;
+    }
+
+    presets.forEach((p, idx) => {
+      const opt = document.createElement('option');
+      opt.value = String(idx);
+      opt.textContent = `${p.name} (${fmtNum(p.rate)} 元/時)`;
+      presetSelect.appendChild(opt);
+
+      const li = document.createElement('div');
+      li.className = 'preset-item';
+      li.role = 'listitem';
+      li.innerHTML = `
+        <div class="preset-info">
+          <span class="preset-name">${escapeHtml(p.name)}</span>
+          <span class="preset-rate">${fmtNum(p.rate)} 元 / 時</span>
+        </div>
+        <div class="preset-actions">
+          <button class="icon-btn use-btn" data-index="${idx}" aria-label="套用 ${escapeHtml(p.name)}">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 18l6-6-6-6"/></svg>
+          </button>
+          <button class="icon-btn delete" data-index="${idx}" aria-label="刪除 ${escapeHtml(p.name)}">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          </button>
+        </div>
+      `;
+      presetList.appendChild(li);
+    });
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function fmtNum(n) {
+    return Number(n).toLocaleString(undefined, {maximumFractionDigits: 2});
+  }
+
+  function calc() {
+    const people = Math.max(1, parseInt(peopleEl.value, 10) || 1);
+    const rate = Math.max(0, parseFloat(rateEl.value) || 0);
+    const h = Math.max(0, parseInt(hoursEl.value, 10) || 0);
+    const m = Math.max(0, Math.min(59, parseInt(minutesEl.value, 10) || 0));
+    const totalHours = h + m / 60;
+    const cost = people * rate * totalHours;
+
+    totalCostEl.textContent = `NT$ ${fmtNum(cost)}`;
+    if (totalHours > 0) {
+      detailEl.textContent = `${people} 人 × ${fmtNum(rate)} 元/時 × ${totalHours.toFixed(2)} 時`;
+    } else {
+      detailEl.textContent = '請輸入會議時長';
+    }
+  }
+
+  function applyPreset(idx) {
+    const p = presets[idx];
+    if (p) {
+      rateEl.value = p.rate;
+      calc();
+    }
+  }
+
+  function deletePreset(idx) {
+    presets.splice(idx, 1);
+    savePresets();
+    renderPresets();
+  }
+
+  function handleSave() {
+    const rate = parseFloat(rateEl.value);
+    if (isNaN(rate) || rate < 0) return alert('請先輸入有效的時薪');
+    const name = prompt('請輸入設定名稱（如：工程師、設計師、專案經理）', '自訂薪資');
+    if (!name || !name.trim()) return;
+    presets.push({ name: name.trim(), rate });
+    savePresets();
+    renderPresets();
+  }
+
+  function handleClear() {
+    peopleEl.value = 1;
+    rateEl.value = 300;
+    hoursEl.value = 1;
+    minutesEl.value = 0;
+    calc();
+  }
+
+  // Events
+  [peopleEl, rateEl, hoursEl, minutesEl].forEach(el => el.addEventListener('input', calc));
+  presetSelect.addEventListener('change', e => { if (e.target.value) applyPreset(Number(e.target.value)); });
+  presetList.addEventListener('click', e => {
+    const useBtn = e.target.closest('.use-btn');
+    const delBtn = e.target.closest('.delete');
+    if (useBtn) applyPreset(Number(useBtn.dataset.index));
+    if (delBtn) deletePreset(Number(delBtn.dataset.index));
+  });
+  saveBtn.addEventListener('click', handleSave);
+  clearBtn.addEventListener('click', handleClear);
+
+  // Init
+  loadPresets();
+  calc();
+})();
+</script>
+</body>
+</html>
