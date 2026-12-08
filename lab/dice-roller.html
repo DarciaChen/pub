@@ -63,46 +63,28 @@
     75%{transform:rotateX(270deg) rotateY(90deg) scale(1.05)}
     100%{transform:rotateX(360deg) rotateY(360deg) scale(1)}
   }
-  .pip{
-    width:18px; height:18px; background:var(--ink);
-    border-radius:50%; box-shadow:inset 0 -2px 4px rgba(0,0,0,.2);
-    flex-shrink:0;
+  .face{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    grid-template-rows:repeat(3,1fr);
+    width:100%; height:100%;
+    padding:12%; gap:8%;
+    box-sizing:border-box;
   }
-  .pip-row{display:flex; gap:10px; justify-content:center}
-  .pip-col{display:flex; flex-direction:column; gap:10px; align-items:center}
-  .face{display:flex; flex-direction:column; justify-content:center; align-items:center; gap:10px; width:100%; height:100%; padding:14px}
-  .face[data-value="1"] .pip-row:first-child{display:none}
-  .face[data-value="1"] .pip-row:last-child{display:none}
-  .face[data-value="1"] .pip-col:first-child .pip:first-child{display:none}
-  .face[data-value="1"] .pip-col:last-child .pip:last-child{display:none}
-  .face[data-value="2"] .pip-col:first-child .pip:last-child{display:none}
-  .face[data-value="2"] .pip-col:last-child .pip:first-child{display:none}
-  .face[data-value="2"] .pip-row:first-child{display:none}
-  .face[data-value="2"] .pip-row:last-child{display:none}
-  .face[data-value="3"] .pip-row:first-child{display:none}
-  .face[data-value="3"] .pip-row:last-child{display:none}
-  .face[data-value="3"] .pip-col:first-child .pip:first-child{display:none}
-  .face[data-value="3"] .pip-col:last-child .pip:last-child{display:none}
-  .face[data-value="4"] .pip-row:first-child{display:none}
-  .face[data-value="4"] .pip-row:last-child{display:none}
-  .face[data-value="5"] .pip-row:first-child{display:none}
-  .face[data-value="5"] .pip-row:last-child{display:none}
-  .face[data-value="5"] .pip-col:first-child .pip:first-child{display:none}
-  .face[data-value="5"] .pip-col:last-child .pip:last-child{display:none}
-  .face[data-value="6"] .pip-row:first-child{display:none}
-  .face[data-value="6"] .pip-row:last-child{display:none}
-  .face[data-value="6"] .pip-col:first-child .pip:first-child{display:none}
-  .face[data-value="6"] .pip-col:first-child .pip:last-child{display:none}
-  .face[data-value="6"] .pip-col:last-child .pip:first-child{display:none}
-  .face[data-value="6"] .pip-col:last-child .pip:last-child{display:none}
+  .pip{
+    width:70%; height:70%;
+    margin:auto;
+    background:var(--ink);
+    border-radius:50%;
+  }
   .count-picker{
-    display:flex; justify-content:center; align-items:center; gap:12px;
+    display:flex; justify-content:center; align-items:center; gap:8px;
     margin-bottom:20px; flex-wrap:wrap;
   }
   .count-btn{
-    width:56px; height:56px; border-radius:16px;
+    width:44px; height:44px; border-radius:12px;
     background:var(--card); border:2px solid var(--ink-light);
-    color:var(--ink); font-size:22px; font-weight:700;
+    color:var(--ink); font-size:18px; font-weight:700;
     display:flex; align-items:center; justify-content:center;
     box-shadow:var(--shadow); transition:.15s;
   }
@@ -130,8 +112,7 @@
   .hint{margin-top:16px; font-size:13px; color:var(--ink-light); text-align:center; max-width:360px; line-height:1.5}
   @media (max-width:380px){
     :root{--dice-size:80px; --gap:12px}
-    .pip{width:14px; height:14px}
-    .count-btn{width:48px; height:48px; font-size:18px}
+    .count-btn{width:40px; height:40px; font-size:16px}
     .roll-btn{height:72px; font-size:22px}
   }
 </style>
@@ -171,6 +152,33 @@
   let values = [];
   let rolling = false;
 
+  const patterns = {
+    1: [5],
+    2: [1,9],
+    3: [1,5,9],
+    4: [1,3,7,9],
+    5: [1,3,5,7,9],
+    6: [1,3,4,6,7,9]
+  };
+
+  function cellToRC(cell){
+    cell--;
+    const row = Math.floor(cell/3)+1;
+    const col = (cell%3)+1;
+    return {row, col};
+  }
+
+  function faceHTML(v){
+    const cells = patterns[v] || [];
+    let html = '<div class="face">';
+    cells.forEach(c=>{
+      const {row,col}=cellToRC(c);
+      html += `<div class="pip" style="grid-row:${row};grid-column:${col};"></div>`;
+    });
+    html += '</div>';
+    return html;
+  }
+
   function load(){
     try{
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -203,21 +211,6 @@
     die.className = 'die';
     die.innerHTML = faceHTML(value);
     return die;
-  }
-
-  function faceHTML(v){
-    const p = '<span class="pip"></span>';
-    return `
-      <div class="face" data-value="${v}">
-        <div class="pip-row">
-          <div class="pip-col">${p}${p}${p}</div>
-          <div class="pip-col">${p}${p}${p}</div>
-        </div>
-        <div class="pip-row">
-          <div class="pip-col">${p}${p}${p}</div>
-          <div class="pip-col">${p}${p}${p}</div>
-        </div>
-      </div>`;
   }
 
   function roll(init=false){
