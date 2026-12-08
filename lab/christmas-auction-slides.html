@@ -80,10 +80,9 @@ li::before{content:"";flex:0 0 24px;width:24px;height:24px;background:var(--acce
   .btn.primary{padding:0 14px}
 }
 
-/* Fullscreen hint */
-.fs-hint{position:fixed;bottom:84px;right:16px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:8px 12px;box-shadow:var(--shadow);font-size:clamp(11px,2vw,13px);color:var(--muted);display:flex;align-items:center;gap:6px;opacity:0;pointer-events:none;transition:opacity .3s;z-index:20}
-.fs-hint.show{opacity:1}
-@media (max-width:640px){ .fs-hint{display:none !important} }
+/* Inline fullscreen hint (replaces floating) */
+.fs-hint-inline{font-size:clamp(11px,2vw,13px);color:var(--muted);display:flex;align-items:center;gap:6px;white-space:nowrap;flex-shrink:0}
+@media (max-width:640px){ .fs-hint-inline{display:none} }
 
 /* Christmas Decorations */
 .slide::before,.slide::after{content:"";position:absolute;pointer-events:none;opacity:.06;z-index:0}
@@ -103,6 +102,12 @@ li::before{content:"";flex:0 0 24px;width:24px;height:24px;background:var(--acce
 /* Special rule card */
 .special-rule{width:100%;text-align:left;border-left:4px solid var(--gold);background:linear-gradient(135deg,#fffbe6,#fff8e1);border-radius:var(--radius);padding:clamp(12px,2.5vw,18px);box-shadow:var(--shadow);flex-shrink:0}
 @media (prefers-color-scheme:dark){ .special-rule{background:linear-gradient(135deg,#3a3530,#2d2a27)} }
+
+/* Compact adjustments for slide5 & slide6 to fit 1280x720 */
+#slide5 .flow-box, #slide6 .flow-box{ max-width:90px; font-size:clamp(20px,3.5vw,30px); }
+#slide5 .flow-label, #slide6 .flow-label{ font-size:clamp(11px,2vw,13px); }
+#slide5 ul, #slide6 ul{ gap:clamp(4px,1vw,8px); }
+#slide5 li, #slide6 li{ padding:8px 10px; font-size:clamp(13px,2.2vw,16px); }
 </style>
 </head>
 <body>
@@ -192,7 +197,7 @@ li::before{content:"";flex:0 0 24px;width:24px;height:24px;background:var(--acce
           </div>
           <ul style="max-width:720px">
             <li>禮物依編碼 1→20 依次上台，主持人朗讀簡述</li>
-            <li>所有人同場競價，價高者得；同價抽籤決定</li>
+            <li>所有人同場競價，價高者得</li>
             <li>已得標者<strong>立即退出</strong>第一輪剩餘競拍，確保 20 人機會均等</li>
             <li>預算 1000 幣需自行規劃，花光即無法再出價</li>
           </ul>
@@ -287,6 +292,7 @@ li::before{content:"";flex:0 0 24px;width:24px;height:24px;background:var(--acce
   </div>
 
   <nav class="nav" aria-label="簡報導覽">
+    <div class="fs-hint-inline" id="fsHintInline" aria-hidden="true"><span aria-hidden="true">⌨️</span> 按 F11 或點擊全螢幕按鈕進入投影模式</div>
     <button class="btn" id="btnPrev" aria-label="上一頁" title="上一頁 (← / 左滑)">‹</button>
     <div class="indicator" id="indicator" aria-live="polite" aria-label="頁碼指示器"></div>
     <button class="btn" id="btnNext" aria-label="下一頁" title="下一頁 (→ / 右滑)">›</button>
@@ -295,7 +301,6 @@ li::before{content:"";flex:0 0 24px;width:24px;height:24px;background:var(--acce
       <span class="fs-text">全螢幕</span>
     </button>
   </nav>
-  <div class="fs-hint" id="fsHint" aria-hidden="true"><span aria-hidden="true">⌨️</span> 按 F11 或點擊全螢幕按鈕進入投影模式</div>
 </div>
 
 <script>
@@ -310,7 +315,7 @@ li::before{content:"";flex:0 0 24px;width:24px;height:24px;background:var(--acce
   const btnFS = document.getElementById('btnFS');
   const fsIcon = btnFS.querySelector('.fs-icon');
   const fsText = btnFS.querySelector('.fs-text');
-  const fsHint = document.getElementById('fsHint');
+  const fsHintInline = document.getElementById('fsHintInline');
   let index = 0;
   let startX = 0;
   let isFS = false;
@@ -383,21 +388,9 @@ li::before{content:"";flex:0 0 24px;width:24px;height:24px;background:var(--acce
   btnFS.addEventListener('click', toggleFS);
   document.addEventListener('fullscreenchange', () => {
     isFS = !!document.fullscreenElement;
-    if (isFS) { fsIcon.textContent = '🔲'; fsText.textContent = '退出全螢幕'; }
-    else { fsIcon.textContent = '🔳'; fsText.textContent = '全螢幕'; }
-    fsHint.classList.remove('show');
+    if (isFS) { fsIcon.textContent = '🔲'; fsText.textContent = '退出全螢幕'; fsHintInline.style.display = 'none'; }
+    else { fsIcon.textContent = '🔳'; fsText.textContent = '全螢幕'; fsHintInline.style.display = 'flex'; }
   });
-  // Show hint on first interaction
-  function showHintOnce() {
-    fsHint.classList.add('show');
-    setTimeout(() => fsHint.classList.remove('show'), 4000);
-    document.removeEventListener('click', showHintOnce);
-    document.removeEventListener('touchstart', showHintOnce);
-    document.removeEventListener('keydown', showHintOnce);
-  }
-  document.addEventListener('click', showHintOnce, { once: true });
-  document.addEventListener('touchstart', showHintOnce, { once: true, passive: true });
-  document.addEventListener('keydown', showHintOnce, { once: true });
 
   // Init
   renderIndicator();
