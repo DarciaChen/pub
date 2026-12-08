@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>番茄鐘計時器</title>
+<style>
+  :root {
+    --bg: #fdfdfd;
+    --fg: #1a1a1a;
+    --card: #ffffff;
+    --accent: #e03e3e;
+    --accent-hover: #c92a2a;
+    --muted: #666;
+    --border: #e0e0e0;
+    --shadow: 0 2px 8px rgba(0,0,0,.08);
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121212;
+      --fg: #f0f0f0;
+      --card: #1e1e1e;
+      --accent: #fa5252;
+      --accent-hover: #ff6b6b;
+      --muted: #aaa;
+      --border: #333;
+      --shadow: 0 2px 8px rgba(0,0,0,.4);
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 16px; }
+  body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem 1rem;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+  }
+  .container {
+    width: 100%;
+    max-width: 420px;
+    background: var(--card);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+    padding: 2rem 1.5rem;
+    text-align: center;
+  }
+  h1 { font-size: 1.5rem; font-weight: 700; margin-bottom: 1.5rem; color: var(--fg); }
+  .timer-display {
+    font-size: 6rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.04em;
+    line-height: 1.1;
+    margin: 0.5rem 0 1.5rem;
+    color: var(--fg);
+    font-family: "SF Mono", "Fira Code", "Noto Sans Mono TC", monospace;
+  }
+  .mode-tabs { display: flex; gap: 0.5rem; justify-content: center; margin-bottom: 1.5rem; }
+  .mode-tab {
+    flex: 1;
+    max-width: 100px;
+    padding: 0.6rem 0.8rem;
+    border: 2px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-size: 1rem;
+    font-weight: 600;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all .2s ease;
+  }
+  .mode-tab.active { border-color: var(--accent); background: var(--accent); color: #fff; }
+  .mode-tab:not(.active):hover { border-color: var(--accent); color: var(--accent); }
+  .controls { display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap; margin-bottom: 1.5rem; }
+  .btn {
+    flex: 1;
+    min-width: 100px;
+    padding: 0.9rem 1.2rem;
+    font-size: 1.1rem;
+    font-weight: 700;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: transform .1s ease, opacity .2s ease, background .2s ease;
+    touch-action: manipulation;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-secondary { background: var(--border); color: var(--fg); }
+  .btn-secondary:hover { opacity: 0.85; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .settings {
+    border-top: 1px solid var(--border);
+    padding-top: 1.5rem;
+    text-align: left;
+  }
+  .settings summary {
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--muted);
+    margin-bottom: 1rem;
+    user-select: none;
+  }
+  .settings summary:hover { color: var(--fg); }
+  .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap; }
+  .setting-row label { font-size: 1rem; color: var(--fg); white-space: nowrap; }
+  .setting-row input[type="number"] {
+    flex: 1;
+    min-width: 80px;
+    padding: 0.6rem 0.8rem;
+    font-size: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--fg);
+    text-align: right;
+  }
+  .setting-row input[type="number"]:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
+  .footer { margin-top: 2rem; font-size: 0.8rem; color: var(--muted); text-align: center; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+  @media (max-width: 380px) {
+    .timer-display { font-size: 4.5rem; }
+    .btn { padding: 0.8rem 1rem; font-size: 1rem; }
+  }
+</style>
+</head>
+<body>
+<div class="container" role="main">
+  <h1>番茄鐘計時器</h1>
+  <div class="timer-display" aria-live="polite" id="display">25:00</div>
+  <div class="mode-tabs" role="tablist" aria-label="計時模式">
+    <button class="mode-tab active" role="tab" aria-selected="true" data-mode="focus" id="tab-focus">專注</button>
+    <button class="mode-tab" role="tab" aria-selected="false" data-mode="short" id="tab-short">短休息</button>
+    <button class="mode-tab" role="tab" aria-selected="false" data-mode="long" id="tab-long">長休息</button>
+  </div>
+  <div class="controls">
+    <button class="btn btn-primary" id="btn-start" aria-label="開始計時">開始</button>
+    <button class="btn btn-secondary" id="btn-reset" aria-label="重設計時器">重設</button>
+  </div>
+  <details class="settings">
+    <summary>設定時間（分鐘）</summary>
+    <div class="setting-row">
+      <label for="input-focus">專注</label>
+      <input type="number" id="input-focus" min="1" max="120" value="25" aria-label="專注分鐘數">
+    </div>
+    <div class="setting-row">
+      <label for="input-short">短休息</label>
+      <input type="number" id="input-short" min="1" max="60" value="5" aria-label="短休息分鐘數">
+    </div>
+    <div class="setting-row">
+      <label for="input-long">長休息</label>
+      <input type="number" id="input-long" min="1" max="120" value="15" aria-label="長休息分鐘數">
+    </div>
+  </details>
+  <p class="footer">資料儲存在瀏覽器，不上傳任何伺服器</p>
+</div>
+<script>
+(() => {
+  const STORAGE_KEY = 'pomodoro_settings_v1';
+  const DEFAULT_SETTINGS = { focus: 25, short: 5, long: 15 };
+  let settings = { ...DEFAULT_SETTINGS };
+  let currentMode = 'focus';
+  let remaining = settings.focus * 60;
+  let timerId = null;
+  let audioCtx = null;
+
+  const display = document.getElementById('display');
+  const btnStart = document.getElementById('btn-start');
+  const btnReset = document.getElementById('btn-reset');
+  const inputs = {
+    focus: document.getElementById('input-focus'),
+    short: document.getElementById('input-short'),
+    long: document.getElementById('input-long')
+  };
+  const tabs = {
+    focus: document.getElementById('tab-focus'),
+    short: document.getElementById('tab-short'),
+    long: document.getElementById('tab-long')
+  };
+
+  function loadSettings() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          settings = { ...DEFAULT_SETTINGS, ...parsed };
+        }
+      }
+    } catch (e) { console.warn('Load settings failed', e); }
+    applySettingsToUI();
+    remaining = settings[currentMode] * 60;
+    updateDisplay();
+  }
+
+  function saveSettings() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); } catch (e) { console.warn('Save settings failed', e); }
+  }
+
+  function applySettingsToUI() {
+    inputs.focus.value = settings.focus;
+    inputs.short.value = settings.short;
+    inputs.long.value = settings.long;
+  }
+
+  function updateDisplay() {
+    const m = String(Math.floor(remaining / 60)).padStart(2, '0');
+    const s = String(remaining % 60).padStart(2, '0');
+    display.textContent = `${m}:${s}`;
+    document.title = `${m}:${s} 番茄鐘`;
+  }
+
+  function setMode(mode) {
+    if (timerId) { clearInterval(timerId); timerId = null; }
+    currentMode = mode;
+    remaining = settings[mode] * 60;
+    updateDisplay();
+    btnStart.textContent = '開始';
+    btnStart.classList.remove('btn-secondary');
+    btnStart.classList.add('btn-primary');
+    Object.entries(tabs).forEach(([k, el]) => {
+      el.classList.toggle('active', k === mode);
+      el.setAttribute('aria-selected', k === mode);
+    });
+  }
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { console.warn('AudioContext unavailable', e); }
+    }
+    if (audioCtx && audioCtx.state === 'suspended') { audioCtx.resume(); }
+  }
+
+  function playBeep() {
+    ensureAudio();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(880, now);
+    osc.frequency.exponentialRampToValueAtTime(440, now + 0.5);
+    gain.gain.setValueAtTime(0.3, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.6);
+  }
+
+  function tick() {
+    if (remaining > 0) {
+      remaining--;
+      updateDisplay();
+    } else {
+      clearInterval(timerId);
+      timerId = null;
+      playBeep();
+      btnStart.textContent = '開始';
+      btnStart.classList.remove('btn-secondary');
+      btnStart.classList.add('btn-primary');
+      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    }
+  }
+
+  function toggleTimer() {
+    if (timerId) {
+      clearInterval(timerId);
+      timerId = null;
+      btnStart.textContent = '繼續';
+      btnStart.classList.remove('btn-primary');
+      btnStart.classList.add('btn-secondary');
+    } else {
+      timerId = setInterval(tick, 1000);
+      btnStart.textContent = '暫停';
+      btnStart.classList.remove('btn-secondary');
+      btnStart.classList.add('btn-primary');
+      ensureAudio();
+    }
+  }
+
+  function resetTimer() {
+    if (timerId) { clearInterval(timerId); timerId = null; }
+    remaining = settings[currentMode] * 60;
+    updateDisplay();
+    btnStart.textContent = '開始';
+    btnStart.classList.remove('btn-secondary');
+    btnStart.classList.add('btn-primary');
+  }
+
+  function handleInputChange(mode, input) {
+    let val = parseInt(input.value, 10);
+    if (isNaN(val) || val < 1) val = 1;
+    const max = mode === 'focus' || mode === 'long' ? 120 : 60;
+    if (val > max) val = max;
+    input.value = val;
+    settings[mode] = val;
+    saveSettings();
+    if (mode === currentMode && !timerId) {
+      remaining = val * 60;
+      updateDisplay();
+    }
+  }
+
+  btnStart.addEventListener('click', toggleTimer);
+  btnReset.addEventListener('click', resetTimer);
+
+  Object.entries(tabs).forEach(([mode, tab]) => {
+    tab.addEventListener('click', () => setMode(mode));
+  });
+
+  Object.entries(inputs).forEach(([mode, input]) => {
+    input.addEventListener('change', () => handleInputChange(mode, input));
+    input.addEventListener('blur', () => handleInputChange(mode, input));
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && timerId) {
+      // keep timer running in background via setInterval; no action needed
+    }
+  });
+
+  loadSettings();
+})();
+</script>
+</body>
+</html>
