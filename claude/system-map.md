@@ -15,9 +15,12 @@
 | LINE 助理機器人 | DarciaChen/sales-visit-system（private） | linebot-gas（與 main 無共用檔案） | 生活與工作助理：一般問答、SCR 查價選型、銷售資料查詢、手冊問答、業績分析、IG 蒐集、轉 Claude 深入研究、貼紙生圖（Cloudflare Flux，存雲端硬碟）＋給 Claude 批次生圖的貼紙 API；權限分 一般／工作／擁有者 | 該分支 README.md；資料來源寫在 gas/Code.js（SALES_SHEETS）、gas/Biz.js（BIZ_FOLDER）、gas/Scr.js；生圖在 gas/Sticker.js、gas/StickerApi.js | 使用中，push 該分支即自動測試＋部署（見下方「Claude 能直接動手的串接」） |
 | LINE 機器人舊版（Render） | DarciaChen/linebot-gemini（private） | main；upgrade-2026-11（PR #1 未合併） | Node.js 版，現僅作備援（機器人指令「切回Render」） | 該 repo README（在 upgrade 分支） | 備援（2026-12-01 Darcia 決定保留，不封存、不合併） |
 | 個人工具庫＋作業制度 | DarciaChen/pub（public） | main | GitHub Pages 單檔 HTML 工具；claude/ 為作業制度 | index.html 的 ITEMS；claude/CLAUDE.md | 使用中 |
-| 作戰中心 | DarciaChen/work-center（public） | main | 單頁 index.html（標題「作戰中心」）；用途【待確認】 | 該 repo index.html | 2026-08 後未更新【待確認是否仍使用】 |
+| 作戰中心 | DarciaChen/work-center（public） | main | 單頁 index.html（標題「作戰中心」），Firebase PWA | 該 repo index.html | 目前沒在用，Darcia 決定保留架構（2026-12-09） |
 | LOOPR RC-50 | DarciaChen/loopr-RC-50（public） | main | 網頁版 Loop Station（音樂） | 該 repo loopr.html | 2026-06 後未更新 |
 | voicebox | DarciaChen/voicebox（public，fork） | — | 他人專案的 fork；用途【待確認】 | — | 2026-04 後未更新 |
+| 家用 VPN 跳板 | 無 repo | — | 出差在大陸時用台灣家裡電腦當跳板連回台灣 | Claude 記憶 home-vpn | 使用中（2026-12-09 登記） |
+| 量能掃描器 | 未進 repo（本機 Python） | — | 台股量能掃描 volume_scanner v12（Shioaji、Telegram 推播） | claude.ai「投資理財」專案記憶 | 使用中（2026-12-09 登記） |
+| 信用卡帳單總表 | 無 repo（本機 C:\dev\cc_bills） | — | Yahoo 信箱信用卡帳單整理成每卡每月總表，整帳用 | Claude 記憶 cc-bills | 使用中（2026-12-09 登記） |
 
 ## Claude 能直接動手的串接（2026-12-03 實測可用）
 不寫任何網址、金鑰、ID；那些在私有 repo 或 Apps Script 的 Script Properties。
@@ -56,12 +59,11 @@ claude.ai 專案只是討論區，結論一律寫回 repo。2026-12-09 整併後
 | 系統層級 優化 | LINE 助理、LINE 舊版（Render）、pub 作業制度 | 作業制度、系統架構、跨專案串接的唯一家 |
 | 副業與自我提升 | pub（讀好書、社群內容消化等工具） | 由「AI創業及工具」改名，併入「自我提升」（已封存） |
 | 娛樂工具 | pub（遊戲、音樂工具）、LOOPR RC-50 | |
-| 生活應用工具 | 家用 VPN 跳板（Tailscale，無 repo） | |
+| 生活應用工具 | 家用 VPN 跳板 | |
 | 看房買房 | 無 | 純討論 |
-| 投資理財 | 量能掃描器（Python，位置【待確認】） | |
-| 請款、老婆整帳 | 無 | 純討論 |
-
-尚未登記進上方系統清單【待 Darcia 確認】：家用 VPN 跳板、量能掃描器、本機 cc_bills。
+| 投資理財 | 量能掃描器 | |
+| 老婆整帳 | 信用卡帳單總表（cc_bills） | |
+| 請款 | 無 | 純討論 |
 
 ## 更新規則
 - 新建 repo、新分支、新資料表、新機器人功能、或系統停用時：同一次任務內更新本檔，交付訊息寫「已更新系統地圖」。（CLAUDE.md 硬規則 5）
