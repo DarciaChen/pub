@@ -52,7 +52,7 @@
 - 權威 ID 清單：sales-visit-system 的 linebot-gas 分支程式碼。其他系統要用同一份資料時，引用那裡，不要另抄一份。
 
 ## Claude 專案（claude.ai）與系統的對應
-claude.ai 專案只是討論區，結論一律寫回 repo。2026-12-09 整併後（關係圖：https://claude.ai/artifact/C9jbSjdk7jLD8rBt3iagSF）：
+claude.ai 專案只是討論區，結論一律寫回 repo。2026-12-09 整併後（關係圖網頁版，手機與一般瀏覽器可開：https://claude.ai/artifact/386Nd9pfhueEBLdvs9trks；可編輯白板版：https://claude.ai/artifact/C9jbSjdk7jLD8rBt3iagSF）：
 | Claude 專案 | 對應系統 | 備註 |
 |---|---|---|
 | 工作（Conch） | 業務客戶拜訪系統、LINE 助理（工作功能）、作戰中心 | 由「工作應用」改名，併入「客戶拜訪系統」「業績分析」（兩者已封存） |
