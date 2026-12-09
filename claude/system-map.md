@@ -18,9 +18,9 @@
 | 作戰中心 | DarciaChen/work-center（public） | main | 單頁 index.html（標題「作戰中心」），Firebase PWA | 該 repo index.html | 目前沒在用，Darcia 決定保留架構（2026-12-09） |
 | LOOPR RC-50 | DarciaChen/loopr-RC-50（public） | main | 網頁版 Loop Station（音樂） | 該 repo loopr.html | 2026-06 後未更新 |
 | voicebox | DarciaChen/voicebox（public，fork） | — | 他人專案的 fork；用途【待確認】 | — | 2026-04 後未更新 |
-| 家用 VPN 跳板 | 無 repo | — | 出差在大陸時用台灣家裡電腦當跳板連回台灣 | Claude 記憶 home-vpn | 使用中（2026-12-09 登記） |
-| 量能掃描器 | 未進 repo（本機 Python） | — | 台股量能掃描 volume_scanner v12（Shioaji、Telegram 推播） | claude.ai「投資理財」專案記憶 | 使用中（2026-12-09 登記） |
-| 信用卡帳單總表 | 無 repo（本機 C:\dev\cc_bills） | — | Yahoo 信箱信用卡帳單整理成每卡每月總表，整帳用 | Claude 記憶 cc-bills | 使用中（2026-12-09 登記） |
+| 家用 VPN 跳板 | 無 repo | — | 出差在大陸時用台灣家裡電腦當跳板連回台灣 | Claude 記憶 home-vpn | 使用中，2026-12-09 確認可連線 |
+| 量能掃描器 | DarciaChen/volume-scanner（private） | main | 台股量能掃描（Shioaji、Telegram 推播）＋盤中監控＋回測；金鑰在本機 config.json 不進 repo | 該 repo README | 使用中。repo 目前是 2026-05 舊版，v12 本機位置【待確認】 |
+| 信用卡帳單總表 | DarciaChen/cc_bills（private） | main | Yahoo 信箱信用卡帳單整理成每卡每月總表，整帳用；只放程式，密碼與帳單資料留本機 C:\dev\cc_bills | 該 repo README | 使用中 |
 
 ## Claude 能直接動手的串接（2026-12-03 實測可用）
 不寫任何網址、金鑰、ID；那些在私有 repo 或 Apps Script 的 Script Properties。
