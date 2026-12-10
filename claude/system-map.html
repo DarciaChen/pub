@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Darcia 的系統全貌</title>
+<meta name="claude:search" content="一張系統對照圖：左邊是 Claude 專案，右邊是實際的系統與 GitHub repo，每個專案列出它用到的系統，並標出共用樞紐、停用但保留與備援的系統。手機與電腦瀏覽器都能直接看。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE 冷靜的工作對照表
+   IDEA 機房配線圖：左邊專案、右邊系統，用「接到哪」表達關係
+   PICTURE 專案卡＋系統標籤，樞紐用一個強色
+   COLOUR 白底、深墨、單一青綠樞紐色；夜間深底
+   TYPE Noto Sans TC，四種字級
+   LAYOUT 上方結論，下方專案清單，再下方系統清單 */
+:root{--bg:#ffffff;--ink:#14161a;--mute:#5b6470;--rule:#e3e7ea;--hub:#0b5d63;--hubink:#ffffff;--card:#f6f8f9}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1416;--ink:#e6ecee;--mute:#9aa7ad;--rule:#24313a;--card:#14201f}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.1;margin:0 0 12px;text-wrap:balance}
+h2{font-size:22px;margin:0 0 14px}
+.lead{max-width:70ch;color:var(--mute);margin:0}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:14px;border:1.5px solid var(--rule);white-space:nowrap}
+.chip.hub{background:var(--hub);color:var(--hubink);border-color:var(--hub)}
+.chip.off{border-style:dashed;color:var(--mute)}
+.chip.none{color:var(--mute);border-color:transparent;padding-inline:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.key{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+</style>
+<section class="band">
+  <h1>Darcia 的系統全貌</h1>
+  <p class="lead">Claude 專案只是討論區，結論一律寫回右邊的系統與 repo。青綠色的 LINE 助理和 pub 工具庫是樞紐：接到它們的專案最多，改之前要想到每個接過來的專案。</p>
+  <div class="key">
+    <span class="chip hub">樞紐：多個專案共用</span>
+    <span class="chip">使用中</span>
+    <span class="chip off">沒在用但保留／只當備援</span>
+  </div>
+  <p class="lead" style="font-size:13px;margin-top:10px">更新於 2026-12-10</p>
+</section>
+
+<style>
+.proj{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+.p{background:var(--card);border-radius:12px;padding:16px 18px;border:1px solid var(--rule)}
+.p b{font-size:17px}
+.p .n{color:var(--mute);font-size:13px;margin-inline-start:8px}
+.p .to{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+</style>
+<section class="band" style="padding-top:0">
+  <h2>每個 Claude 專案接到哪些系統</h2>
+  <div class="proj" id="proj"></div>
+</section>
+
+<style>
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:start;padding:10px 12px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:500}
+td code{font-size:13px;overflow-wrap:anywhere}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6em}.stack td::before{content:attr(data-l);float:inline-start;width:5.5em;margin-inline-start:-6em;color:var(--mute);font-size:13px}}
+</style>
+<section class="band" style="padding-top:0">
+  <h2>系統清單</h2>
+  <table class="stack">
+    <thead><tr><th>系統</th><th>放在哪</th><th>狀態</th></tr></thead>
+    <tbody id="sys"></tbody>
+  </table>
+  <p class="lead" style="font-size:13px;margin-top:14px">已封存（可還原）：客戶拜訪系統、業績分析 → 併入「工作（Conch）」；自我提升 → 併入「副業與自我提升」。</p>
+</section>
+
+<script>
+{
+const S={
+  war:{n:'作戰中心',w:'work-center（Firebase PWA）',s:'目前沒在用，保留架構',k:'off'},
+  visit:{n:'業務客戶拜訪系統',w:'sales-visit-system · main',s:'使用中',k:''},
+  line:{n:'LINE 助理機器人',w:'sales-visit-system · linebot-gas',s:'使用中，push 即自動部署',k:'hub'},
+  render:{n:'LINE 舊版（Render）',w:'linebot-gemini',s:'只當備援',k:'off'},
+  pub:{n:'工具庫＋作業制度',w:'DarciaChen/pub（GitHub Pages）',s:'使用中',k:'hub'},
+  loopr:{n:'LOOPR RC-50',w:'loopr-RC-50',s:'使用中',k:''},
+  vpn:{n:'家用 VPN 跳板',w:'家裡電腦，沒有 repo',s:'使用中，已能連線',k:''},
+  scan:{n:'量能掃描器',w:'volume-scanner（私有）· v12.2',s:'使用中',k:''},
+  bills:{n:'信用卡帳單總表',w:'cc_bills（私有）· 資料留本機 C:\\dev\\cc_bills',s:'使用中',k:''}
+};
+const P=[
+  ['工作（Conch）',18,['visit','line','war']],
+  ['系統層級 優化',9,['line','render','pub']],
+  ['副業與自我提升',14,['pub']],
+  ['娛樂工具',19,['pub','loopr']],
+  ['生活應用工具',3,['vpn']],
+  ['投資理財',13,['scan']],
+  ['老婆整帳',2,['bills']],
+  ['看房買房',7,[]],
+  ['請款',3,[]]
+];
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.getElementById('proj').innerHTML=P.map(([n,c,to])=>
+  `<div class="p"><b>${esc(n)}</b><span class="n">${c} 則對話</span><div class="to">${
+    to.length?to.map(k=>`<span class="chip ${S[k].k}">${esc(S[k].n)}</span>`).join(''):'<span class="chip none">只有討論，沒有對應系統</span>'
+  }</div></div>`).join('');
+document.getElementById('sys').innerHTML=Object.values(S).map(x=>
+  `<tr><td data-l="系統"><span class="chip ${x.k}">${esc(x.n)}</span></td><td data-l="放在哪"><code>${esc(x.w)}</code></td><td data-l="狀態">${esc(x.s)}</td></tr>`).join('');
+}
+</script>
+</body>
+</html>
