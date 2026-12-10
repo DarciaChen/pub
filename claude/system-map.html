@@ -54,7 +54,17 @@ h2{font-size:22px;margin:0 0 14px}
 </style>
 <section class="band" style="padding-top:0">
   <h2>每個 Claude 專案接到哪些系統</h2>
-  <div class="proj" id="proj"></div>
+  <div class="proj">
+<div class="p"><b>工作（Conch）</b><span class="n">18 則對話</span><div class="to"><span class="chip ">業務客戶拜訪系統</span><span class="chip hub">LINE 助理機器人</span><span class="chip off">作戰中心</span></div></div>
+<div class="p"><b>系統層級 優化</b><span class="n">9 則對話</span><div class="to"><span class="chip hub">LINE 助理機器人</span><span class="chip off">LINE 舊版（Render）</span><span class="chip hub">工具庫＋作業制度</span></div></div>
+<div class="p"><b>副業與自我提升</b><span class="n">14 則對話</span><div class="to"><span class="chip hub">工具庫＋作業制度</span></div></div>
+<div class="p"><b>娛樂工具</b><span class="n">19 則對話</span><div class="to"><span class="chip hub">工具庫＋作業制度</span><span class="chip ">LOOPR RC-50</span></div></div>
+<div class="p"><b>生活應用工具</b><span class="n">3 則對話</span><div class="to"><span class="chip ">家用 VPN 跳板</span></div></div>
+<div class="p"><b>投資理財</b><span class="n">13 則對話</span><div class="to"><span class="chip ">量能掃描器</span></div></div>
+<div class="p"><b>老婆整帳</b><span class="n">2 則對話</span><div class="to"><span class="chip ">信用卡帳單總表</span></div></div>
+<div class="p"><b>看房買房</b><span class="n">7 則對話</span><div class="to"><span class="chip none">只有討論，沒有對應系統</span></div></div>
+<div class="p"><b>請款</b><span class="n">3 則對話</span><div class="to"><span class="chip none">只有討論，沒有對應系統</span></div></div>
+</div>
 </section>
 
 <style>
@@ -68,43 +78,20 @@ td code{font-size:13px;overflow-wrap:anywhere}
   <h2>系統清單</h2>
   <table class="stack">
     <thead><tr><th>系統</th><th>放在哪</th><th>狀態</th></tr></thead>
-    <tbody id="sys"></tbody>
+    <tbody>
+<tr><td data-l="系統"><span class="chip off">作戰中心</span></td><td data-l="放在哪"><code>work-center（Firebase PWA）</code></td><td data-l="狀態">目前沒在用，保留架構</td></tr>
+<tr><td data-l="系統"><span class="chip ">業務客戶拜訪系統</span></td><td data-l="放在哪"><code>sales-visit-system · main</code></td><td data-l="狀態">使用中</td></tr>
+<tr><td data-l="系統"><span class="chip hub">LINE 助理機器人</span></td><td data-l="放在哪"><code>sales-visit-system · linebot-gas</code></td><td data-l="狀態">使用中，push 即自動部署</td></tr>
+<tr><td data-l="系統"><span class="chip off">LINE 舊版（Render）</span></td><td data-l="放在哪"><code>linebot-gemini</code></td><td data-l="狀態">只當備援</td></tr>
+<tr><td data-l="系統"><span class="chip hub">工具庫＋作業制度</span></td><td data-l="放在哪"><code>DarciaChen/pub（GitHub Pages）</code></td><td data-l="狀態">使用中</td></tr>
+<tr><td data-l="系統"><span class="chip ">LOOPR RC-50</span></td><td data-l="放在哪"><code>loopr-RC-50</code></td><td data-l="狀態">使用中</td></tr>
+<tr><td data-l="系統"><span class="chip ">家用 VPN 跳板</span></td><td data-l="放在哪"><code>家裡電腦，沒有 repo</code></td><td data-l="狀態">使用中，已能連線</td></tr>
+<tr><td data-l="系統"><span class="chip ">量能掃描器</span></td><td data-l="放在哪"><code>volume-scanner（私有）· v12.2</code></td><td data-l="狀態">使用中</td></tr>
+<tr><td data-l="系統"><span class="chip ">信用卡帳單總表</span></td><td data-l="放在哪"><code>cc_bills（私有）· 資料留本機</code></td><td data-l="狀態">使用中</td></tr>
+</tbody>
   </table>
   <p class="lead" style="font-size:13px;margin-top:14px">已封存（可還原）：客戶拜訪系統、業績分析 → 併入「工作（Conch）」；自我提升 → 併入「副業與自我提升」。</p>
 </section>
 
-<script>
-{
-const S={
-  war:{n:'作戰中心',w:'work-center（Firebase PWA）',s:'目前沒在用，保留架構',k:'off'},
-  visit:{n:'業務客戶拜訪系統',w:'sales-visit-system · main',s:'使用中',k:''},
-  line:{n:'LINE 助理機器人',w:'sales-visit-system · linebot-gas',s:'使用中，push 即自動部署',k:'hub'},
-  render:{n:'LINE 舊版（Render）',w:'linebot-gemini',s:'只當備援',k:'off'},
-  pub:{n:'工具庫＋作業制度',w:'DarciaChen/pub（GitHub Pages）',s:'使用中',k:'hub'},
-  loopr:{n:'LOOPR RC-50',w:'loopr-RC-50',s:'使用中',k:''},
-  vpn:{n:'家用 VPN 跳板',w:'家裡電腦，沒有 repo',s:'使用中，已能連線',k:''},
-  scan:{n:'量能掃描器',w:'volume-scanner（私有）· v12.2',s:'使用中',k:''},
-  bills:{n:'信用卡帳單總表',w:'cc_bills（私有）· 資料留本機 C:\\dev\\cc_bills',s:'使用中',k:''}
-};
-const P=[
-  ['工作（Conch）',18,['visit','line','war']],
-  ['系統層級 優化',9,['line','render','pub']],
-  ['副業與自我提升',14,['pub']],
-  ['娛樂工具',19,['pub','loopr']],
-  ['生活應用工具',3,['vpn']],
-  ['投資理財',13,['scan']],
-  ['老婆整帳',2,['bills']],
-  ['看房買房',7,[]],
-  ['請款',3,[]]
-];
-const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-document.getElementById('proj').innerHTML=P.map(([n,c,to])=>
-  `<div class="p"><b>${esc(n)}</b><span class="n">${c} 則對話</span><div class="to">${
-    to.length?to.map(k=>`<span class="chip ${S[k].k}">${esc(S[k].n)}</span>`).join(''):'<span class="chip none">只有討論，沒有對應系統</span>'
-  }</div></div>`).join('');
-document.getElementById('sys').innerHTML=Object.values(S).map(x=>
-  `<tr><td data-l="系統"><span class="chip ${x.k}">${esc(x.n)}</span></td><td data-l="放在哪"><code>${esc(x.w)}</code></td><td data-l="狀態">${esc(x.s)}</td></tr>`).join('');
-}
-</script>
 </body>
 </html>
