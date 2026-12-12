@@ -12,8 +12,9 @@
 | 系統 | Repo（可見度） | 分支 | 用途 | 細節去哪看 | 狀態 |
 |---|---|---|---|---|---|
 | 業務客戶拜訪系統 | DarciaChen/sales-visit-system（private） | main | 客戶拜訪紀錄 Web App（Apps Script） | repo 根目錄 交接摘要.md、事故紀錄.md；CLAUDE.md 的 sales-visit-system 節 | 使用中 |
-| LINE 助理機器人 | DarciaChen/sales-visit-system（private） | linebot-gas（與 main 無共用檔案） | 生活與工作助理：一般問答、SCR 查價選型、銷售資料查詢、手冊問答、業績分析、IG 蒐集、轉 Claude 深入研究、貼紙生圖（Cloudflare Flux，存雲端硬碟）＋給 Claude 批次生圖的貼紙 API；權限分 一般／工作／擁有者 | 該分支 README.md；資料來源寫在 gas/Code.js（SALES_SHEETS）、gas/Biz.js（BIZ_FOLDER）、gas/Scr.js；生圖在 gas/Sticker.js、gas/StickerApi.js | 使用中，push 該分支即自動測試＋部署（見下方「Claude 能直接動手的串接」） |
+| LINE 助理機器人 | DarciaChen/sales-visit-system（private） | linebot-gas（與 main 無共用檔案） | 生活與工作助理：一般問答、SCR 查價選型、銷售資料查詢、手冊問答（設定 NotebookLM 中繼站後改由 NotebookLM 回答）、業績分析、IG 蒐集、轉 Claude 深入研究、貼紙生圖（Cloudflare Flux，存雲端硬碟）＋給 Claude 批次生圖的貼紙 API；權限分 一般／工作／擁有者 | 該分支 README.md；資料來源寫在 gas/Code.js（SALES_SHEETS）、gas/Biz.js（BIZ_FOLDER）、gas/Scr.js；生圖在 gas/Sticker.js、gas/StickerApi.js | 使用中，push 該分支即自動測試＋部署（見下方「Claude 能直接動手的串接」） |
 | LINE 機器人舊版（Render） | DarciaChen/linebot-gemini（private） | main；upgrade-2026-11（PR #1 未合併） | Node.js 版，現僅作備援（機器人指令「切回Render」） | 該 repo README（在 upgrade 分支） | 備援（2026-12-01 Darcia 決定保留，不封存、不合併） |
+| NotebookLM 中繼站 | DarciaChen/pub（public）的 notebook-relay/ | main | LINE 助理查手冊時把問題轉給 NotebookLM（專用 Google 帳號、非官方 notebooklm-py），跑在 Render 免費方案 | notebook-relay/README.md；機器人端 gas/NotebookLM.js | 建置中（2026-12-12），未設定前機器人照舊用 Gemini 讀 PDF |
 | 個人工具庫＋作業制度 | DarciaChen/pub（public） | main | GitHub Pages 單檔 HTML 工具；claude/ 為作業制度 | index.html 的 ITEMS；claude/CLAUDE.md | 使用中 |
 | 作戰中心 | DarciaChen/work-center（public） | main | 單頁 index.html（標題「作戰中心」），Firebase PWA | 該 repo index.html | 目前沒在用，Darcia 決定保留架構（2026-12-09） |
 | LOOPR RC-50 | DarciaChen/loopr-RC-50（public） | main | 網頁版 Loop Station（音樂） | 該 repo loopr.html | 2026-06 後未更新 |
