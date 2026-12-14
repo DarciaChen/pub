@@ -1,6 +1,6 @@
 # 系統地圖：Darcia 所有系統在哪裡
 
-版本 2026-12-14。本檔是「上帝視角」的總索引：只寫每個系統在哪個 repo、哪個分支、做什麼、細節去哪看。
+版本 2026-12-15。本檔是「上帝視角」的總索引：只寫每個系統在哪個 repo、哪個分支、做什麼、細節去哪看。
 本 repo 是公開的：這裡只放 repo 與分支名稱，不放試算表 ID、資料夾 ID、token、端點網址。
 那些細節放在各系統自己的私有 repo 裡。
 
@@ -12,7 +12,7 @@
 | 系統 | Repo（可見度） | 分支 | 用途 | 細節去哪看 | 狀態 |
 |---|---|---|---|---|---|
 | 業務客戶拜訪系統 | DarciaChen/sales-visit-system（private） | main | 客戶拜訪紀錄 Web App（Apps Script） | repo 根目錄 交接摘要.md、事故紀錄.md；CLAUDE.md 的 sales-visit-system 節 | 使用中 |
-| LINE 助理機器人 | DarciaChen/sales-visit-system（private） | linebot-gas（與 main 無共用檔案）；imggw-2026-12-14（生圖閘道的工作分支，已合併進 linebot-gas，可刪） | 生活與工作助理：一般問答、SCR 查價選型、銷售資料查詢、手冊問答（設定 NotebookLM 中繼站後改由 NotebookLM 回答）、業績分析、IG 蒐集、轉 Claude 深入研究、貼紙生圖（Cloudflare Flux，經生圖閘道，存雲端硬碟）＋給 Claude 批次生圖的貼紙 API；權限分 一般／工作／擁有者 | 該分支 README.md；資料來源寫在 gas/Code.js（SALES_SHEETS）、gas/Biz.js（BIZ_FOLDER）、gas/Scr.js；生圖在 gas/Sticker.js、gas/StickerApi.js，生圖閘道在 gas/ImageGateway.js | 使用中，push 該分支即自動測試＋部署（見下方「Claude 能直接動手的串接」） |
+| LINE 助理機器人 | DarciaChen/sales-visit-system（private） | linebot-gas（與 main 無共用檔案）；imggw-2026-12-14、imggw-slot2（生圖閘道的工作分支，都已合併進 linebot-gas，可刪） | 生活與工作助理：一般問答、SCR 查價選型、銷售資料查詢、手冊問答（設定 NotebookLM 中繼站後改由 NotebookLM 回答）、業績分析、IG 蒐集、轉 Claude 深入研究、貼紙生圖（Cloudflare Flux，經生圖閘道，存雲端硬碟）＋給 Claude 批次生圖的貼紙 API；權限分 一般／工作／擁有者 | 該分支 README.md；資料來源寫在 gas/Code.js（SALES_SHEETS）、gas/Biz.js（BIZ_FOLDER）、gas/Scr.js；生圖在 gas/Sticker.js、gas/StickerApi.js，生圖閘道在 gas/ImageGateway.js，第二組（別家服務）在 gas/ImageProviders.js | 使用中，push 該分支即自動測試＋部署（見下方「Claude 能直接動手的串接」） |
 | LINE 機器人舊版（Render） | DarciaChen/linebot-gemini（private） | main；upgrade-2026-11（PR #1 未合併） | Node.js 版，現僅作備援（機器人指令「切回Render」） | 該 repo README（在 upgrade 分支） | 備援（2026-12-01 Darcia 決定保留，不封存、不合併） |
 | NotebookLM 中繼站 | DarciaChen/pub（public）的 notebook-relay/ | main | LINE 助理查手冊時把問題轉給 NotebookLM（專用 Google 帳號、非官方 notebooklm-py），跑在 Render 免費方案 | notebook-relay/README.md；機器人端 gas/NotebookLM.js | 建置中（2026-12-12），未設定前機器人照舊用 Gemini 讀 PDF |
 | 個人工具庫＋作業制度 | DarciaChen/pub（public） | main | GitHub Pages 單檔 HTML 工具；claude/ 為作業制度 | index.html 的 ITEMS；claude/CLAUDE.md | 使用中 |
@@ -40,7 +40,8 @@
    - Cloudflare flux-1-schnell 不接受 seed 參數（實測 400），同一提示詞每次結果不同。
    - 生圖閘道（gas/ImageGateway.js，2026-12-14 上線）：所有生圖都經過它。照優先順序用額度槽，第一槽用到額度上限或回 429/5xx 才換下一槽；固定最短間隔，不加隨機延遲。預設只有一槽「cf-free」（Cloudflare 免費）。
    - 免費額度用完（錯誤 3036）後不假設固定恢復時間：每小時自動試一張（觸發器 imgGwProbeTick），成功就恢復；每次試探都寫進系統紀錄「生圖閘道試探」。2026-12-14 實測：台灣 01:11 起 429，到 12:47 仍未恢復，所以不是早上 8 點重置，真正規則待試探紀錄確認。
-   - 設定與狀態存 Script Properties：IMG_GATEWAY_CONFIG（選填，JSON，只放金鑰的屬性名稱，不放金鑰本身）、IMGGW_STATE（用量、冷卻、試探紀錄）。第二優先槽要用什麼，Darcia 尚未決定。
+   - 設定與狀態存 Script Properties：IMG_GATEWAY_CONFIG（選填，JSON，只放金鑰的屬性名稱，不放金鑰本身）、IMGGW_STATE（用量、冷卻、試探紀錄）。
+   - 第二順位「第二組」（gas/ImageProviders.js，2026-12-15 上線）：通用型，接別家服務的免費額度。Darcia 在 LINE 私訊「貼紙第二組」拿設定頁，選服務（NVIDIA FLUX.1 schnell、矽基流動中國站 Kolors、OpenAI 相容、自訂 REST）、填金鑰和 ID，試生成功才存。存在 IMGGW_SLOT2（不機密設定）、IMGGW_SLOT2_KEY、IMGGW_SLOT2_ID。第二組以張計；402 或回應含額度用完字眼才當用完（每小時試探），其他 429 只短冷卻。第二組不准再接 Cloudflare 網址。
    - 查用量：LINE 私訊機器人「貼紙 額度」；貼紙 API 加 `gw=1` 回 JSON 狀態（不含金鑰）。
    - 原則：不輪流用多個免費帳號繞額度，不加隨機延遲模仿人。
 3. **Google 雲端硬碟（claude.ai 的 Google Drive 連線）**
