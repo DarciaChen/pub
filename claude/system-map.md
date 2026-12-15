@@ -59,6 +59,7 @@
    - 驗證：`clasp list-versions`／`list-deployments` 看版本，`clasp pull --versionNumber N` 拉回來跟本機比對。
    - cf-image 生圖走 ImageGateway.js、ImageProviders.js（從 LINE 助理 linebot-gas 原樣複製，規則一樣），接頭在 VaultGateway.js；第一組用金庫原本的 CF_ACCOUNT_ID／CF_AI_TOKEN。第二組設定頁：金庫管理頁 Cloudflare 卡片下的「設定生圖第二組」（只有 Darcia 打得開）。
    - LINE 助理的閘道改了，金庫要手動再複製一次（兩邊不會自動同步）。
+   - 參考圖與 seed（2026-12-15 第 7 版）：cf-image 可多帶 ref0～ref3（base64 jpg，每張小於 512×512）和 seed，送給 Cloudflare FLUX.2 的 input_image_0～3；圖大要用 POST。回傳 refsUsed 表示參考圖有沒有真的送出（第二組是別家服務時不會送）。
    - 金庫沒有 script.scriptapp 權限，所以沒有每小時自動試探；冷卻一小時到期後，下一次真實請求就當試探。
 
 ## 共用資料來源（只列名稱，ID 在私有 repo）
