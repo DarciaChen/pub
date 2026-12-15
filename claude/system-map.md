@@ -65,6 +65,8 @@
    - LINE 助理的閘道改了，金庫要手動再複製一次（兩邊不會自動同步）。
    - 參考圖與 seed（2026-12-15 第 7 版）：cf-image 可多帶 ref0～ref3（base64 jpg，每張小於 512×512）和 seed，送給 Cloudflare FLUX.2 的 input_image_0～3；圖大要用 POST。回傳 refsUsed 表示參考圖有沒有真的送出（第二組是別家服務時不會送）。
    - 金庫沒有 script.scriptapp 權限，所以沒有每小時自動試探；冷卻一小時到期後，下一次真實請求就當試探。
+   - nv-image（NvidiaImage.js，2026-12-16 第 10 版）：NVIDIA FLUX.2 klein 4B，預設模型，可帶 ref0～ref3＋seed＋width/height（768～1344）；單獨服務，沒接進 cf-image 換手。Kontext dev／schnell 已下架（410）。保管箱裡的 NVIDIA_API_KEY 目前不是 nvapi- 開頭的有效金鑰，要 Darcia 重放後才能用。
+   - ⚠️ sales-visit-system 的 key-vault 分支停在第 5 版（12/13），它的自動部署只複製 Code.js＋appsscript.json 再 clasp push --force，會把線上 ImageGateway／NvidiaImage 等檔刪掉。不要用它部署金庫。
 
 ## 其他分支（不算主要系統）
 - DarciaChen/pub：claude/inventory-2026-12-24（已合併，可刪）、claude/system-map（PR #1，已合併）、claude/judgment-rubrics-update-578yy6（內容已在 main）、claude/zen-gates-mincby（2026-10 開專案層 ECC 外掛，未合併）。都可刪，等 Darcia 決定。
