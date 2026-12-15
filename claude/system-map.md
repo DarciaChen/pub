@@ -15,6 +15,7 @@
 | LINE 助理機器人 | DarciaChen/sales-visit-system（private） | linebot-gas（與 main 無共用檔案）；imggw-2026-12-14、imggw-slot2、imggw-slot2-cf、imggw-custom-rest（生圖閘道的工作分支，都已合併進 linebot-gas，可刪） | 生活與工作助理：一般問答、SCR 查價選型、銷售資料查詢、手冊問答（設定 NotebookLM 中繼站後改由 NotebookLM 回答）、業績分析、IG 蒐集、轉 Claude 深入研究、貼紙生圖（Cloudflare Flux，經生圖閘道，存雲端硬碟）＋給 Claude 批次生圖的貼紙 API；權限分 一般／工作／擁有者 | 該分支 README.md；資料來源寫在 gas/Code.js（SALES_SHEETS）、gas/Biz.js（BIZ_FOLDER）、gas/Scr.js；生圖在 gas/Sticker.js、gas/StickerApi.js，生圖閘道在 gas/ImageGateway.js，第二組（別家服務）在 gas/ImageProviders.js | 使用中，push 該分支即自動測試＋部署（見下方「Claude 能直接動手的串接」） |
 | LINE 機器人舊版（Render） | DarciaChen/linebot-gemini（private） | main；upgrade-2026-11（PR #1 未合併） | Node.js 版，現僅作備援（機器人指令「切回Render」） | 該 repo README（在 upgrade 分支） | 備援（2026-12-01 Darcia 決定保留，不封存、不合併） |
 | NotebookLM 中繼站 | DarciaChen/pub（public）的 notebook-relay/ | main | LINE 助理查手冊時把問題轉給 NotebookLM（專用 Google 帳號、非官方 notebooklm-py），跑在 Render 免費方案 | notebook-relay/README.md；機器人端 gas/NotebookLM.js | 建置中（2026-12-12），未設定前機器人照舊用 Gemini 讀 PDF |
+| 金鑰保管箱（金庫） | 無 GitHub repo；本機 C:\dev\vault（git，只在這台電腦） | — | Apps Script Web App：金鑰只存在這裡，Claude 拿門鑰匙請它代用（例：cf-image 生圖，有每天上限）；管理頁只有 Darcia 打得開 | 本機 C:\dev\vault 各檔開頭註解 | 使用中；2026-12-15 起 cf-image 改走 LINE 助理的生圖閘道（見下方第 6 條） |
 | 個人工具庫＋作業制度 | DarciaChen/pub（public） | main | GitHub Pages 單檔 HTML 工具；claude/ 為作業制度 | index.html 的 ITEMS；claude/CLAUDE.md | 使用中 |
 | 作戰中心 | DarciaChen/work-center（public） | main | 單頁 index.html（標題「作戰中心」），Firebase PWA | 該 repo index.html | 目前沒在用，Darcia 決定保留架構（2026-12-09） |
 | LOOPR RC-50 | DarciaChen/loopr-RC-50（public） | main | 網頁版 Loop Station（音樂） | 該 repo loopr.html | 2026-06 後未更新 |
@@ -53,6 +54,12 @@
    - Claude 雲端工作環境連得到 script.google.com、GitHub；連不到 api.cloudflare.com（代理回 403）。2026-12-14 有一個 session 連 script.google.com 也回 403，所以部署驗證以 Actions 與雲端硬碟匯出比對為主。
    - 個人方案無法自訂允許網域（官方說明只有 Team／Enterprise 管理員能加），所以呼叫外部 AI 服務一律經由 Apps Script 代轉。
 5. **工具庫部署**：見 CLAUDE.md「高頻任務速查」。
+6. **金鑰保管箱（金庫）改程式並部署**（2026-12-15 實測可用）
+   - 只能在 Darcia 的 Windows 電腦（Claude Code）做：本機 C:\dev\vault 用 `clasp --user darcia` 推送（帳號名稱 darcia，不加會說找不到登入），再 `clasp deploy -i <原本的部署 ID>` 更新同一個部署，網址不變。不要新增部署（網址會變）。
+   - 驗證：`clasp list-versions`／`list-deployments` 看版本，`clasp pull --versionNumber N` 拉回來跟本機比對。
+   - cf-image 生圖走 ImageGateway.js、ImageProviders.js（從 LINE 助理 linebot-gas 原樣複製，規則一樣），接頭在 VaultGateway.js；第一組用金庫原本的 CF_ACCOUNT_ID／CF_AI_TOKEN。第二組設定頁：金庫管理頁 Cloudflare 卡片下的「設定生圖第二組」（只有 Darcia 打得開）。
+   - LINE 助理的閘道改了，金庫要手動再複製一次（兩邊不會自動同步）。
+   - 金庫沒有 script.scriptapp 權限，所以沒有每小時自動試探；冷卻一小時到期後，下一次真實請求就當試探。
 
 ## 共用資料來源（只列名稱，ID 在私有 repo）
 - 銷售與客戶資料：台南銷貨明細、上海銷貨、客戶拜訪紀錄、台南客戶資料、嘉義名單2025、琦勝查找工具（含 SCR工具 分頁）
