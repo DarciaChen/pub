@@ -51,6 +51,7 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:32px;
 input,select,textarea{font:16px Inter,sans-serif;width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);min-height:44px}
 textarea{min-height:90px;resize:vertical}
 label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{min-height:40px;padding:0 12px;border-radius:99px;font-weight:500}.chip b{color:var(--red);margin-inline-start:2px}.chip[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}.chip[aria-pressed=true] b{color:inherit}
 .seg{display:flex;gap:6px;flex-wrap:wrap}.seg button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
 dialog{border:0;border-radius:14px;padding:0;width:min(640px,100vw);max-height:92vh;background:var(--panel);color:var(--ink)}
 dialog::backdrop{background:#0009}
@@ -81,7 +82,7 @@ dialog::backdrop{background:#0009}
     <div class="panel">
       <div class="row"><input id="q" type="search" placeholder="搜尋客戶、地址、鄉鎮區" aria-label="搜尋"></div>
       <div class="row" style="margin-top:8px">
-        <select id="fblk" aria-label="路線區塊"></select>
+        <select id="fblk" aria-label="行政區"></select>
         <select id="fdue" aria-label="篩選">
           <option value="due">該拜訪的</option><option value="all">全部</option>
         </select>
@@ -94,7 +95,7 @@ dialog::backdrop{background:#0009}
     <div class="panel">
       <label for="nstop">一天排幾家</label>
       <select id="nstop"><option>4</option><option>5</option><option selected>6</option><option>7</option><option>8</option><option>10</option></select>
-      <p class="mute">自動排程只挑「已經到回訪時間」的客戶，同一個路線區塊排在一起，照鄉鎮區由北往南排順序。</p>
+      <p class="mute">在「今天」選要跑的行政區（可多選），自動挑那幾區已經到回訪時間的客戶，照鄉鎮區由北往南排順序。</p>
     </div>
     <div class="panel">
       <p class="name" style="font-size:16px">回訪週期怎麼排</p>
@@ -104,7 +105,7 @@ dialog::backdrop{background:#0009}
       <p class="kv">結果選「已拜訪」的回填，會同時新增一筆到舊的客戶拜訪紀錄系統（拜訪紀錄分頁）。那家客戶在舊系統還沒有資料時，會先在客戶清單新增一列。舊系統既有的資料不會被改動。</p>
       <p class="mute">優先、回訪週期、排程狀態都可以直接在試算表「客戶主檔」改，改完按「重新讀取試算表」就會套用。</p>
     </div>
-    <div class="panel"><div class="row"><button id="reload">重新讀取試算表</button><button id="resetcfg">重新貼設定碼</button></div><p class="mute" style="margin-top:10px">部署版本：<span id="ver">2026-12-22 23:35 UTC</span></p></div>
+    <div class="panel"><div class="row"><button id="reload">重新讀取試算表</button><button id="resetcfg">重新貼設定碼</button></div><p class="mute" style="margin-top:10px">部署版本：<span id="ver">2026-12-22 23:53 UTC</span></p></div>
   </section>
 </main>
 
@@ -227,6 +228,17 @@ function blockStats(cs){
   for(const c of cs){if(c.score<=0)continue;const b=c.loc.blk;const s=st[b]=st[b]||{blk:b,n:0,score:0,hi:0};s.n++;s.score+=c.score;if(c.pr==='高')s.hi++}
   return Object.values(st).sort((a,b)=>b.score-a.score);
 }
+function areaKey(c){return c.loc.d?c.loc.cty+c.loc.d:c.loc.blk}
+function areaLabel(c){const d=c.loc.d;if(!d)return c.loc.blk;return /^[東西南北]區$/.test(d)?c.loc.cty.replace(/市$/,'')+d:d}
+function areaStats(cs){
+  const st={};
+  for(const c of cs){if(c.stopped)continue;const k=areaKey(c);const s=st[k]=st[k]||{key:k,label:areaLabel(c),cty:c.loc.cty||'',ord:c.loc.ord,n:0,all:0,score:0,hi:0};s.all++;if(c.score>0){s.n++;s.score+=c.score;if(c.pr==='高')s.hi++}}
+  return Object.values(st);
+}
+function planAreas(cs,keys,n){
+  const pick=cs.filter(c=>keys.includes(areaKey(c))&&c.score>0).sort((a,b)=>b.score-a.score).slice(0,n);
+  return orderStops(pick);
+}
 function orderStops(list){return list.slice().sort((a,b)=>a.loc.ord-b.loc.ord||a.addr.localeCompare(b.addr,'zh-Hant'))}
 function plan(cs,blk,n){
   const pick=cs.filter(c=>c.loc.blk===blk&&c.score>0).sort((a,b)=>b.score-a.score).slice(0,n);
@@ -247,7 +259,7 @@ function payloadValues(res){
   if(res&&Array.isArray(res.content)){for(const b of res.content){if(b&&b.type==='text'){try{const j=JSON.parse(b.text);if(j.values)return j.values;if(j.content&&j.content.values)return j.content.values}catch(e){}}}}
   return [];
 }
-return {stamp,CL,BLKORDER,ORDER,parseDate,days,addDays,today,ymd,locate,rowsToObjs,compute,blockStats,plan,orderStops,routeUrl,mapUrl,payloadValues};
+return {areaKey,areaLabel,areaStats,planAreas,stamp,CL,BLKORDER,ORDER,parseDate,days,addDays,today,ymd,locate,rowsToObjs,compute,blockStats,plan,orderStops,routeUrl,mapUrl,payloadValues};
 })();
 if(typeof module!=='undefined')module.exports=L;
 </script>
@@ -257,10 +269,10 @@ if(typeof module!=='undefined')module.exports=L;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SRV='Google Sheets';
-let API=null,CS=[],RECS=[],PLANS=[],planIds=null,planBlk='',draft=null,draftBlk='',cur=null;
+let API=null,CS=[],RECS=[],PLANS=[],planIds=null,planBlk='',draft=null,draftBlk='',cur=null,selAreas=[],selAreasEmpty=false;
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 $('nstop').value=String(LS.get('nstop',6));
-$('nstop').onchange=()=>{LS.set('nstop',+$('nstop').value);renderToday()};
+$('nstop').onchange=()=>{LS.set('nstop',+$('nstop').value);draft=null;renderToday()};
 function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3200)}
 function sub(t){$('sub').textContent=t}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.t));
@@ -306,7 +318,7 @@ function applyData(mv,rv,pv){
     const tp=PLANS.filter(p=>L.parseDate(p['日期'])===t).pop();
     planIds=tp?String(tp['客戶ID清單（照順序）']||'').split(/[,，\s]+/).filter(Boolean):null;
     planBlk=tp?tp['路線區塊']:'';
-    draft=null;
+    draft=null;selAreas=[];selAreasEmpty=false;
     const due=CS.filter(c=>c.score>0).length;
     window.__due=due;
 }
@@ -376,7 +388,7 @@ async function addToday(id){
     const ids=L.orderStops(planIds.map(byId).filter(Boolean).concat([c])).map(x=>x.id);
     try{await savePlan(ids,planBlk||c.loc.blk);toast('已加入今天：'+c.name);renderToday()}catch(e){toast(errText(e))}
   }else{
-    draft=draft||[];if(!draft.includes(id))draft.push(id);
+    draft=draft||[];if(!draft.includes(id))draft.push(id);selAreasEmpty=false;
     draft=L.orderStops(draft.map(byId).filter(Boolean)).map(x=>x.id);
     toast('已加進今天的草稿，回「今天」按排定');renderToday();
   }
@@ -395,30 +407,45 @@ function renderToday(){
       stops.map((c,i)=>card(c,i,'plan')).join('')+
       '<p class="mute">想多跑一家：到「找客戶」按「加入今天」。</p>';
     bindCards(v);
-    $('replan').onclick=()=>{planIds=null;draft=null;renderToday()};
+    $('replan').onclick=()=>{planIds=null;draft=null;selAreas=[];selAreasEmpty=false;renderToday()};
     return;
   }
-  const st=L.blockStats(CS);
-  if(!draft){
-    if(!st.length){v.innerHTML='<div class="panel"><p class="name">目前沒有已到回訪時間的客戶</p><p class="mute">可以到「找客戶」挑順路的加入今天。</p></div>';return}
-    draft=L.plan(CS,st[0].blk,n).map(c=>c.id);draftBlk=st[0].blk;
+  const st=L.areaStats(CS);
+  const due=st.filter(s=>s.n>0).sort((a,b)=>b.score-a.score);
+  if(!selAreas.length&&!selAreasEmpty){
+    if(!due.length){v.innerHTML='<div class="panel"><p class="name">目前沒有已到回訪時間的客戶</p><p class="mute">可以到「找客戶」挑順路的加入今天。</p></div>';return}
+    selAreas=[due[0].key];draft=null;
   }
+  if(!draft)draft=L.planAreas(CS,selAreas,n).map(c=>c.id);
+  if(selAreasEmpty&&!selAreas.length)draft=[];
   const stops=draft.map(byId).filter(Boolean);
-  v.innerHTML='<div class="panel"><p class="mute">建議今天去</p><div class="blocks">'+
-     st.slice(0,6).map(s=>'<button class="blk '+(s.blk===draftBlk?'top':'')+'" data-b="'+esc(s.blk)+'"><span>'+esc(s.blk)+'</span><span class="n">'+s.n+'</span><span class="mute">家該去'+(s.hi?'，'+s.hi+' 家高':'')+'</span></button>').join('')+
-     '</div>'+(st.length>6?'<details><summary>其他區塊</summary><div class="blocks">'+st.slice(6).map(s=>'<button class="blk" data-b="'+esc(s.blk)+'"><span>'+esc(s.blk)+'</span><span class="n">'+s.n+'</span></button>').join('')+'</div></details>':'')+'</div>'+
-    '<div class="panel"><div class="row sp"><div><p class="mute">草稿 · '+esc(draftBlk)+'</p><div class="big">'+stops.length+' 家</div></div><button class="pri" id="commit"'+(stops.length?'':' disabled')+'>排定今天</button></div>'+
-    '<p class="mute">照鄉鎮區由北往南排好了，不想去的按「移出」，要加別家到「找客戶」。排定後會存進試算表，換手機也看得到。</p></div>'+
-    stops.map((c,i)=>card(c,i,'plan')).join('');
-  v.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{draftBlk=b.dataset.b;draft=L.plan(CS,draftBlk,n).map(c=>c.id);renderToday()});
+  const label=selAreas.map(k=>(st.find(s=>s.key===k)||{label:k}).label).join('、');
+  const chip=s=>'<button class="chip" aria-pressed="'+selAreas.includes(s.key)+'" data-k="'+esc(s.key)+'">'+esc(s.label)+(s.n?' <b>'+s.n+'</b>':'')+'</button>';
+  const counties=['雲林縣','嘉義縣','嘉義市','台南市',''];
+  const all=st.slice().sort((a,b)=>a.ord-b.ord);
+  const byCty=counties.map(c=>[c,all.filter(s=>(s.cty||'')===c)]).filter(x=>x[1].length);
+  const inSel=CS.filter(c=>!c.stopped&&selAreas.includes(L.areaKey(c)));
+  const notDue=inSel.filter(c=>c.score<=0&&!draft.includes(c.id));
+  const dueLeft=inSel.filter(c=>c.score>0&&!draft.includes(c.id));
+  v.innerHTML='<div class="panel"><p class="name" style="font-size:16px">今天要跑哪個行政區？</p><p class="mute">可以選一個，也可以多選幾個相鄰的區。數字是該拜訪的家數。</p>'+
+     '<p class="mute" style="margin-top:8px">建議（該拜訪的最多）</p><div class="chips">'+due.slice(0,8).map(chip).join('')+'</div>'+
+     '<details style="margin-top:6px"'+(selAreas.some(k=>!due.slice(0,8).some(s=>s.key===k))?' open':'')+'><summary>全部行政區</summary>'+
+     byCty.map(([c,l])=>'<p class="mute" style="margin:8px 0 4px">'+esc(c||'地址待補')+'</p><div class="chips">'+l.map(chip).join('')+'</div>').join('')+'</details></div>'+
+    '<div class="panel"><div class="row sp"><div><p class="mute">草稿 · '+esc(label)+'</p><div class="big">'+stops.length+' 家</div></div><button class="pri" id="commit"'+(stops.length?'':' disabled')+'>排定今天</button></div>'+
+    '<p class="mute">照鄉鎮區由北往南排好了，不想去的按「移出」。排定後會存進試算表，換手機也看得到。</p></div>'+
+    stops.map((c,i)=>card(c,i,'plan')).join('')+
+    ((dueLeft.length||notDue.length)?'<details class="panel"><summary>這幾區還有 '+(dueLeft.length+notDue.length)+' 家可以加（'+dueLeft.length+' 家該拜訪、'+notDue.length+' 家還沒到週期）</summary>'+
+      dueLeft.concat(notDue).sort((a,b)=>b.score-a.score).map(c=>'<div class="row sp item" style="border-top:1px solid var(--line);padding:8px 0"><span><b>'+esc(c.name)+'</b> <span class="mute">'+esc(c.loc.d||'')+' · '+esc(dueText(c))+'</span></span><button data-a="add" data-id="'+esc(c.id)+'">加入</button></div>').join('')+'</details>':'');
+  v.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;selAreas=selAreas.includes(k)?selAreas.filter(x=>x!==k):selAreas.concat([k]);draft=null;renderTodayKeep()});
   bindCards(v);
-  $('commit').onclick=async()=>{const b=$('commit');b.disabled=true;b.textContent='存檔中…';try{await savePlan(draft,draftBlk);toast('今天的行程已存進試算表');renderToday()}catch(e){toast(errText(e));b.disabled=false;b.textContent='排定今天'}};
+  $('commit').onclick=async()=>{const b=$('commit');b.disabled=true;b.textContent='存檔中…';try{await savePlan(draft,label);toast('今天的行程已存進試算表');renderToday()}catch(e){toast(errText(e));b.disabled=false;b.textContent='排定今天'}};
 }
+function renderTodayKeep(){selAreasEmpty=!selAreas.length;if(selAreasEmpty)draft=[];renderToday()}
 
 function fillBlk(){
-  const bs=[...new Set(CS.map(c=>c.loc.blk))].sort((a,b)=>(L.BLKORDER.indexOf(a)+1||99)-(L.BLKORDER.indexOf(b)+1||99));
-  const keep=$('fblk').value;
-  $('fblk').innerHTML='<option value="">所有區塊</option>'+bs.map(b=>'<option>'+esc(b)+'</option>').join('');
+  const st=L.areaStats(CS).sort((a,b)=>a.ord-b.ord),keep=$('fblk').value;
+  const cs=['雲林縣','嘉義縣','嘉義市','台南市',''];
+  $('fblk').innerHTML='<option value="">所有行政區</option>'+cs.map(c=>{const l=st.filter(s=>(s.cty||'')===c);return l.length?'<optgroup label="'+esc(c||'地址待補')+'">'+l.map(s=>'<option value="'+esc(s.key)+'">'+esc(s.label)+'（'+s.all+'）</option>').join('')+'</optgroup>':''}).join('');
   $('fblk').value=keep;
 }
 let allTimer;
@@ -426,10 +453,10 @@ $('q').oninput=()=>{clearTimeout(allTimer);allTimer=setTimeout(renderAll,200)};
 $('fblk').onchange=renderAll;$('fdue').onchange=renderAll;
 function renderAll(){
   const q=$('q').value.trim(),b=$('fblk').value,due=$('fdue').value==='due';
-  let l=CS.filter(c=>(!b||c.loc.blk===b)&&(!due||c.score>0)&&(!q||(c.name+c.addr+c.loc.d+c.id+(c.m['聯絡人']||'')).includes(q)));
+  let l=CS.filter(c=>(!b||L.areaKey(c)===b)&&(!due||c.score>0)&&(!q||(c.name+c.addr+c.loc.d+c.id+(c.m['聯絡人']||'')).includes(q)));
   l=b?l.sort((x,y)=>x.loc.ord-y.loc.ord||y.score-x.score):l.sort((x,y)=>y.score-x.score);
   const shown=l.slice(0,60);
-  $('alllist').innerHTML='<p class="mute">'+l.length+' 家'+(l.length>60?'，先顯示前 60 家，可以用搜尋或區塊縮小':'')+'</p>'+shown.map(c=>card(c,null,'all')).join('');
+  $('alllist').innerHTML='<p class="mute">'+l.length+' 家'+(l.length>60?'，先顯示前 60 家，可以用搜尋或行政區縮小':'')+'</p>'+shown.map(c=>card(c,null,'all')).join('');
   bindCards($('alllist'));
 }
 function syncTag(r){if((r['結果']||'已拜訪')!=='已拜訪')return '';const s=String(r['舊系統紀錄ID']||'');if(/^V\d+/.test(s))return '<span class="tag done">已同步 '+esc(s)+'</span>';if(s==='待送出')return '<span class="tag">待送出</span>';return '<button data-sync="'+esc(r['紀錄ID'])+'" style="min-height:32px">重新同步</button>'}

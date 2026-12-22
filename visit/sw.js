@@ -1,5 +1,5 @@
 // 只快取 app 本身的檔案；資料一律即時跟 Apps Script 要，不快取。
-const V = '2026-12-22 23:35 UTC';
+const V = '2026-12-22 23:53 UTC';
 const CACHE = 'visit-app-' + V;
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
