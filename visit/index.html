@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0b0d0f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>雲嘉南每日拜訪</title>
+<meta name="description" content="業務每日拜訪排程工具，需要設定碼才能使用。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#ffffff,#22272b);--ink:light-dark(#0b0d0f,#eef1f3);--mute:light-dark(#4a535b,#a7b0b8);--line:light-dark(#b9c2c9,#3a4248);--red:#e8251a;--ok:light-dark(#0f7a3a,#4fd58a);--chip:light-dark(#eef1f3,#2c3237)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+header{background:light-dark(#0b0d0f,#0b0d0f);color:#fff;padding:14px 16px 0}
+h1{font:700 26px/1.1 "Inter Tight",Inter,sans-serif;margin:0 0 4px}
+.sub{color:#c9d0d6;font-size:14px;margin:0 0 10px}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav button{flex:none;background:none;border:0;color:#c9d0d6;font:600 15px Inter,sans-serif;padding:12px 14px;min-height:44px;border-bottom:3px solid transparent;cursor:pointer}
+nav button[aria-selected=true]{color:#fff;border-color:var(--red)}
+main{max-width:760px;margin:0 auto;padding:12px 12px 90px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin:0 0 12px}
+.big{font:700 40px/1 "Inter Tight",Inter,sans-serif}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sp{justify-content:space-between}
+.mute{color:var(--mute);font-size:14px}
+button,.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button.pri,.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button:disabled{opacity:.5}
+.tag{display:inline-block;font-size:12.5px;padding:2px 8px;border-radius:99px;background:var(--chip);border:1px solid var(--line);white-space:nowrap}
+.tag.hi{background:var(--red);border-color:var(--red);color:#fff}
+.tag.done{background:var(--ok);border-color:var(--ok);color:light-dark(#fff,#0b0d0f)}
+.stop{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px}
+.num{width:40px;height:40px;border-radius:50%;border:2px solid var(--ink);display:grid;place-items:center;font:700 17px "Inter Tight",sans-serif}
+.stop.ok .num{background:var(--ok);border-color:var(--ok);color:light-dark(#fff,#0b0d0f)}
+.stop.miss .num{border-style:dashed;color:var(--mute)}
+.name{font:700 18px/1.25 "Inter Tight",Inter,sans-serif;margin:0}
+.kv{font-size:14.5px;margin:4px 0 0}
+.kv b{color:var(--mute);font-weight:500;margin-inline-end:4px}
+details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:32px;display:flex;align-items:center}
+.blocks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.blk{text-align:start;flex-direction:column;align-items:flex-start;padding:10px 12px;min-height:76px;height:auto}
+.blk .n{font:700 24px "Inter Tight",sans-serif}
+.blk.top{border:2px solid var(--red)}
+input,select,textarea{font:16px Inter,sans-serif;width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);min-height:44px}
+textarea{min-height:90px;resize:vertical}
+label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+dialog{border:0;border-radius:14px;padding:0;width:min(640px,100vw);max-height:92vh;background:var(--panel);color:var(--ink)}
+dialog::backdrop{background:#0009}
+.dlg{padding:16px}
+.sticky{position:sticky;bottom:0;background:var(--panel);padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:8px}
+.sticky button{flex:1}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#0b0d0f;color:#fff;padding:10px 16px;border-radius:8px;font-size:15px;display:none;z-index:9;max-width:90vw}
+.err{border-color:var(--red);color:var(--ink)}
+.bar{height:6px;background:var(--chip);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--red)}
+.list .item{border-top:1px solid var(--line);padding:10px 0}.list .item:first-child{border-top:0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>雲嘉南每日拜訪</h1>
+  <p class="sub" id="sub">讀取試算表中…</p><p class="sub" id="outbox" hidden></p>
+  <nav role="tablist">
+    <button role="tab" data-t="today" aria-selected="true">今天</button>
+    <button role="tab" data-t="all" aria-selected="false">找客戶</button>
+    <button role="tab" data-t="log" aria-selected="false">拜訪紀錄</button>
+    <button role="tab" data-t="set" aria-selected="false">設定</button>
+  </nav>
+</header>
+<main>
+  <section id="v-today"></section>
+  <section id="v-all" hidden>
+    <div class="panel">
+      <div class="row"><input id="q" type="search" placeholder="搜尋客戶、地址、鄉鎮區" aria-label="搜尋"></div>
+      <div class="row" style="margin-top:8px">
+        <select id="fblk" aria-label="路線區塊"></select>
+        <select id="fdue" aria-label="篩選">
+          <option value="due">該拜訪的</option><option value="all">全部</option>
+        </select>
+      </div>
+    </div>
+    <div id="alllist"></div>
+  </section>
+  <section id="v-log" hidden></section>
+  <section id="v-set" hidden>
+    <div class="panel">
+      <label for="nstop">一天排幾家</label>
+      <select id="nstop"><option>4</option><option>5</option><option selected>6</option><option>7</option><option>8</option><option>10</option></select>
+      <p class="mute">自動排程只挑「已經到回訪時間」的客戶，同一個路線區塊排在一起，照鄉鎮區由北往南排順序。</p>
+    </div>
+    <div class="panel">
+      <p class="name" style="font-size:16px">回訪週期怎麼排</p>
+      <p class="kv">要跟進的客戶（沉睡、重大衰退、近月停單、拜訪待辦）：高 30 天、中 60 天、低 90 天；兩年沒買 120 天。</p>
+      <p class="kv">持續往來的客戶照今年 1–9 月業績和下單月數分三級：A 級（20 萬以上或 6 個月以上有下單）30 天，B 級（5 萬以上或 3 個月以上）60 天，C 級 90 天。</p>
+      <p class="kv">回填時填了「下次預定」就照那天排。沒見到人或改天再去，沒填日期就一週後再排。選「不再排程」就不會再出現在自動排程。</p>
+      <p class="kv">結果選「已拜訪」的回填，會同時新增一筆到舊的客戶拜訪紀錄系統（拜訪紀錄分頁）。那家客戶在舊系統還沒有資料時，會先在客戶清單新增一列。舊系統既有的資料不會被改動。</p>
+      <p class="mute">優先、回訪週期、排程狀態都可以直接在試算表「客戶主檔」改，改完按「重新讀取試算表」就會套用。</p>
+    </div>
+    <div class="panel"><div class="row"><button id="reload">重新讀取試算表</button><button id="resetcfg">重新貼設定碼</button></div><p class="mute" style="margin-top:10px">部署版本：<span id="ver">2026-12-22 23:35 UTC</span></p></div>
+  </section>
+</main>
+
+<dialog id="dlg" aria-labelledby="f-title">
+  <form id="form" method="dialog">
+    <div class="dlg">
+      <p class="name" id="f-title">回填拜訪</p>
+      <p class="mute" id="f-sub"></p>
+      <label>結果</label>
+      <div class="seg" id="f-res">
+        <button type="button" data-v="已拜訪" aria-pressed="true">已拜訪</button>
+        <button type="button" data-v="沒見到人" aria-pressed="false">沒見到人</button>
+        <button type="button" data-v="改天再去" aria-pressed="false">改天再去</button>
+        <button type="button" data-v="不再排程" aria-pressed="false">不再排程</button>
+      </div>
+      <div id="f-full">
+        <div class="row" style="margin-top:4px">
+          <div style="flex:1 1 140px"><label for="f-date">拜訪日期</label><input id="f-date" type="date"></div>
+          <div style="flex:1 1 140px"><label for="f-purpose">拜訪目的</label>
+            <select id="f-purpose"><option>定期拜訪</option><option>產品介紹</option><option>問題處理</option><option>需求訪談</option><option>新客開發</option><option>報價跟進</option></select></div>
+        </div>
+        <label for="f-who">見到誰</label><input id="f-who" placeholder="姓名／職稱">
+        <label for="f-sum">洽談內容摘要</label><textarea id="f-sum" placeholder="條列重點"></textarea>
+        <label for="f-react">客戶反應</label>
+        <select id="f-react"><option></option><option>正面</option><option>感興趣</option><option>保守</option><option>需討論</option><option>負面</option></select>
+        <label for="f-site">現場資訊／需求</label><textarea id="f-site" placeholder="現有品牌、PLC 品牌型號、通訊協議、量測點數與精度、特殊環境"></textarea>
+        <label for="f-next">後續行動</label><input id="f-next" placeholder="例如：提供報價、寄型錄、送借測機">
+      </div>
+      <label for="f-nd">下次預定</label>
+      <input id="f-nd" type="date">
+      <div class="seg" style="margin-top:6px" id="f-quick">
+        <button type="button" data-d="7">1 週後</button><button type="button" data-d="14">2 週後</button><button type="button" data-d="30">1 個月後</button><button type="button" data-d="cyc">照回訪週期</button><button type="button" data-d="">清掉</button>
+      </div>
+      <label class="row" style="color:var(--ink);font-size:15px;margin-top:12px"><input id="f-flag" type="checkbox" style="width:22px;min-height:22px"> 需要追蹤（❗）</label>
+      <label for="f-note">備註</label><input id="f-note">
+      <p class="mute" id="f-err" role="alert"></p>
+    </div>
+    <div class="sticky"><button type="button" id="f-cancel">取消</button><button type="submit" class="pri" id="f-save">送出</button></div>
+  </form>
+</dialog>
+<div id="toast" role="status"></div>
+
+<script id="logic">
+var L=(function(){
+const CL={
+ '雲林縣':[['雲林東',['斗六市','林內鄉','古坑鄉','莿桐鄉','斗南鎮','大埤鄉']],['雲林中',['西螺鎮','二崙鄉','崙背鄉','虎尾鎮','土庫鎮','褒忠鄉','元長鄉']],['雲林海線',['麥寮鄉','台西鄉','東勢鄉','四湖鄉','北港鎮','水林鄉','口湖鄉']]],
+ '嘉義縣':[['嘉義北',['大林鎮','溪口鄉','梅山鄉','民雄鄉','新港鄉','六腳鄉']],['嘉義市周邊',['竹崎鄉','番路鄉','太保市','水上鄉','中埔鄉','大埔鄉','阿里山鄉']],['嘉義沿海',['朴子市','東石鄉','鹿草鄉','義竹鄉','布袋鎮']]],
+ '嘉義市':[['嘉義市周邊',['西區','東區']]],
+ '台南市':[['台南北',['後壁區','白河區','新營區','鹽水區','柳營區','東山區','下營區','六甲區']],['台南曾文',['北門區','學甲區','將軍區','佳里區','七股區','西港區','麻豆區','官田區','大內區','善化區','安定區','山上區','玉井區','楠西區','南化區','左鎮區']],['台南新永',['新市區','新化區','永康區','安南區']],['台南市區',['北區','中西區','安平區','東區','南區']],['台南南',['仁德區','歸仁區','關廟區','龍崎區']]]
+};
+const ORDER=[],BLK={},BLKORDER=[];
+for(const c of ['雲林縣','嘉義縣','嘉義市','台南市'])for(const [b,ds] of CL[c]){if(!BLKORDER.includes(b))BLKORDER.push(b);for(const d of ds){ORDER.push(c+d);BLK[c+d]=b}}
+const FALLBACK={'雲林縣':'雲林（鄉鎮待補）','嘉義縣':'嘉義（鄉鎮待補）','嘉義市':'嘉義市周邊','台南市':'台南（區待補）'};
+const W={'高':3,'中':2,'低':1};
+function pad(n){return String(n).padStart(2,'0')}
+function stamp(d){d=d||new Date();return d.getFullYear()+'/'+pad(d.getMonth()+1)+'/'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())}
+function ymd(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function today(){return ymd(new Date())}
+function parseDate(s){
+  s=String(s||'').trim(); if(!s)return null;
+  let m=s.match(/^(\d{4})[\/\-.年](\d{1,2})[\/\-.月](\d{1,2})/);
+  if(m)return m[1]+'-'+pad(+m[2])+'-'+pad(+m[3]);
+  m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if(m)return m[3]+'-'+pad(+m[1])+'-'+pad(+m[2]);
+  return null;
+}
+function days(a,b){return Math.round((Date.UTC(+b.slice(0,4),+b.slice(5,7)-1,+b.slice(8,10))-Date.UTC(+a.slice(0,4),+a.slice(5,7)-1,+a.slice(8,10)))/864e5)}
+function addDays(a,n){const d=new Date(+a.slice(0,4),+a.slice(5,7)-1,+a.slice(8,10)+n);return ymd(d)}
+function norm(s){return String(s||'').replace(/臺/g,'台').replace('太保鄉','太保市').replace('朴子鎮','朴子市').replace('斗六鎮','斗六市').trim()}
+function locate(cty,d,addr){
+  cty=norm(cty); d=norm(d); const a=norm(addr);
+  if(!CL[cty]){for(const c in CL)if(a.includes(c))cty=c}
+  if(cty&&!BLK[cty+d]){const rest=a.includes(cty)?a.split(cty)[1].trim():a;for(const n of [2,3,4])if(BLK[cty+rest.slice(0,n)]){d=rest.slice(0,n);break}}
+  if(!cty){for(const k of ORDER){const dd=k.slice(3);if(dd.length>2&&a.startsWith(dd)){cty=k.slice(0,3);d=dd;break}}}
+  const key=cty+d;
+  return {cty:CL[cty]?cty:'',d:BLK[key]?d:'',blk:BLK[key]||FALLBACK[cty]||'地址待補',ord:BLK[key]?ORDER.indexOf(key):900+(BLKORDER.length)}
+}
+function rowsToObjs(values){
+  if(!values||!values.length)return [];
+  const h=values[0].map(x=>String(x).trim());
+  return values.slice(1).map((r,i)=>{const o={_row:i+2};h.forEach((k,j)=>o[k]=r[j]==null?'':String(r[j]));return o});
+}
+// customers + records -> computed state
+function compute(master,records,now){
+  now=now||today();
+  const recBy={};
+  for(const r of records){const id=r['客戶ID'];if(!id)continue;(recBy[id]=recBy[id]||[]).push(r)}
+  const out=[];
+  for(const m of master){
+    const id=String(m['客戶ID']||'').trim(); if(!id)continue;
+    const loc=locate(m['縣市'],m['鄉鎮區'],m['地址']);
+    const pr=W[m['優先']]?m['優先']:'低';
+    const cyc=Math.max(7,parseInt(m['回訪週期(天)'],10)||90);
+    let last=parseDate(m['上次拜訪(舊系統)']);
+    let nextSet=null,nextFrom=null,stopped=/停排|停業|無拜訪價值|非目標/.test(m['排程狀態']||''),lastRec=null;
+    const rs=(recBy[id]||[]).slice().sort((a,b)=>(parseDate(a['拜訪日期'])||'').localeCompare(parseDate(b['拜訪日期'])||'')||String(a['寫入時間']).localeCompare(String(b['寫入時間'])));
+    for(const r of rs){
+      const d=parseDate(r['拜訪日期'])||parseDate(r['寫入時間']); if(!d)continue;
+      const res=r['結果']||'已拜訪'; lastRec=r;
+      if(res==='不再排程'){stopped=true;continue}
+      if(res==='已拜訪'){if(!last||d>last)last=d}
+      const nd=parseDate(r['下次預定']);
+      if(nd){nextSet=nd;nextFrom=d}
+      else if(res!=='已拜訪'){nextSet=addDays(d,7);nextFrom=d}
+      else if(nextFrom&&d>=nextFrom){nextSet=null}
+    }
+    let due=nextSet||(last?addDays(last,cyc):now);
+    let over=days(due,now);
+    const never=!last&&!nextSet;
+    if(never)over=cyc;
+    const base=last?days(last,now):null;
+    let score=0;
+    if(!stopped&&over>=0)score=W[pr]*(1+Math.min(over,cyc*3)/cyc);
+    out.push({id,name:m['客戶'],m,loc,pr,cyc,last,due,over,never,since:base,score,stopped,recs:rs,lastRec,
+      addr:String(m['地址']||'').trim(),cat:m['類別']||''});
+  }
+  return out;
+}
+function blockStats(cs){
+  const st={};
+  for(const c of cs){if(c.score<=0)continue;const b=c.loc.blk;const s=st[b]=st[b]||{blk:b,n:0,score:0,hi:0};s.n++;s.score+=c.score;if(c.pr==='高')s.hi++}
+  return Object.values(st).sort((a,b)=>b.score-a.score);
+}
+function orderStops(list){return list.slice().sort((a,b)=>a.loc.ord-b.loc.ord||a.addr.localeCompare(b.addr,'zh-Hant'))}
+function plan(cs,blk,n){
+  const pick=cs.filter(c=>c.loc.blk===blk&&c.score>0).sort((a,b)=>b.score-a.score).slice(0,n);
+  return orderStops(pick);
+}
+function routeUrl(stops){
+  const a=stops.map(c=>c.addr||'').filter(x=>x&&!/待補/.test(x)&&x.length>5).slice(0,10);
+  if(!a.length)return '';
+  const dest=a[a.length-1],wp=a.slice(0,-1);
+  return 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(dest)+(wp.length?'&waypoints='+encodeURIComponent(wp.join('|')):'');
+}
+function mapUrl(c){const q=(c.addr&&c.addr.length>5&&!/待補/.test(c.addr))?c.addr:(c.name+' '+(c.loc.cty||'')+(c.loc.d||''));return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q)}
+function payloadValues(res){
+  let p=res&&res.payload!==undefined?res.payload:res;
+  if(typeof p==='string'){try{p=JSON.parse(p)}catch(e){}}
+  if(p&&p.content&&p.content.values)return p.content.values;
+  if(p&&p.values)return p.values;
+  if(res&&Array.isArray(res.content)){for(const b of res.content){if(b&&b.type==='text'){try{const j=JSON.parse(b.text);if(j.values)return j.values;if(j.content&&j.content.values)return j.content.values}catch(e){}}}}
+  return [];
+}
+return {stamp,CL,BLKORDER,ORDER,parseDate,days,addDays,today,ymd,locate,rowsToObjs,compute,blockStats,plan,orderStops,routeUrl,mapUrl,payloadValues};
+})();
+if(typeof module!=='undefined')module.exports=L;
+</script>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SRV='Google Sheets';
+let API=null,CS=[],RECS=[],PLANS=[],planIds=null,planBlk='',draft=null,draftBlk='',cur=null;
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+$('nstop').value=String(LS.get('nstop',6));
+$('nstop').onchange=()=>{LS.set('nstop',+$('nstop').value);renderToday()};
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3200)}
+function sub(t){$('sub').textContent=t}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.t));
+function show(t){document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));for(const v of ['today','all','log','set'])$('v-'+v).hidden=v!==t;if(t==='all')renderAll();if(t==='log')renderLog();try{window.scrollTo(0,0)}catch(e){}}
+
+function cfg(){const c=LS.get('cfg',null);return c&&c.url&&c.k?c:null}
+async function api(action,body){
+  const c=cfg(); if(!c)throw new Error('還沒有設定碼');
+  let r;
+  try{r=await fetch(c.url,{method:'POST',body:JSON.stringify(Object.assign({action,k:c.k},body||{})),redirect:'follow'})}
+  catch(e){const er=new Error('網路連不上');er.offline=true;throw er}
+  let j; try{j=await r.json()}catch(e){throw new Error('伺服器回應看不懂（'+r.status+'）')}
+  if(!j.ok){const er=new Error(j.error==='auth'?'設定碼不對或已更換，請到設定重新貼上':(j.error||'失敗'));er.auth=j.error==='auth';throw er}
+  return j;
+}
+// 沒網路時先存在手機，有網路再送
+const OB={list(){return LS.get('outbox',[])},put(x){const l=OB.list();l.push(x);LS.set('outbox',l);OB.show()},
+  show(){const n=OB.list().length;$('outbox').hidden=!n;$('outbox').textContent=n?n+' 筆還沒送出（沒網路時先存在手機，連上會自動補送）':''},
+  async flush(){const l=OB.list();if(!l.length)return;const left=[];for(const x of l){try{await api(x.action,x.body)}catch(e){if(e.offline){left.push(x)}else{left.push(x);break}}}LS.set('outbox',left);OB.show();if(left.length<l.length)toast('已補送 '+(l.length-left.length)+' 筆')}};
+addEventListener('online',()=>OB.flush().then(()=>cfg()&&load()));
+function errText(e){const m=e&&e.message||String(e);if(e&&e.offline)return '網路連不上，等有訊號再試。';return '讀寫失敗：'+m}
+
+async function load(){
+  sub('讀取試算表中…');
+  try{
+    await OB.flush();
+    const j=await api('load'); LS.set('cache',{t:Date.now(),master:j.master,records:j.records,plans:j.plans});
+    applyData(j.master,j.records,j.plans);
+    afterLoad('讀取於 '+new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'}));
+  }catch(e){
+    const c=LS.get('cache',null);
+    if(c&&!e.auth){applyData(c.master,c.records,c.plans);afterLoad('沒有網路，先用 '+new Date(c.t).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+' 的資料');return}
+    sub('讀不到試算表');
+    $('v-today').innerHTML='<div class="panel err"><p class="name">讀不到試算表</p><p class="kv">'+esc(errText(e))+'</p><button class="pri" id="retry">再試一次</button></div>';
+    $('retry').onclick=load;
+  }
+}
+function applyData(mv,rv,pv){
+    RECS=L.rowsToObjs(rv); PLANS=L.rowsToObjs(pv);
+    OB.list().forEach(x=>{if(x.action==='save'&&!RECS.some(r=>r['紀錄ID']===x.body.rec['紀錄ID']))RECS.push(Object.assign({'舊系統紀錄ID':'待送出'},x.body.rec))});
+    CS=L.compute(L.rowsToObjs(mv),RECS);
+    const t=L.today();
+    const tp=PLANS.filter(p=>L.parseDate(p['日期'])===t).pop();
+    planIds=tp?String(tp['客戶ID清單（照順序）']||'').split(/[,，\s]+/).filter(Boolean):null;
+    planBlk=tp?tp['路線區塊']:'';
+    draft=null;
+    const due=CS.filter(c=>c.score>0).length;
+    window.__due=due;
+}
+function afterLoad(when){
+    sub(CS.length+' 家客戶，'+window.__due+' 家該拜訪（沒有拜訪紀錄的都算）· '+when);
+    fillBlk(); renderToday(); OB.show();
+    if(!$('v-all').hidden)renderAll(); if(!$('v-log').hidden)renderLog();
+}
+$('reload').onclick=()=>{load();show('today')};
+
+function byId(id){return CS.find(c=>c.id===id)}
+function doneToday(c){const t=L.today();return c.recs.filter(r=>(L.parseDate(r['拜訪日期'])||L.parseDate(r['寫入時間']))===t).pop()}
+function dueText(c){
+  if(c.stopped)return '不再排程';
+  if(c.never)return '還沒有拜訪紀錄';
+  if(c.over>0)return '超過 '+c.over+' 天';
+  if(c.over===0)return '今天該去';
+  return '還有 '+(-c.over)+' 天';
+}
+function card(c,i,ctx){
+  const d=doneToday(c), res=d?(d['結果']||'已拜訪'):'';
+  const cls=res==='已拜訪'?'ok':(res?'miss':'');
+  const tags=[c.pr==='高'?'<span class="tag hi">高</span>':'<span class="tag">'+esc(c.pr)+'</span>','<span class="tag">'+esc(c.cat)+'</span>','<span class="tag">'+esc(dueText(c))+'</span>'];
+  if(res)tags.unshift('<span class="tag done">'+esc(res)+'</span>');
+  const last=c.lastRec&&(c.lastRec['洽談內容摘要']||c.lastRec['後續行動'])||c.m['上次在談什麼'];
+  const lastWhen=c.lastRec?L.parseDate(c.lastRec['拜訪日期']):c.m['上次拜訪(舊系統)'];
+  const act=ctx==='plan'
+    ?'<button class="pri" data-a="fill" data-id="'+esc(c.id)+'">'+(res?'改回填':'✓ 去過了，回填')+'</button><a class="btn" target="_blank" rel="noopener" href="'+esc(L.mapUrl(c))+'">導航</a>'+(planIds?'':'<button data-a="drop" data-id="'+esc(c.id)+'">移出</button>')
+    :'<button data-a="add" data-id="'+esc(c.id)+'">加入今天</button><button data-a="fill" data-id="'+esc(c.id)+'">回填</button><a class="btn" target="_blank" rel="noopener" href="'+esc(L.mapUrl(c))+'">地圖</a>';
+  return '<div class="panel stop '+cls+'">'+(i!=null?'<div class="num">'+(res==='已拜訪'?'✓':i+1)+'</div>':'<div class="num" style="border:0">·</div>')+
+   '<div><p class="name">'+esc(c.name)+'</p><p class="mute">'+esc((c.loc.cty||'')+' '+(c.loc.d||'')+' · '+c.loc.blk)+'</p>'+
+   '<div class="row" style="margin:6px 0">'+tags.join('')+'</div>'+
+   '<p class="kv"><b>為什麼</b>'+esc(c.m['為什麼要拜訪'])+'</p>'+
+   '<p class="kv"><b>這次談</b>'+esc(c.m['建議這次談什麼'])+'</p>'+
+   (last?'<p class="kv"><b>上次'+esc(lastWhen?'（'+lastWhen+'）':'')+'</b>'+esc(String(last).slice(0,140))+'</p>':'')+
+   '<details><summary>聯絡人、地址、品項</summary>'+
+     (c.m['聯絡人']?'<p class="kv"><b>聯絡人</b>'+esc(c.m['聯絡人'])+'</p>':'')+
+     (c.m['電話']?'<p class="kv"><b>電話</b>'+esc(c.m['電話'])+'</p>':'')+
+     '<p class="kv"><b>地址</b>'+esc(c.addr||'待補')+'</p>'+
+     (c.m['今年1–9月']!==''?'<p class="kv"><b>今年1–9月</b>'+esc(c.m['今年1–9月'])+'　<b>去年同期</b>'+esc(c.m['去年1–9月'])+'</p>':'')+
+     (c.m['最近出貨']?'<p class="kv"><b>最近出貨</b>'+esc(c.m['最近出貨'])+'</p>':'')+
+     (c.m['現場資訊']?'<p class="kv"><b>現場資訊</b>'+esc(c.m['現場資訊'])+'</p>':'')+
+     (c.m['常購品項']?'<p class="kv"><b>常購品項</b>'+esc(c.m['常購品項'])+'</p>':'')+
+     '<p class="kv"><b>回訪週期</b>每 '+c.cyc+' 天'+(c.last?'，上次拜訪 '+esc(c.last):'')+'</p>'+
+   '</details>'+
+   '<div class="row" style="margin-top:8px">'+act+'</div></div></div>';
+}
+function bindCards(root){
+  root.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{
+    const id=b.dataset.id,a=b.dataset.a;
+    if(a==='fill')openForm(id);
+    if(a==='drop'){draft=draft.filter(x=>x!==id);renderToday()}
+    if(a==='add')addToday(id);
+  });
+}
+async function savePlan(ids,blk){
+  const now=new Date();
+  const body={date:L.today(),blk,ids};
+  try{await api('plan',body)}catch(e){if(e.offline){OB.put({action:'plan',body});toast('沒網路，行程先存在手機')}else throw e}
+  planIds=ids.slice();planBlk=blk;draft=null;
+  const c=LS.get('cache',null);if(c){c.plans.push([L.today(),L.stamp(now),blk,ids.join(',')]);LS.set('cache',c)}
+}
+async function addToday(id){
+  const c=byId(id);
+  if(planIds){
+    if(planIds.includes(id)){toast('已經在今天的行程裡');return}
+    const ids=L.orderStops(planIds.map(byId).filter(Boolean).concat([c])).map(x=>x.id);
+    try{await savePlan(ids,planBlk||c.loc.blk);toast('已加入今天：'+c.name);renderToday()}catch(e){toast(errText(e))}
+  }else{
+    draft=draft||[];if(!draft.includes(id))draft.push(id);
+    draft=L.orderStops(draft.map(byId).filter(Boolean)).map(x=>x.id);
+    toast('已加進今天的草稿，回「今天」按排定');renderToday();
+  }
+}
+function renderToday(){
+  const v=$('v-today'); if(!CS.length){return}
+  const n=+$('nstop').value;
+  if(planIds){
+    const stops=planIds.map(byId).filter(Boolean);
+    const done=stops.filter(c=>{const d=doneToday(c);return d&&(d['結果']||'已拜訪')==='已拜訪'}).length;
+    const url=L.routeUrl(stops.filter(c=>!doneToday(c)));
+    v.innerHTML='<div class="panel"><div class="row sp"><div><p class="mute">今天的行程 · '+esc(planBlk)+'</p><div class="big">'+done+' / '+stops.length+'</div><p class="mute">家已拜訪</p></div>'+
+      (url?'<a class="btn pri" target="_blank" rel="noopener" href="'+esc(url)+'">剩下的整條路線開地圖</a>':'')+'</div>'+
+      '<div class="bar" style="margin-top:10px"><i style="width:'+(stops.length?Math.round(done/stops.length*100):0)+'%"></i></div>'+
+      '<div class="row" style="margin-top:10px"><button id="replan">重新排今天</button></div></div>'+
+      stops.map((c,i)=>card(c,i,'plan')).join('')+
+      '<p class="mute">想多跑一家：到「找客戶」按「加入今天」。</p>';
+    bindCards(v);
+    $('replan').onclick=()=>{planIds=null;draft=null;renderToday()};
+    return;
+  }
+  const st=L.blockStats(CS);
+  if(!draft){
+    if(!st.length){v.innerHTML='<div class="panel"><p class="name">目前沒有已到回訪時間的客戶</p><p class="mute">可以到「找客戶」挑順路的加入今天。</p></div>';return}
+    draft=L.plan(CS,st[0].blk,n).map(c=>c.id);draftBlk=st[0].blk;
+  }
+  const stops=draft.map(byId).filter(Boolean);
+  v.innerHTML='<div class="panel"><p class="mute">建議今天去</p><div class="blocks">'+
+     st.slice(0,6).map(s=>'<button class="blk '+(s.blk===draftBlk?'top':'')+'" data-b="'+esc(s.blk)+'"><span>'+esc(s.blk)+'</span><span class="n">'+s.n+'</span><span class="mute">家該去'+(s.hi?'，'+s.hi+' 家高':'')+'</span></button>').join('')+
+     '</div>'+(st.length>6?'<details><summary>其他區塊</summary><div class="blocks">'+st.slice(6).map(s=>'<button class="blk" data-b="'+esc(s.blk)+'"><span>'+esc(s.blk)+'</span><span class="n">'+s.n+'</span></button>').join('')+'</div></details>':'')+'</div>'+
+    '<div class="panel"><div class="row sp"><div><p class="mute">草稿 · '+esc(draftBlk)+'</p><div class="big">'+stops.length+' 家</div></div><button class="pri" id="commit"'+(stops.length?'':' disabled')+'>排定今天</button></div>'+
+    '<p class="mute">照鄉鎮區由北往南排好了，不想去的按「移出」，要加別家到「找客戶」。排定後會存進試算表，換手機也看得到。</p></div>'+
+    stops.map((c,i)=>card(c,i,'plan')).join('');
+  v.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{draftBlk=b.dataset.b;draft=L.plan(CS,draftBlk,n).map(c=>c.id);renderToday()});
+  bindCards(v);
+  $('commit').onclick=async()=>{const b=$('commit');b.disabled=true;b.textContent='存檔中…';try{await savePlan(draft,draftBlk);toast('今天的行程已存進試算表');renderToday()}catch(e){toast(errText(e));b.disabled=false;b.textContent='排定今天'}};
+}
+
+function fillBlk(){
+  const bs=[...new Set(CS.map(c=>c.loc.blk))].sort((a,b)=>(L.BLKORDER.indexOf(a)+1||99)-(L.BLKORDER.indexOf(b)+1||99));
+  const keep=$('fblk').value;
+  $('fblk').innerHTML='<option value="">所有區塊</option>'+bs.map(b=>'<option>'+esc(b)+'</option>').join('');
+  $('fblk').value=keep;
+}
+let allTimer;
+$('q').oninput=()=>{clearTimeout(allTimer);allTimer=setTimeout(renderAll,200)};
+$('fblk').onchange=renderAll;$('fdue').onchange=renderAll;
+function renderAll(){
+  const q=$('q').value.trim(),b=$('fblk').value,due=$('fdue').value==='due';
+  let l=CS.filter(c=>(!b||c.loc.blk===b)&&(!due||c.score>0)&&(!q||(c.name+c.addr+c.loc.d+c.id+(c.m['聯絡人']||'')).includes(q)));
+  l=b?l.sort((x,y)=>x.loc.ord-y.loc.ord||y.score-x.score):l.sort((x,y)=>y.score-x.score);
+  const shown=l.slice(0,60);
+  $('alllist').innerHTML='<p class="mute">'+l.length+' 家'+(l.length>60?'，先顯示前 60 家，可以用搜尋或區塊縮小':'')+'</p>'+shown.map(c=>card(c,null,'all')).join('');
+  bindCards($('alllist'));
+}
+function syncTag(r){if((r['結果']||'已拜訪')!=='已拜訪')return '';const s=String(r['舊系統紀錄ID']||'');if(/^V\d+/.test(s))return '<span class="tag done">已同步 '+esc(s)+'</span>';if(s==='待送出')return '<span class="tag">待送出</span>';return '<button data-sync="'+esc(r['紀錄ID'])+'" style="min-height:32px">重新同步</button>'}
+function renderLog(){
+  const l=RECS.slice().reverse().slice(0,80);
+  $('v-log').innerHTML='<div class="panel list">'+(l.length?l.map(r=>'<div class="item"><div class="row sp"><b>'+esc(r['客戶名稱'])+'</b><span class="row"><span class="tag">'+esc(r['結果']||'已拜訪')+'</span>'+syncTag(r)+'</span></div><p class="mute">'+esc(r['拜訪日期'])+' · '+esc(r['拜訪目的'])+(r['客戶反應']?' · '+esc(r['客戶反應']):'')+'</p>'+(r['洽談內容摘要']?'<p class="kv">'+esc(r['洽談內容摘要'])+'</p>':'')+(r['後續行動']?'<p class="kv"><b>後續</b>'+esc(r['後續行動'])+(r['下次預定']?'（'+esc(r['下次預定'])+'）':'')+'</p>':'')+'</div>').join(''):'<p class="mute">還沒有用這個工具回填過。回填的內容會寫進試算表「拜訪紀錄」分頁，「已拜訪」的也會同步一筆到客戶拜訪系統。</p>')+'</div>';
+  $('v-log').querySelectorAll('[data-sync]').forEach(b=>b.onclick=()=>{b.disabled=true;b.textContent='同步中…';retrySync(b.dataset.sync)});
+}
+
+
+async function retrySync(recId){
+  const o=RECS.find(r=>r['紀錄ID']===recId);if(!o)return;
+  try{const j=await api('retry',{recId});o['舊系統紀錄ID']=j.oldId;toast('已同步到客戶拜訪系統：'+j.oldId)}
+  catch(e){toast('同步失敗：'+(e&&e.message||e))}
+  renderLog();
+}
+
+// ---- form ----
+let res='已拜訪';
+function setRes(v){res=v;$('f-res').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));$('f-full').hidden=(v==='不再排程')}
+$('f-res').querySelectorAll('button').forEach(b=>b.onclick=()=>setRes(b.dataset.v));
+$('f-quick').querySelectorAll('button').forEach(b=>b.onclick=()=>{const d=b.dataset.d;const base=$('f-date').value||L.today();$('f-nd').value=d===''?'':L.addDays(base,d==='cyc'?(cur?cur.cyc:30):+d)});
+function openForm(id){
+  cur=byId(id); if(!cur)return;
+  const d=doneToday(cur);
+  $('f-title').textContent=cur.name;
+  $('f-sub').textContent=(cur.loc.cty||'')+' '+(cur.loc.d||'')+' · '+cur.cat;
+  setRes(d?(d['結果']||'已拜訪'):'已拜訪');
+  $('f-date').value=L.today();
+  $('f-purpose').value=/持續往來/.test(cur.cat)?'定期拜訪':(/拜訪待辦/.test(cur.cat)?'報價跟進':'定期拜訪');
+  $('f-who').value=d?d['見到誰']:(cur.m['聯絡人']||'');
+  for(const [k,f] of [['f-sum','洽談內容摘要'],['f-site','現場資訊/需求'],['f-next','後續行動'],['f-note','備註']])$(k).value=d?(d[f]||''):'';
+  $('f-react').value=d?(d['客戶反應']||''):'';
+  $('f-nd').value=d?(L.parseDate(d['下次預定'])||''):'';
+  $('f-flag').checked=d?/❗|是/.test(d['需追蹤']||''):false;
+  $('f-err').textContent=d?'今天已經回填過一次，再寫入會多一筆新的紀錄（以最新的為準）。':'';
+  $('f-save').disabled=false;$('f-save').textContent='送出';
+  try{$('dlg').showModal()}catch(e){$('dlg').setAttribute('open','')}
+}
+$('f-cancel').onclick=()=>$('dlg').close();
+$('form').onsubmit=async e=>{
+  e.preventDefault(); if(!cur)return;
+  const b=$('f-save'); b.disabled=true; b.textContent='寫入中…';
+  const now=new Date(),date=$('f-date').value||L.today(),nd=$('f-nd').value;
+  const row=['R'+now.getTime().toString(36).toUpperCase(),L.stamp(now),date.replace(/-/g,'/'),cur.id,cur.name,cur.loc.cty,cur.loc.d,res,
+    res==='不再排程'?'':$('f-purpose').value,res==='不再排程'?'':$('f-who').value.trim(),res==='不再排程'?'':$('f-sum').value.trim(),res==='不再排程'?'':$('f-react').value,
+    res==='不再排程'?'':$('f-site').value.trim(),res==='不再排程'?'':$('f-next').value.trim(),nd?nd.replace(/-/g,'/'):'',$('f-flag').checked?'❗':'',$('f-note').value.trim()];
+  try{
+    const H=['紀錄ID','寫入時間','拜訪日期','客戶ID','客戶名稱','縣市','鄉鎮區','結果','拜訪目的','見到誰','洽談內容摘要','客戶反應','現場資訊/需求','後續行動','下次預定','需追蹤','備註'];
+    const o={};H.forEach((k,i)=>o[k]=row[i]);
+    let synced='',syncErr='',queued=false;
+    try{const j=await api('save',{rec:o});synced=j.oldId||'';syncErr=j.syncErr||''}
+    catch(se){if(!se.offline)throw se;OB.put({action:'save',body:{rec:o}});queued=true;synced=res==='已拜訪'?'待送出':''}
+    o['舊系統紀錄ID']=synced;
+    RECS.push(o);
+    const c=LS.get('cache',null);if(c&&!queued){c.records.push(['紀錄ID','寫入時間','拜訪日期','客戶ID','客戶名稱','縣市','鄉鎮區','結果','拜訪目的','見到誰','洽談內容摘要','客戶反應','現場資訊/需求','後續行動','下次預定','需追蹤','備註','舊系統紀錄ID'].map(k=>o[k]||''));LS.set('cache',c)}
+    const master=CS.map(c=>c.m);CS=L.compute(master,RECS);
+    $('dlg').close(); toast(queued?'沒網路，這筆先存在手機，連上會自動送出':syncErr?'已寫入，但沒同步到客戶拜訪系統，可到「拜訪紀錄」重試':('已寫入：'+o['客戶名稱']+'（'+res+'）'+(synced?'，已同步 '+synced:'')));
+    renderToday(); if(!$('v-all').hidden)renderAll();
+  }catch(err){$('f-err').textContent=errText(err)+' 內容還在，可以再按一次。';b.disabled=false;b.textContent='送出'}
+};
+
+function setup(msg){
+  sub('第一次使用：貼上設定碼');
+  $('v-today').innerHTML='<div class="panel"><p class="name">貼上設定碼</p><p class="kv">打開試算表「雲嘉南拜訪清單 2026-12」的「App設定」分頁，把 B4 那一格整格複製，貼在下面。只要貼一次，之後這支手機會記住。</p>'+(msg?'<p class="kv" style="color:var(--red)">'+esc(msg)+'</p>':'')+'<label for="cfgin">設定碼</label><textarea id="cfgin" style="min-height:70px" autocomplete="off" spellcheck="false"></textarea><div class="row" style="margin-top:10px"><button class="pri" id="cfgsave">開始使用</button></div></div>';
+  show('today');
+  $('cfgsave').onclick=async()=>{
+    const v=$('cfgin').value.trim(),m=v.match(/^(https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec)\s*\|\s*([A-Za-z0-9]{16,})$/);
+    if(!m)return setup('格式不對，要整格複製 B4（開頭是 https://script.google.com，中間有一條 |）。');
+    LS.set('cfg',{url:m[1],k:m[2]});
+    try{await api('load');load()}catch(e){if(e.auth){LS.set('cfg',null);setup('設定碼不對，請重新複製 B4。')}else load()}
+  };
+}
+$('resetcfg').onclick=()=>{LS.set('cfg',null);setup()};
+(async()=>{
+  if('serviceWorker' in navigator){try{await navigator.serviceWorker.register('sw.js')}catch(e){}}
+  if(!cfg())return setup();
+  load();
+})();
+}
+</script>
+</body>
+</html>

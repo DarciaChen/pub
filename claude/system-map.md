@@ -1,6 +1,6 @@
 # 系統地圖：Darcia 所有系統在哪裡
 
-版本 2026-12-15。本檔是「上帝視角」的總索引：只寫每個系統在哪個 repo、哪個分支、做什麼、細節去哪看。
+版本 2026-12-23（新增雲嘉南每日拜訪 app）。本檔是「上帝視角」的總索引：只寫每個系統在哪個 repo、哪個分支、做什麼、細節去哪看。
 本 repo 是公開的：這裡只放 repo 與分支名稱，不放試算表 ID、資料夾 ID、token、端點網址。
 那些細節放在各系統自己的私有 repo 裡。
 
@@ -23,6 +23,7 @@
 | 家用 VPN 跳板 | 無 repo | — | 出差在大陸時用台灣家裡電腦當跳板連回台灣 | Claude 記憶 home-vpn | 使用中，2026-12-09 確認可連線 |
 | 量能掃描器 | DarciaChen/volume-scanner（private） | main | 台股量能掃描（Shioaji、Telegram 推播）＋盤中監控＋回測；金鑰在本機 config.json 不進 repo | 該 repo README | 使用中（repo 已是 v12.2） |
 | 信用卡帳單總表 | DarciaChen/cc_bills（private） | main | Yahoo 信箱信用卡帳單整理成每卡每月總表，整帳用；只放程式，密碼與帳單資料留本機 C:\dev\cc_bills | 該 repo README | 使用中 |
+| 雲嘉南每日拜訪（獨立 app） | 畫面：DarciaChen/pub（public）的 visit/；後端：DarciaChen/sales-visit-system（private） | pub main；後端 visit-app-gas（與 main、linebot-gas 無共用檔案） | 手機可安裝的拜訪排程 app：每天建議一區、排順路客戶、打勾、回填拜訪內容；已拜訪的同步新增到客戶拜訪系統（只新增不改）。通關碼只存在試算表，不在任何 repo | 後端分支 README.md；畫面 visit/index.html | 使用中（2026-12-23 建立，待 Darcia 實機授權） |
 
 ## Claude 能直接動手的串接（2026-12-03 實測可用）
 不寫任何網址、金鑰、ID；那些在私有 repo 或 Apps Script 的 Script Properties。
