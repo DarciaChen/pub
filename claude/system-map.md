@@ -1,6 +1,6 @@
 # 系統地圖：Darcia 所有系統在哪裡
 
-版本 2026-12-23（新增雲嘉南每日拜訪 app）。本檔是「上帝視角」的總索引：只寫每個系統在哪個 repo、哪個分支、做什麼、細節去哪看。
+版本 2026-12-24（盤點：補分支現況、Duet 頻道、口袋故事書發文系統）。本檔是「上帝視角」的總索引：只寫每個系統在哪個 repo、哪個分支、做什麼、細節去哪看。
 本 repo 是公開的：這裡只放 repo 與分支名稱，不放試算表 ID、資料夾 ID、token、端點網址。
 那些細節放在各系統自己的私有 repo 裡。
 
@@ -12,10 +12,10 @@
 | 系統 | Repo（可見度） | 分支 | 用途 | 細節去哪看 | 狀態 |
 |---|---|---|---|---|---|
 | 業務客戶拜訪系統 | DarciaChen/sales-visit-system（private） | main | 客戶拜訪紀錄 Web App（Apps Script） | repo 根目錄 交接摘要.md、事故紀錄.md；CLAUDE.md 的 sales-visit-system 節 | 使用中 |
-| LINE 助理機器人 | DarciaChen/sales-visit-system（private） | linebot-gas（與 main 無共用檔案）；imggw-2026-12-14、imggw-slot2、imggw-slot2-cf、imggw-custom-rest（生圖閘道的工作分支，都已合併進 linebot-gas，可刪） | 生活與工作助理：一般問答、SCR 查價選型、銷售資料查詢、手冊問答（設定 NotebookLM 中繼站後改由 NotebookLM 回答）、業績分析、IG 蒐集、轉 Claude 深入研究、貼紙生圖（Cloudflare Flux，經生圖閘道，存雲端硬碟）＋給 Claude 批次生圖的貼紙 API；權限分 一般／工作／擁有者 | 該分支 README.md；資料來源寫在 gas/Code.js（SALES_SHEETS）、gas/Biz.js（BIZ_FOLDER）、gas/Scr.js；生圖在 gas/Sticker.js、gas/StickerApi.js，生圖閘道在 gas/ImageGateway.js，第二組（別家服務）在 gas/ImageProviders.js | 使用中，push 該分支即自動測試＋部署（見下方「Claude 能直接動手的串接」） |
+| LINE 助理機器人 | DarciaChen/sales-visit-system（private） | linebot-gas（與 main 無共用檔案）；linebot-gas-imgedit（上傳圖改圖功能的試作分支，2026-12-22，未合併）；imggw-2026-12-14、imggw-slot2、imggw-slot2-cf、imggw-custom-rest（生圖閘道的工作分支，都已合併進 linebot-gas，可刪） | 生活與工作助理：一般問答、SCR 查價選型、銷售資料查詢、手冊問答（設定 NotebookLM 中繼站後改由 NotebookLM 回答）、業績分析、IG 蒐集、轉 Claude 深入研究、貼紙生圖（Cloudflare Flux，經生圖閘道，存雲端硬碟）＋給 Claude 批次生圖的貼紙 API；權限分 一般／工作／擁有者 | 該分支 README.md；資料來源寫在 gas/Code.js（SALES_SHEETS）、gas/Biz.js（BIZ_FOLDER）、gas/Scr.js；生圖在 gas/Sticker.js、gas/StickerApi.js，生圖閘道在 gas/ImageGateway.js，第二組（別家服務）在 gas/ImageProviders.js | 使用中，push 該分支即自動測試＋部署（見下方「Claude 能直接動手的串接」） |
 | LINE 機器人舊版（Render） | DarciaChen/linebot-gemini（private） | main；upgrade-2026-11（PR #1 未合併） | Node.js 版，現僅作備援（機器人指令「切回Render」） | 該 repo README（在 upgrade 分支） | 備援（2026-12-01 Darcia 決定保留，不封存、不合併） |
 | NotebookLM 中繼站 | DarciaChen/pub（public）的 notebook-relay/ | main | LINE 助理查手冊時把問題轉給 NotebookLM（專用 Google 帳號、非官方 notebooklm-py），跑在 Render 免費方案 | notebook-relay/README.md；機器人端 gas/NotebookLM.js | 建置中（2026-12-12），未設定前機器人照舊用 Gemini 讀 PDF |
-| 金鑰保管箱（金庫） | 無 GitHub repo；本機 C:\dev\vault（git，只在這台電腦） | — | Apps Script Web App：金鑰只存在這裡，Claude 拿門鑰匙請它代用（例：cf-image 生圖，有每天上限）；管理頁只有 Darcia 打得開 | 本機 C:\dev\vault 各檔開頭註解 | 使用中；2026-12-15 起 cf-image 改走 LINE 助理的生圖閘道（見下方第 6 條） |
+| 金鑰保管箱（金庫） | 本機 C:\dev\vault（git，只在小灰）為準；DarciaChen/sales-visit-system 的 key-vault 分支是 2026-12-13 的舊副本 | key-vault（舊副本，不要推；它的自動部署 workflow 已於 2026-12-24 停用，免得用舊版蓋掉線上金庫） | Apps Script Web App：金鑰只存在這裡，Claude 拿門鑰匙請它代用（例：cf-image 生圖，有每天上限）；管理頁只有 Darcia 打得開 | 本機 C:\dev\vault 各檔開頭註解 | 使用中；2026-12-15 起 cf-image 改走 LINE 助理的生圖閘道（見下方第 6 條） |
 | 個人工具庫＋作業制度 | DarciaChen/pub（public） | main | GitHub Pages 單檔 HTML 工具；claude/ 為作業制度 | index.html 的 ITEMS；claude/CLAUDE.md | 使用中 |
 | 作戰中心 | DarciaChen/work-center（public） | main | 單頁 index.html（標題「作戰中心」），Firebase PWA | 該 repo index.html | 目前沒在用，Darcia 決定保留架構（2026-12-09） |
 | LOOPR RC-50 | DarciaChen/loopr-RC-50（public） | main | 網頁版 Loop Station（音樂） | 該 repo loopr.html | 2026-06 後未更新 |
@@ -24,6 +24,7 @@
 | 量能掃描器 | DarciaChen/volume-scanner（private） | main | 台股量能掃描（Shioaji、Telegram 推播）＋盤中監控＋回測；金鑰在本機 config.json 不進 repo | 該 repo README | 使用中（repo 已是 v12.2） |
 | 信用卡帳單總表 | DarciaChen/cc_bills（private） | main | Yahoo 信箱信用卡帳單整理成每卡每月總表，整帳用；只放程式，密碼與帳單資料留本機 C:\dev\cc_bills | 該 repo README | 使用中 |
 | 雲嘉南每日拜訪（獨立 app） | 畫面：DarciaChen/pub（public）的 visit/；後端：DarciaChen/sales-visit-system（private） | pub main；後端 visit-app-gas（與 main、linebot-gas 無共用檔案） | 手機可安裝的拜訪排程 app：每天建議一區、排順路客戶、打勾、回填拜訪內容；已拜訪的同步新增到客戶拜訪系統（只新增不改）。通關碼只存在試算表，不在任何 repo | 後端分支 README.md；畫面 visit/index.html | 使用中（2026-12-23 建立，待 Darcia 實機授權） |
+| 口袋故事書 IG／脆發文 | 無 GitHub repo；只在小灰本機（自架排程發文工具＋每篇故事一個資料夾） | — | 插圖製作、審稿、IG 先發、脆晚一小時附 IG 連結；生圖走金庫 | 小灰本機的流程架構.md；Duet「ig與脆經營」頻道記憶 | 使用中（01–08 已發） |
 
 ## Claude 能直接動手的串接（2026-12-03 實測可用）
 不寫任何網址、金鑰、ID；那些在私有 repo 或 Apps Script 的 Script Properties。
@@ -62,6 +63,20 @@
    - LINE 助理的閘道改了，金庫要手動再複製一次（兩邊不會自動同步）。
    - 參考圖與 seed（2026-12-15 第 7 版）：cf-image 可多帶 ref0～ref3（base64 jpg，每張小於 512×512）和 seed，送給 Cloudflare FLUX.2 的 input_image_0～3；圖大要用 POST。回傳 refsUsed 表示參考圖有沒有真的送出（第二組是別家服務時不會送）。
    - 金庫沒有 script.scriptapp 權限，所以沒有每小時自動試探；冷卻一小時到期後，下一次真實請求就當試探。
+
+## 其他分支（不算主要系統）
+- DarciaChen/pub：claude/system-map（PR #1，已合併）、claude/judgment-rubrics-update-578yy6（內容已在 main）、claude/zen-gates-mincby（2026-10 開專案層 ECC 外掛，未合併）。三條都可刪，等 Darcia 決定。
+- DarciaChen/sales-visit-system：imggw-* 四條（已併入 linebot-gas，可刪）；claude/inventory-2026-12-24（2026-12-24 盤點的文件更新，待合併）。
+- DarciaChen/linebot-gemini：upgrade-2026-11（PR #1 未合併，備援用，照 2026-12-01 決定保留）。
+
+## Duet 頻道與系統的對應（2026-12-11 起）
+| 頻道 | 管什麼 |
+|---|---|
+| 主頻道（Claude） | 雜事、小灰／小黑電腦設定、NotebookLM 查手冊搬上 LINE |
+| 客戶拜訪 | 雲嘉南客戶跟進清單、雲嘉南每日拜訪 app |
+| line-助理 | LINE 助理機器人功能（含上傳圖改圖） |
+| ig與脆經營 | 口袋故事書、工控白話文等 IG／脆帳號 |
+| 系統架構優化 | 作業制度、系統地圖、跨系統盤點 |
 
 ## 共用資料來源（只列名稱，ID 在私有 repo）
 - 銷售與客戶資料：台南銷貨明細、上海銷貨、客戶拜訪紀錄、台南客戶資料、嘉義名單2025、琦勝查找工具（含 SCR工具 分頁）

@@ -1,7 +1,7 @@
 # CLAUDE.md — Darcia 作業制度索引
 
 本檔上限 150 行，只做索引與硬規則。長內容一律在引用檔，按需讀取，不要全部載入。
-版本 2026-12-01（新增系統地圖）。
+版本 2026-12-24（盤點更新：權杖說明）。
 
 ## 使用者與環境
 - Darcia，台灣，琦勝企業（Conch）業務與技術支援：溫控錶、計數器、PID 控制器、類比 I/O 模組。
@@ -63,7 +63,7 @@ Darcia 說「交接」時：產出結構化交接摘要，含當前目標、已�
 - ⚠️ GCP 已換成自訂專案（starlit-surge-451203-i3），無法還原預設
 - ⚠️ GAS Web App 前後端都需要新版本部署，clasp push 不夠
 - ⚠️ 任何涉及 GCP / OAuth / 部署設定的變更，必須先確認對線上系統的影響
-- GitHub PAT：存於 System Prompt，用於 Contents API push
+- GitHub 權杖：不寫進任何檔案或記憶。雲端 session 用 add_repo 掛 repo 直接 git push
 - clasp Refresh Token：存於 GitHub Secrets（CLASP_REFRESH_TOKEN）
 
 ## 安裝說明（給 Darcia，模型可忽略本節）
