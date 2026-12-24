@@ -1,11 +1,12 @@
 # C. 模型調度守則
 
-版本 2026-07-12。標註規則：【實】= 已對照官方文件查證；【待確認】= 查不到或會變動，
+版本 2026-07-12；2026-12-24 更新模型字串標記（依 maintenance.md：型號標記可更新）。標註規則：【實】= 已對照官方文件查證；【待確認】= 查不到或會變動，
 使用前實測。禁止把本檔任何【待確認】項當事實引用。
 
 ## 現行可用模型
-- API 模型字串【實，2026-07】：claude-fable-5、claude-opus-4-8、claude-sonnet-4-6、
-  claude-haiku-4-5-20251001。
+- API 模型字串【待確認，2026-12-24 Claude Code 環境說明所列】：claude-fable-5-2、claude-opus-5-6、
+  claude-sonnet-5-6、claude-haiku-5-5（Claude 5 系列）。使用前以 /model 或官方文件核對。
+  舊紀錄【實，2026-07，已過時】：claude-fable-5、claude-opus-4-8、claude-sonnet-4-6、claude-haiku-4-5-20251001。
 - Claude Code 主對話目前預設 Sonnet 5（Darcia 的 Pro 帳號實測畫面，2026-07-11）。
   注意：Sonnet 5 的完整 API 字串未查證【待確認】，與上列 claude-sonnet-4-6 可能並存，
   引用前以 /model 畫面為準。

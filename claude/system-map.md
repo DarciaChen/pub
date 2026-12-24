@@ -65,8 +65,8 @@
    - 金庫沒有 script.scriptapp 權限，所以沒有每小時自動試探；冷卻一小時到期後，下一次真實請求就當試探。
 
 ## 其他分支（不算主要系統）
-- DarciaChen/pub：claude/system-map（PR #1，已合併）、claude/judgment-rubrics-update-578yy6（內容已在 main）、claude/zen-gates-mincby（2026-10 開專案層 ECC 外掛，未合併）。三條都可刪，等 Darcia 決定。
-- DarciaChen/sales-visit-system：imggw-* 四條（已併入 linebot-gas，可刪）；claude/inventory-2026-12-24（2026-12-24 盤點的文件更新，待合併）。
+- DarciaChen/pub：claude/inventory-2026-12-24（已合併，可刪）、claude/system-map（PR #1，已合併）、claude/judgment-rubrics-update-578yy6（內容已在 main）、claude/zen-gates-mincby（2026-10 開專案層 ECC 外掛，未合併）。都可刪，等 Darcia 決定。
+- DarciaChen/sales-visit-system：imggw-* 四條（已併入 linebot-gas，可刪）；claude/inventory-2026-12-24（2026-12-24 盤點的文件更新，已合併進 main，可刪）。
 - DarciaChen/linebot-gemini：upgrade-2026-11（PR #1 未合併，備援用，照 2026-12-01 決定保留）。
 
 ## Duet 頻道與系統的對應（2026-12-11 起）
