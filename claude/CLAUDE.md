@@ -1,7 +1,7 @@
 # CLAUDE.md — Darcia 作業制度索引
 
 本檔上限 150 行，只做索引與硬規則。長內容一律在引用檔，按需讀取，不要全部載入。
-版本 2026-12-24（盤點更新：權杖說明）。
+版本 2026-12-24（盤點更新：權杖說明、Duet 路由）。
 
 ## 使用者與環境
 - Darcia，台灣，琦勝企業（Conch）業務與技術支援：溫控錶、計數器、PID 控制器、類比 I/O 模組。
@@ -25,6 +25,7 @@
 | 情境 | 讀這個檔 |
 |---|---|
 | 任務涉及某個系統（LINE 機器人、拜訪系統、業績、工具庫），或要找「東西在哪」 | claude/system-map.md |
+| 在 Duet（頻道、任務、小灰工作階段）工作，要知道哪個頻道管什麼 | claude/system-map.md 的「Duet 頻道與系統的對應」 |
 | 開始任何任務前的自檢 | claude/diagnosis.md |
 | 要派 subagent 或選模型 | claude/model-dispatch.md |
 | 判斷完成度、該不該問、該不該升級 | claude/judgment-rubrics.md |
