@@ -33,6 +33,8 @@
 | 要修改制度檔或記錄教訓 | claude/maintenance.md |
 | 新 session 接手 | claude/letter-to-future-sessions.md |
 | 動手前先看有沒有人踩過同樣的雷 | claude/lessons.md |
+| 想知道怎麼更有效地用 Claude Code（交辦方式、驗證、排程） | claude/claude-code-practices.md |
+| 改完 pub 準備 push | 先跑 `python3 scripts/verify.py`（流程見 .claude/skills/verify/） |
 
 線上位置：https://darciachen.github.io/pub/claude/[檔名]
 Claude Code 本機找不到檔案時，改 fetch 上述 URL。

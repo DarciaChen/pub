@@ -1,6 +1,6 @@
 # 系統地圖：Darcia 所有系統在哪裡
 
-版本 2026-12-24（盤點：補分支現況、Duet 頻道、口袋故事書發文系統）。本檔是「上帝視角」的總索引：只寫每個系統在哪個 repo、哪個分支、做什麼、細節去哪看。
+版本 2026-12-24（盤點：補分支現況、Duet 頻道、口袋故事書發文系統、部署工具庫端點、SCR 搬家、稽核加查排程）。本檔是「上帝視角」的總索引：只寫每個系統在哪個 repo、哪個分支、做什麼、細節去哪看。
 本 repo 是公開的：這裡只放 repo 與分支名稱，不放試算表 ID、資料夾 ID、token、端點網址。
 那些細節放在各系統自己的私有 repo 裡。
 
@@ -16,7 +16,7 @@
 | LINE 機器人舊版（Render） | DarciaChen/linebot-gemini（private） | main；upgrade-2026-11（PR #1 未合併） | Node.js 版，現僅作備援（機器人指令「切回Render」） | 該 repo README（在 upgrade 分支） | 備援（2026-12-01 Darcia 決定保留，不封存、不合併） |
 | NotebookLM 中繼站 | DarciaChen/pub（public）的 notebook-relay/ | main | LINE 助理查手冊時把問題轉給 NotebookLM（專用 Google 帳號、非官方 notebooklm-py），跑在 Render 免費方案 | notebook-relay/README.md；機器人端 gas/NotebookLM.js | 建置中（2026-12-12），未設定前機器人照舊用 Gemini 讀 PDF |
 | 金鑰保管箱（金庫） | 本機 C:\dev\vault（git，只在小灰）為準；DarciaChen/sales-visit-system 的 key-vault 分支是 2026-12-13 的舊副本 | key-vault（舊副本，不要推；它的自動部署 workflow 已於 2026-12-24 停用，免得用舊版蓋掉線上金庫） | Apps Script Web App：金鑰只存在這裡，Claude 拿門鑰匙請它代用（例：cf-image 生圖，有每天上限）；管理頁只有 Darcia 打得開 | 本機 C:\dev\vault 各檔開頭註解 | 使用中；2026-12-15 起 cf-image 改走 LINE 助理的生圖閘道（見下方第 6 條） |
-| 個人工具庫＋作業制度 | DarciaChen/pub（public） | main | GitHub Pages 單檔 HTML 工具；claude/ 為作業制度 | index.html 的 ITEMS；claude/CLAUDE.md | 使用中 |
+| 個人工具庫＋作業制度 | DarciaChen/pub（public） | main | GitHub Pages 單檔 HTML 工具；claude/ 為作業制度 | index.html 的 ITEMS；claude/CLAUDE.md；README.md、SECURITY.md；push 前跑 scripts/verify.py | 使用中（2026-12-24 起 SCR 查價工具移到 sales-visit-system 的 tools/，公開版只剩搬家說明） |
 | 作戰中心 | DarciaChen/work-center（public） | main | 單頁 index.html（標題「作戰中心」），Firebase PWA | 該 repo index.html | 目前沒在用，Darcia 決定保留架構（2026-12-09） |
 | LOOPR RC-50 | DarciaChen/loopr-RC-50（public） | main | 網頁版 Loop Station（音樂） | 該 repo loopr.html | 2026-06 後未更新 |
 | voicebox | DarciaChen/voicebox（public，fork） | — | 他人專案的 fork；用途【待確認】 | — | 2026-04 後未更新 |
@@ -25,6 +25,7 @@
 | 信用卡帳單總表 | DarciaChen/cc_bills（private） | main | Yahoo 信箱信用卡帳單整理成每卡每月總表，整帳用；只放程式，密碼與帳單資料留本機 C:\dev\cc_bills | 該 repo README | 使用中 |
 | 雲嘉南每日拜訪（獨立 app） | 畫面：DarciaChen/pub（public）的 visit/；後端：DarciaChen/sales-visit-system（private） | pub main；後端 visit-app-gas（與 main、linebot-gas 無共用檔案） | 手機可安裝的拜訪排程 app：每天建議一區、排順路客戶、打勾、回填拜訪內容；已拜訪的同步新增到客戶拜訪系統（只新增不改）。通關碼只存在試算表，不在任何 repo | 後端分支 README.md；畫面 visit/index.html | 使用中（2026-12-23 建立，待 Darcia 實機授權） |
 | 口袋故事書 IG／脆發文 | 無 GitHub repo；只在小灰本機（自架排程發文工具＋每篇故事一個資料夾） | — | 插圖製作、審稿、IG 先發、脆晚一小時附 IG 連結；生圖走金庫 | 小灰本機的流程架構.md；Duet「ig與脆經營」頻道記憶 | 使用中（01–08 已發） |
+| 部署工具庫端點（手機用） | 無 repo；Apps Script 專案名稱是「未命名的專案」（2026-07-09 建） | — | 用 secret 通關語代 Claude 把檔案推到 pub（ping／read／upload／register／deploy） | 該 Apps Script 開頭註解；CLAUDE.md 高頻任務速查 | 使用中；建議改名成「部署工具庫」免得被當成空專案刪掉 |
 
 ## Claude 能直接動手的串接（2026-12-03 實測可用）
 不寫任何網址、金鑰、ID；那些在私有 repo 或 Apps Script 的 Script Properties。
@@ -103,5 +104,6 @@ claude.ai 專案只是討論區，結論一律寫回 repo。2026-12-09 整併後
 - 每月稽核（排程自動跑，或 Darcia 說「系統地圖稽核」時手動跑）：
   1. 列出 Darcia 在 GitHub 上所有 repo 與分支。
   2. 跟本檔比對：有但沒登記的、登記了但已不存在的、超過 90 天沒更新的。
-  3. 只回報差異；沒有差異就回「本月系統地圖無異動」。
-  4. 不自行修改本檔，差異清單交 Darcia 決定後再改。
+  3. 查排程：列出 Claude 的排程，找出最近一次執行超過預期週期還沒跑的、接力式排程斷掉的、同名重複的（2026-12-24 新增；起因是暖機清理排程 12-12 後斷了沒人發現）。
+  4. 只回報差異；沒有差異就回「本月系統地圖無異動」。
+  5. 不自行修改本檔，差異清單交 Darcia 決定後再改。
