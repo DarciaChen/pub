@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2b3a2e">
+<title>Loop TD 迴圈塔防</title>
+<style>
+  :root{
+    --bg:#2b3a2e; --panel:#1f2b22; --ink:#f3efe4; --ink2:#bfc8b8; --accent:#f2b84b;
+    --good:#7bd389; --bad:#ff7a6b; --btn:#3a4d3e; --btn2:#4a6350; --line:#4d6352;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
+    font-family:system-ui,-apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+    touch-action:manipulation;user-select:none;-webkit-user-select:none}
+  #app{display:flex;flex-direction:column;height:100%;max-width:520px;margin:0 auto;
+    padding:env(safe-area-inset-top) 6px env(safe-area-inset-bottom) 6px}
+  #hud{display:flex;align-items:center;gap:8px;padding:6px 4px 4px;font-size:15px;flex-wrap:nowrap}
+  #hud .lvname{font-weight:800;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #hud .stat{white-space:nowrap;font-variant-numeric:tabular-nums}
+  #hud button{flex:0 0 auto}
+  #info{font-size:13px;color:var(--ink2);padding:2px 4px 2px;height:40px;line-height:18px;overflow:hidden}
+  #info b{color:var(--accent)}
+  #info .warn{color:var(--bad);font-weight:700}
+  #stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;position:relative}
+  canvas{display:block;border-radius:10px;touch-action:none}
+  #tools{display:flex;gap:5px;padding:6px 0 4px;overflow-x:auto;scrollbar-width:none}
+  #tools::-webkit-scrollbar{display:none}
+  .tool{flex:1 0 54px;min-width:54px;background:var(--btn);border:2px solid transparent;border-radius:10px;
+    color:var(--ink);padding:4px 2px 3px;text-align:center;font-size:12px;line-height:1.15;cursor:pointer}
+  .tool canvas{margin:0 auto 1px;border-radius:6px}
+  .tool .c{color:var(--accent);font-weight:700}
+  .tool.sel{border-color:var(--accent);background:var(--btn2)}
+  .tool.dis{opacity:.45}
+  #actions{display:flex;gap:6px;padding:2px 0 6px}
+  button{font:inherit;color:var(--ink);background:var(--btn);border:0;border-radius:10px;padding:10px 12px;
+    font-size:15px;cursor:pointer}
+  button:active{filter:brightness(1.2)}
+  button.main{background:var(--accent);color:#2a2410;font-weight:800;flex:1}
+  button.main:disabled{background:#6b6a5c;color:#cfcab8}
+  button.sm{padding:6px 10px;font-size:14px}
+  button:disabled{opacity:.5}
+  #panel{position:absolute;left:8px;right:8px;bottom:8px;background:rgba(20,28,22,.96);border:1px solid var(--line);
+    border-radius:14px;padding:10px 12px;display:none;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+  #panel .t{font-weight:800;font-size:16px;margin-bottom:2px}
+  #panel .s{font-size:13px;color:var(--ink2);margin-bottom:8px}
+  #panel .row{display:flex;gap:6px;flex-wrap:wrap}
+  #panel .row button{flex:1 1 30%;font-size:14px;padding:9px 6px}
+  #panel .x{position:absolute;right:8px;top:6px;background:none;font-size:20px;padding:4px 8px}
+  #ovHelp{z-index:10}
+  .ov{position:fixed;inset:0;background:rgba(14,20,16,.94);display:none;align-items:center;justify-content:center;z-index:9;padding:16px}
+  .ov .box{width:100%;max-width:440px;max-height:100%;overflow:auto;background:var(--panel);border:1px solid var(--line);
+    border-radius:18px;padding:18px 16px}
+  .ov h1{font-size:30px;letter-spacing:.04em;text-align:center}
+  .ov h2{font-size:22px;text-align:center;margin-bottom:8px}
+  .ov .sub{color:var(--ink2);text-align:center;font-size:14px;margin:4px 0 14px}
+  .lvbtn{display:flex;width:100%;align-items:center;gap:10px;text-align:left;margin-bottom:8px;padding:12px}
+  .lvbtn .n{font-size:20px;font-weight:800;width:28px;text-align:center;color:var(--accent)}
+  .lvbtn .d{flex:1}
+  .lvbtn .d small{display:block;color:var(--ink2);font-size:12px;margin-top:2px}
+  .lvbtn .st{color:var(--accent);font-size:16px;letter-spacing:1px}
+  .lvbtn.lock{opacity:.45}
+  .help p{font-size:14px;line-height:1.6;margin-bottom:8px;color:var(--ink)}
+  .help b{color:var(--accent)}
+  .stars{font-size:40px;text-align:center;color:var(--accent);margin:6px 0}
+  .res p{text-align:center;color:var(--ink2);margin-bottom:6px;font-size:14px}
+  .btnrow{display:flex;gap:8px;margin-top:12px}
+  .btnrow button{flex:1}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hud">
+    <button class="sm" id="bMenu" aria-label="選單">☰</button>
+    <div class="lvname" id="hLv">Loop TD</div>
+    <div class="stat">❤ <span id="hLife">20</span></div>
+    <div class="stat">💰 <span id="hGold">0</span></div>
+    <div class="stat">🌊 <span id="hWave">0/0</span></div>
+  </div>
+  <div id="info"></div>
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="panel"></div>
+  </div>
+  <div id="tools"></div>
+  <div id="actions">
+    <button class="main" id="bWave">開始第 1 波</button>
+    <button id="bSpeed">1x</button>
+    <button id="bPause">⏸</button>
+  </div>
+</div>
+
+<div class="ov" id="ovTitle"><div class="box">
+  <h1>Loop TD</h1>
+  <div class="sub">迴圈塔防・用塔排迷宮，把怪送回去再走一次</div>
+  <div id="lvList"></div>
+  <div class="btnrow"><button id="bHelp">玩法說明</button></div>
+</div></div>
+
+<div class="ov" id="ovHelp"><div class="box help">
+  <h2>怎麼玩</h2>
+  <p>怪物從 <b>入口</b> 走到 <b>出口</b>，每漏一隻扣生命。牠們永遠走<b>目前最短的路</b>。</p>
+  <p>你蓋的塔和石牆會擋路，所以可以<b>自己排出迷宮</b>讓牠們繞遠路。但路不能完全堵死，會堵死的格子放不下去。</p>
+  <p><b>回送門</b>：先點一格放「門」，再點另一格放「落點」。怪踩到門會被傳回落點，再走一次你的迷宮，形成<b>迴圈</b>。每隻怪每扇門只會被送一次。</p>
+  <p><b>推回塔</b>：每隔幾秒把附近的怪沿牠走過的路往回推。每隻怪最多被推 3 次。</p>
+  <p>畫面上的虛線是怪物會走的路線，上方的<b>行走距離</b>算進了迴圈。距離越長，塔打越久，這就是要找的最佳解。</p>
+  <p>還沒開始下一波時賣塔<b>全額退費</b>，可以放心試；波次進行中賣塔退 70%。</p>
+  <p>點已蓋好的塔可以升級或賣掉；石牆可以直接改建成攻擊塔，只補差價。</p>
+  <div class="btnrow"><button id="bHelpOk" class="main">知道了</button></div>
+</div></div>
+
+<div class="ov" id="ovIntro"><div class="box help">
+  <h2 id="iTitle">第 1 關</h2>
+  <p id="iHint"></p>
+  <p id="iInfo" style="color:var(--ink2)"></p>
+  <div class="btnrow"><button id="iGo" class="main">開始佈陣</button></div>
+</div></div>
+
+<div class="ov" id="ovMenu"><div class="box">
+  <h2>暫停</h2>
+  <div class="btnrow" style="flex-direction:column">
+    <button class="main" id="mResume">繼續</button>
+    <button id="mRestart">重新開始這關</button>
+    <button id="mHelp">玩法說明</button>
+    <button id="mLevels">回選關</button>
+  </div>
+</div></div>
+
+<div class="ov" id="ovRes"><div class="box res">
+  <h2 id="rTitle">過關</h2>
+  <div class="stars" id="rStars">★★★</div>
+  <p id="rText"></p>
+  <div class="btnrow">
+    <button id="rLevels">選關</button>
+    <button id="rRetry">再玩一次</button>
+    <button class="main" id="rNext">下一關</button>
+  </div>
+</div></div>
+
+<script>
+/*CORE*/
+// ---------- 資料 ----------
+const DIRS=[[0,1],[-1,0],[1,0],[0,-1]]; // 下 左 右 上（走路時的優先順序）
+const LIFE0=20;
+
+const TOWERS={
+  wall:  {name:'石牆',  cost:3,  color:'#9b958a', attack:false, desc:'只擋路，最便宜'},
+  arrow: {name:'箭塔',  cost:12, color:'#5d9c4f', attack:true, dmg:5,  range:2.3, rate:0.55, ps:12, desc:'單體、射速快'},
+  frost: {name:'冰塔',  cost:20, color:'#4f95cc', attack:true, dmg:2,  range:2.1, rate:1.0,  ps:10, slow:0.45, slowDur:1.6, desc:'讓怪變慢'},
+  cannon:{name:'砲塔',  cost:28, color:'#b5653a', attack:true, dmg:15, range:2.6, rate:1.7,  ps:6, splash:1.0, desc:'範圍傷害'},
+  repel: {name:'推回塔',cost:30, color:'#9563c4', attack:false, push:2, range:1.6, rate:5.0, desc:'把怪往回推'},
+  gate:  {name:'回送門',cost:35, color:'#d46fb3', desc:'門＋落點，送怪回去'}
+};
+const MAXLV=3;
+
+const ENEMIES={
+  s:{name:'史萊姆', hp:26,  spd:1.5,  armor:0, bounty:2,  life:1, r:0.30, color:'#7cc96b'},
+  r:{name:'疾風鼠', hp:15,  spd:2.6,  armor:0, bounty:2,  life:1, r:0.24, color:'#e9c449'},
+  b:{name:'甲殼蟲', hp:80,  spd:0.95, armor:2, bounty:5,  life:1, r:0.34, color:'#4fb3b0'},
+  g:{name:'魔像王', hp:520, spd:0.72, armor:4, bounty:30, life:5, r:0.44, color:'#a0785a', heavy:true}
+};
+const GAP={s:0.9,r:0.55,b:1.4,g:1.5};
+
+// 地圖：. 可蓋  , 只能走  # 岩石  S 入口  E 出口
+const LEVELS=[
+ {name:'第一座迷宮', gold:70, gates:0, hp:0.85, tools:['wall','arrow'],
+  hint:'用石牆和箭塔排出彎彎曲曲的路，怪走越遠、塔打越久。路不能完全堵死。',
+  map:['####S####','.........','.........','.........','.........','.........','.........','.........','.........','.........','.........','.........','####E####'],
+  waves:['s6','s9','r8','s10 r6','s14','b3 s8']},
+ {name:'回送門', gold:85, gates:1, hp:1.0, tools:['wall','arrow','frost','gate'],
+  hint:'回送門：先點一格放「門」，再點另一格放「落點」。怪踩到門會被送回落點，把你的迷宮再走一次。',
+  map:['###S#####','.........','.........','.........','.........','.........','.........','.........','.........','.........','.........','.........','#####E###'],
+  waves:['s8','r10','s12','b4','s10 r8','b5 s6','r16','b6 s10']},
+ {name:'碎石灘', gold:115, gates:1, hp:1.2, tools:['wall','arrow','frost','cannon','repel','gate'],
+  hint:'新塔：砲塔打一片，推回塔把附近的怪沿來路往回推。善用岩石少花石牆。',
+  map:['S........','...#..#..','.........','.#....#..','.........','..#...#..','.........','.#...#...','.........','...#...#.','.........','.#....#..','........E'],
+  waves:['s10','r12','b5','s14 r6','b6','s12 b4','r20','b8 s8','s16 r12','b10 r10']},
+ {name:'雙生入口', gold:120, gates:2, hp:1.3, tools:['wall','arrow','frost','cannon','repel','gate'],
+  hint:'兩個入口、兩扇回送門。試著讓兩邊的怪都繞進同一個迴圈。',
+  map:['#S#####S#','.........','.........','.........','.........','.........','.........','.........','.........','.........','.........','.........','####E####'],
+  waves:['s12','r14','b6','s16 r8','b8','r24','b8 s12','s20 r16','b12','b10 r20']},
+ {name:'終局迴廊', gold:160, gates:2, hp:1.3, tools:['wall','arrow','frost','cannon','repel','gate'],
+  hint:'最後一關有魔像王：很硬、推不太動、漏掉扣 5 條命。把所有技巧都用上。',
+  map:['####S####','.........','.........','.###.###.','.........','.........','..##.##..','.........','.........','.###.###.','.........','.........','####E####'],
+  waves:['s10','r12','b5','s14 r10','b7','g1','r24 s10','b10 s12','s20 r20','b14','r30 b6','g2 b8']}
+];
+
+function parseWave(str){
+  const q=[];
+  for(const part of str.split(' ')){
+    const t=part[0], n=parseInt(part.slice(1),10);
+    for(let i=0;i<n;i++) q.push({t, d:GAP[t]});
+    q.push({t:null, d:1.2}); // 組與組之間停一下
+  }
+  q.pop();
+  return q;
+}
+
+// ---------- 狀態 ----------
+function newGame(lv){
+  const L=LEVELS[lv], rows=L.map.length, cols=L.map[0].length;
+  const S={lv,L,cols,rows,terr:[],spawns:[],exits:[],exitSet:new Set(),
+    towers:new Map(), gates:[], gateAt:new Map(), anchorAt:new Map(), pendingGate:-1,
+    enemies:[], shots:[], fx:[], gold:L.gold, lives:LIFE0, wave:0, waveActive:false,
+    queue:[], spawnT:0, spawnRR:0, time:0, dist:null, nid:1, over:false, won:false,
+    bestRoute:0, leaked:0, killed:0, events:[]};
+  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+    const ch=L.map[y][x], i=y*cols+x; S.terr[i]=ch;
+    if(ch==='S')S.spawns.push(i);
+    if(ch==='E'){S.exits.push(i);S.exitSet.add(i);}
+  }
+  recalc(S);
+  return S;
+}
+const cx=(S,i)=>i%S.cols, cy=(S,i)=>(i/S.cols)|0;
+function walk(S,i){return S.terr[i]!=='#' && !S.towers.has(i);}
+function bfs(S,block){
+  const n=S.cols*S.rows, d=new Int32Array(n).fill(-1), q=new Int32Array(n); let h=0,t=0;
+  for(const e of S.exits){d[e]=0;q[t++]=e;}
+  while(h<t){
+    const c=q[h++], x=c%S.cols, y=(c/S.cols)|0;
+    for(const [dx,dy] of DIRS){
+      const nx=x+dx, ny=y+dy; if(nx<0||ny<0||nx>=S.cols||ny>=S.rows)continue;
+      const ni=ny*S.cols+nx; if(d[ni]>=0||ni===block||!walk(S,ni))continue;
+      d[ni]=d[c]+1; q[t++]=ni;
+    }
+  }
+  return d;
+}
+function nextStep(S,c,d){
+  const x=c%S.cols, y=(c/S.cols)|0, want=d[c]-1; if(d[c]<=0)return -1;
+  for(const [dx,dy] of DIRS){
+    const nx=x+dx, ny=y+dy; if(nx<0||ny<0||nx>=S.cols||ny>=S.rows)continue;
+    const ni=ny*S.cols+nx; if(d[ni]===want)return ni;
+  }
+  return -1;
+}
+function recalc(S){S.dist=bfs(S,-1); S.route=routes(S);}
+// 模擬怪物路線（含回送門）
+function routeFrom(S,start,d){
+  const used=new Set(), segs=[]; let cur=start, seg=[cur], len=0, g=0;
+  while(g++<3000){
+    if(S.exitSet.has(cur))break;
+    const n=nextStep(S,cur,d); if(n<0)break;
+    cur=n; seg.push(cur); len++;
+    const gate=S.gateAt.get(cur);
+    if(gate && !used.has(gate.id)){used.add(gate.id); segs.push(seg); cur=gate.a; seg=[cur];}
+  }
+  segs.push(seg);
+  return {segs,len};
+}
+function routes(S){
+  const r=S.spawns.map(s=>routeFrom(S,s,S.dist));
+  return {list:r, len:Math.min(...r.map(x=>x.len))};
+}
+function enemyCells(S){const s=new Set();for(const e of S.enemies){s.add(e.cur);if(e.tgt>=0)s.add(e.tgt);}return s;}
+// 能不能在 i 蓋塔（回傳 null 表示可以，否則回傳原因）
+function buildBlockReason(S,i){
+  if(S.terr[i]!=='.')return S.terr[i]==='#'?'岩石上不能蓋':'這格只能走，不能蓋';
+  if(S.towers.has(i))return '這格已經有東西';
+  if(S.gateAt.has(i)||S.anchorAt.has(i)||S.pendingGate===i)return '回送門的格子不能蓋塔';
+  if(enemyCells(S).has(i))return '有怪物在這格';
+  const d=bfs(S,i);
+  for(const s of S.spawns)if(d[s]<0)return '會把路堵死，不能放這裡';
+  for(const g of S.gates)if(d[g.a]<0||d[g.g]<0)return '會讓回送門的落點走不出去';
+  for(const e of S.enemies)if(d[e.cur]<0)return '會把怪物關起來，不能放這裡';
+  return null;
+}
+function gateCellReason(S,i){
+  const ch=S.terr[i];
+  if(ch==='#')return '岩石上不能放';
+  if(ch==='S'||ch==='E')return '入口和出口不能放';
+  if(S.towers.has(i))return '這格有塔';
+  if(S.gateAt.has(i)||S.anchorAt.has(i)||S.pendingGate===i)return '這格已經是回送門';
+  if(S.dist[i]<0)return '這格走不到出口';
+  return null;
+}
+function towerStats(t){
+  const D=TOWERS[t.type], k=t.lvl-1;
+  return {dmg:D.dmg?Math.round(D.dmg*Math.pow(1.6,k)):0, range:(D.range||0)+0.25*k,
+    rate:(D.rate||0)*Math.pow(0.88,k), splash:D.splash||0, slow:D.slow?Math.min(0.7,D.slow+0.08*k):0,
+    slowDur:D.slowDur||0, push:D.push?D.push+k:0, ps:D.ps||0};
+}
+const upCost=t=>Math.round(TOWERS[t.type].cost*0.9*t.lvl);
+function sellValue(S,t){return S.waveActive?Math.floor(t.spent*0.7):t.spent;}
+
+// ---------- 動作 ----------
+function placeTower(S,type,i){
+  const D=TOWERS[type]; if(S.gold<D.cost)return '金幣不夠';
+  const r=buildBlockReason(S,i); if(r)return r;
+  S.gold-=D.cost; S.towers.set(i,{type,lvl:1,i,cd:0,spent:D.cost,aim:-Math.PI/2}); recalc(S); return null;
+}
+function convertWall(S,i,type){
+  const t=S.towers.get(i); if(!t||t.type!=='wall')return '不是石牆';
+  const c=TOWERS[type].cost-t.spent; if(S.gold<c)return '金幣不夠';
+  S.gold-=c; t.type=type; t.lvl=1; t.spent+=c; t.cd=0; return null;
+}
+function upgradeTower(S,i){
+  const t=S.towers.get(i); if(!t||t.type==='wall'||t.lvl>=MAXLV)return '不能升級';
+  const c=upCost(t); if(S.gold<c)return '金幣不夠';
+  S.gold-=c; t.lvl++; t.spent+=c; return null;
+}
+function sellTower(S,i){
+  const t=S.towers.get(i); if(!t)return; S.gold+=sellValue(S,t); S.towers.delete(i); recalc(S);
+}
+function gatesLeft(S){return S.L.gates-S.gates.length;}
+function gateTap(S,i){ // 回傳 {err} 或 {stage:'g'|'a'}
+  if(S.pendingGate<0){
+    if(gatesLeft(S)<=0)return {err:'這關的回送門用完了'};
+    if(S.gold<TOWERS.gate.cost)return {err:'金幣不夠'};
+    const r=gateCellReason(S,i); if(r)return {err:r};
+    S.pendingGate=i; return {stage:'g'};
+  }
+  if(i===S.pendingGate){S.pendingGate=-1;return {stage:'cancel'};}
+  const r=gateCellReason(S,i); if(r)return {err:r};
+  if(S.gold<TOWERS.gate.cost){S.pendingGate=-1;return {err:'金幣不夠'};}
+  const id=(S.gates.reduce((m,g)=>Math.max(m,g.id),0))+1;
+  const gt={id,g:S.pendingGate,a:i,spent:TOWERS.gate.cost};
+  S.gold-=gt.spent; S.gates.push(gt); S.gateAt.set(gt.g,gt); S.anchorAt.set(gt.a,gt); S.pendingGate=-1;
+  recalc(S); return {stage:'a'};
+}
+function removeGate(S,gt){
+  S.gold+=S.waveActive?Math.floor(gt.spent*0.7):gt.spent;
+  S.gates=S.gates.filter(g=>g!==gt); S.gateAt.delete(gt.g); S.anchorAt.delete(gt.a); recalc(S);
+}
+function waveHpMul(S,w){return S.L.hp*(1+0.15*w+0.025*w*w);}
+function startWave(S){
+  if(S.waveActive||S.over||S.wave>=S.L.waves.length)return false;
+  S.pendingGate=-1;
+  S.queue=parseWave(S.L.waves[S.wave]); S.wave++; S.waveActive=true; S.spawnT=0.3; return true;
+}
+function spawnEnemy(S,t){
+  const E=ENEMIES[t], m=waveHpMul(S,S.wave-1), s=S.spawns[S.spawnRR++%S.spawns.length];
+  const hp=Math.round(E.hp*m);
+  S.enemies.push({id:S.nid++,t,hp,maxHp:hp,x:cx(S,s)+0.5,y:cy(S,s)+0.5,cur:s,tgt:-1,used:new Set(),hist:[s],
+    slowT:0,slowF:0,pushImm:0,pushes:0,kb:0,kbx:0,kby:0,loops:0,steps:0,alive:true});
+}
+function progress(S,e){return e.loops*10000+e.steps*10-(S.dist[e.cur]||0);}
+function damage(S,e,dmg){
+  if(!e.alive)return;
+  const E=ENEMIES[e.t]; e.hp-=Math.max(1,dmg-E.armor);
+  if(e.hp<=0){e.alive=false; S.gold+=E.bounty; S.killed++; S.fx.push({k:'pop',x:e.x,y:e.y,t:0.35,c:E.color,txt:'+'+E.bounty});}
+}
+const MAXPUSH=3; // 每隻怪最多被推回幾次，避免無限卡死
+function pushEnemy(S,e,k){
+  if(e.pushImm>0||!e.alive||e.pushes>=MAXPUSH)return false;
+  if(ENEMIES[e.t].heavy)k=Math.floor(k/2);
+  let cell=e.cur, moved=0;
+  while(moved<k && e.hist.length>1){
+    const prev=e.hist[e.hist.length-2]; if(!walk(S,prev))break;
+    e.hist.pop(); cell=prev; moved++;
+  }
+  e.kbx=e.x; e.kby=e.y; e.kb=0.25;
+  e.cur=cell; e.tgt=-1; e.x=cx(S,cell)+0.5; e.y=cy(S,cell)+0.5; e.pushImm=2.5; e.pushes++; e.steps=Math.max(0,e.steps-moved);
+  return true;
+}
+function arrive(S,e,c){
+  e.cur=c; e.tgt=-1; e.steps++; e.hist.push(c); if(e.hist.length>40)e.hist.shift();
+  if(S.exitSet.has(c)){
+    e.alive=false; const L=ENEMIES[e.t].life; S.lives-=L; S.leaked+=L;
+    S.fx.push({k:'leak',x:e.x,y:e.y,t:0.6,txt:'-'+L});
+    if(S.lives<=0){S.lives=0;S.over=true;S.won=false;S.events.push('lose');}
+    return;
+  }
+  const g=S.gateAt.get(c);
+  if(g && !e.used.has(g.id)){
+    e.used.add(g.id); e.loops++;
+    S.fx.push({k:'warp',x:e.x,y:e.y,t:0.4});
+    e.cur=g.a; e.x=cx(S,g.a)+0.5; e.y=cy(S,g.a)+0.5; e.hist=[g.a];
+    S.fx.push({k:'warp',x:e.x,y:e.y,t:0.4});
+  }
+}
+function stepEnemy(S,e,dt){
+  if(e.slowT>0)e.slowT-=dt; if(e.pushImm>0)e.pushImm-=dt;
+  if(e.kb>0){e.kb-=dt;return;}
+  let rem=ENEMIES[e.t].spd*(e.slowT>0?1-e.slowF:1)*dt, guard=0;
+  while(rem>1e-6 && e.alive && guard++<8){
+    if(e.tgt<0){e.tgt=nextStep(S,e.cur,S.dist); if(e.tgt<0)return;}
+    const tx=cx(S,e.tgt)+0.5, ty=cy(S,e.tgt)+0.5, dx=tx-e.x, dy=ty-e.y, dd=Math.hypot(dx,dy);
+    if(dd<=rem){e.x=tx;e.y=ty;rem-=dd;arrive(S,e,e.tgt);}
+    else{e.x+=dx/dd*rem;e.y+=dy/dd*rem;rem=0;}
+  }
+}
+function stepTower(S,t,dt){
+  if(t.type==='wall')return;
+  if(t.cd>0){t.cd-=dt;return;}
+  const st=towerStats(t), x=cx(S,t.i)+0.5, y=cy(S,t.i)+0.5, r2=st.range*st.range;
+  if(t.type==='repel'){
+    let any=false;
+    for(const e of S.enemies){if(e.alive&&(e.x-x)**2+(e.y-y)**2<=r2&&e.pushImm<=0&&e.pushes<MAXPUSH){if(pushEnemy(S,e,st.push))any=true;}}
+    if(any){t.cd=st.rate; S.fx.push({k:'ring',x,y,t:0.4,r:st.range});}
+    return;
+  }
+  let best=null, bp=-1e9;
+  for(const e of S.enemies){ if(!e.alive)continue;
+    if((e.x-x)**2+(e.y-y)**2>r2)continue;
+    const p=progress(S,e); if(p>bp){bp=p;best=e;} }
+  if(!best)return;
+  t.aim=Math.atan2(best.y-y,best.x-x); t.cd=st.rate;
+  S.shots.push({type:t.type,x,y,e:best,tx:best.x,ty:best.y,spd:st.ps,dmg:st.dmg,splash:st.splash,slow:st.slow,slowDur:st.slowDur});
+}
+function stepShot(S,s,dt){
+  if(s.e&&s.e.alive){s.tx=s.e.x;s.ty=s.e.y;}
+  const dx=s.tx-s.x, dy=s.ty-s.y, d=Math.hypot(dx,dy), mv=s.spd*dt;
+  if(d>mv){s.x+=dx/d*mv;s.y+=dy/d*mv;return true;}
+  if(s.splash){
+    for(const e of S.enemies)if(e.alive&&(e.x-s.tx)**2+(e.y-s.ty)**2<=s.splash*s.splash)damage(S,e,s.dmg);
+    S.fx.push({k:'boom',x:s.tx,y:s.ty,t:0.3,r:s.splash});
+  }else if(s.e&&s.e.alive){
+    if(s.slow){s.e.slowT=s.slowDur;s.e.slowF=Math.max(s.e.slowT>0?s.e.slowF:0,s.slow);}
+    damage(S,s.e,s.dmg);
+  }
+  return false;
+}
+function update(S,dt){
+  if(S.over)return;
+  S.time+=dt;
+  if(S.waveActive){
+    if(S.queue.length){
+      S.spawnT-=dt;
+      while(S.spawnT<=0&&S.queue.length){const q=S.queue.shift(); if(q.t)spawnEnemy(S,q.t); S.spawnT+=q.d;}
+    }
+  }
+  for(const e of S.enemies)if(e.alive)stepEnemy(S,e,dt);
+  for(const t of S.towers.values())stepTower(S,t,dt);
+  S.shots=S.shots.filter(s=>stepShot(S,s,dt));
+  S.enemies=S.enemies.filter(e=>e.alive);
+  for(const f of S.fx)f.t-=dt; S.fx=S.fx.filter(f=>f.t>0);
+  if(S.over)return;
+  if(S.waveActive&&!S.queue.length&&!S.enemies.length){
+    S.waveActive=false; const bonus=8+S.wave*2; S.gold+=bonus; S.events.push('waveEnd:'+bonus);
+    S.shots=[];
+    if(S.wave>=S.L.waves.length){S.over=true;S.won=true;S.events.push('win');}
+  }
+}
+function starsFor(S){if(!S.won)return 0; return S.lives>=LIFE0-2?3:S.lives>=10?2:1;}
+/*ENDCORE*/
+
+// ================= 畫面 =================
+const $=id=>document.getElementById(id);
+const cv=$('cv'), ctx=cv.getContext('2d');
+let S=null, tool=null, sel=-1, selGate=null, speed=1, paused=false, cell=36, dpr=1, lastT=0, msg='', msgT=0;
+const SAVE_KEY='looptd_v1';
+let save={stars:{},best:{}};
+try{save=Object.assign(save,JSON.parse(localStorage.getItem(SAVE_KEY)||'{}'));}catch(e){}
+function persist(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save));}catch(e){}}
+
+function toast(t){msg=t;msgT=2.2;}
+function fitCanvas(){
+  if(!S)return;
+  const st=$('stage'), w=st.clientWidth, h=st.clientHeight;
+  cell=Math.max(16,Math.floor(Math.min(w/S.cols,h/S.rows)));
+  dpr=Math.min(3,window.devicePixelRatio||1);
+  cv.style.width=cell*S.cols+'px'; cv.style.height=cell*S.rows+'px';
+  cv.width=cell*S.cols*dpr; cv.height=cell*S.rows*dpr;
+}
+window.addEventListener('resize',()=>{fitCanvas();});
+
+// ---- 繪圖工具 ----
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function shade(hex,f){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;
+  const m=v=>Math.max(0,Math.min(255,Math.round(f>0?v+(255-v)*f:v*(1+f))));return `rgb(${m(r)},${m(g)},${m(b)})`;}
+function drawTowerIcon(c,type,x,y,s,lvl,aim){
+  const D=TOWERS[type], C=c;
+  C.save(); C.translate(x,y);
+  const h=s*0.42;
+  if(type==='wall'){
+    C.fillStyle='#857f74'; rrC(C,-h,-h,2*h,2*h,s*0.12); C.fill();
+    C.fillStyle='#a8a296';
+    rrC(C,-h+2,-h+2,h-3,h*0.9,3);C.fill(); rrC(C,1,-h+2,h-3,h*0.9,3);C.fill();
+    rrC(C,-h+2,1,h*0.55,h-3,3);C.fill(); rrC(C,-h*0.4+3,1,h*1.4-5,h-3,3);C.fill();
+    C.restore(); return;
+  }
+  if(type==='gate'){
+    C.strokeStyle=D.color; C.lineWidth=s*0.09;
+    for(let k=0;k<3;k++){C.beginPath();C.arc(0,0,h*(0.35+k*0.3),k,k+Math.PI*1.4);C.stroke();}
+    C.restore(); return;
+  }
+  C.fillStyle=shade(D.color,-0.25); rrC(C,-h,-h,2*h,2*h,s*0.16); C.fill();
+  C.fillStyle=D.color; rrC(C,-h+2,-h+2,2*h-4,2*h-4,s*0.13); C.fill();
+  C.fillStyle=shade(D.color,0.35);
+  if(type==='arrow'){C.rotate((aim||-Math.PI/2)+Math.PI/2);C.beginPath();C.moveTo(0,-h*0.8);C.lineTo(h*0.45,h*0.35);C.lineTo(0,h*0.1);C.lineTo(-h*0.45,h*0.35);C.closePath();C.fill();}
+  else if(type==='cannon'){C.rotate((aim||-Math.PI/2)+Math.PI/2);C.fillStyle='#3d2b22';C.fillRect(-h*0.18,-h*0.95,h*0.36,h*0.9);C.beginPath();C.arc(0,0,h*0.48,0,7);C.fill();}
+  else if(type==='frost'){C.strokeStyle='#e8f6ff';C.lineWidth=s*0.06;C.lineCap='round';for(let k=0;k<3;k++){C.rotate(Math.PI/3);C.beginPath();C.moveTo(0,-h*0.7);C.lineTo(0,h*0.7);C.stroke();}}
+  else if(type==='repel'){C.strokeStyle='#f1e2ff';C.lineWidth=s*0.06;for(let k=1;k<=3;k++){C.beginPath();C.arc(0,0,h*0.25*k,0,7);C.stroke();}}
+  if(lvl>1){C.fillStyle='#ffd45e';for(let k=0;k<lvl;k++){C.beginPath();C.arc(-h+5+k*6,h-5,2.2,0,7);C.fill();}}
+  C.restore();
+}
+function rrC(C,x,y,w,h,r){C.beginPath();C.moveTo(x+r,y);C.arcTo(x+w,y,x+w,y+h,r);C.arcTo(x+w,y+h,x,y+h,r);C.arcTo(x,y+h,x,y,r);C.arcTo(x,y,x+w,y,r);C.closePath();}
+
+function draw(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const W=S.cols*cell, H=S.rows*cell;
+  ctx.clearRect(0,0,W,H);
+  // 地形
+  for(let y=0;y<S.rows;y++)for(let x=0;x<S.cols;x++){
+    const ch=S.terr[y*S.cols+x], X=x*cell, Y=y*cell;
+    if(ch==='#'){ctx.fillStyle='#4a5547';ctx.fillRect(X,Y,cell,cell);
+      ctx.fillStyle='#6d7468';rr(X+cell*0.12,Y+cell*0.18,cell*0.76,cell*0.66,cell*0.25);ctx.fill();
+      ctx.fillStyle='#868d80';rr(X+cell*0.22,Y+cell*0.22,cell*0.4,cell*0.3,cell*0.15);ctx.fill();}
+    else if(ch===','){ctx.fillStyle='#d9c99a';ctx.fillRect(X,Y,cell,cell);}
+    else{ctx.fillStyle=(x+y)%2?'#a9cf8a':'#b3d695';ctx.fillRect(X,Y,cell,cell);}
+  }
+  // 入口出口
+  for(const s of S.spawns)drawPortal(s,'#ffb347','入');
+  for(const e of S.exits)drawPortal(e,'#ff6b6b','出');
+  // 選取範圍
+  if(sel>=0&&S.towers.has(sel)){const t=S.towers.get(sel),st=towerStats(t);
+    if(st.range){ctx.fillStyle='rgba(255,255,255,.18)';ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.arc((cx(S,sel)+0.5)*cell,(cy(S,sel)+0.5)*cell,st.range*cell,0,7);ctx.fill();ctx.stroke();}
+    ctx.strokeStyle='#ffd45e';ctx.lineWidth=2.5;ctx.strokeRect(cx(S,sel)*cell+1,cy(S,sel)*cell+1,cell-2,cell-2);}
+  // 路線
+  drawRoute();
+  // 回送門
+  for(const g of S.gates)drawGate(g, selGate===g);
+  if(S.pendingGate>=0){const X=(cx(S,S.pendingGate)+0.5)*cell,Y=(cy(S,S.pendingGate)+0.5)*cell;
+    drawTowerIcon(ctx,'gate',X,Y,cell,1);ctx.fillStyle='rgba(255,255,255,.9)';ctx.font=`bold ${cell*0.3}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('門',X,Y);}
+  // 塔
+  for(const t of S.towers.values())drawTowerIcon(ctx,t.type,(cx(S,t.i)+0.5)*cell,(cy(S,t.i)+0.5)*cell,cell,t.lvl,t.aim);
+  // 怪
+  for(const e of S.enemies)drawEnemy(e);
+  // 子彈
+  for(const s of S.shots){
+    ctx.fillStyle=s.type==='cannon'?'#2e2018':s.type==='frost'?'#cdeeff':'#f6f0d0';
+    ctx.beginPath();ctx.arc(s.x*cell,s.y*cell,s.type==='cannon'?cell*0.12:cell*0.07,0,7);ctx.fill();
+  }
+  // 特效
+  for(const f of S.fx){
+    const X=f.x*cell,Y=f.y*cell;
+    if(f.k==='boom'){ctx.fillStyle=`rgba(255,170,80,${f.t*2})`;ctx.beginPath();ctx.arc(X,Y,f.r*cell*(1.2-f.t),0,7);ctx.fill();}
+    else if(f.k==='ring'){ctx.strokeStyle=`rgba(200,150,255,${f.t*2})`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(X,Y,f.r*cell*(1-f.t),0,7);ctx.stroke();}
+    else if(f.k==='warp'){ctx.strokeStyle=`rgba(255,120,210,${f.t*2.2})`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(X,Y,cell*(0.6-f.t),0,7);ctx.stroke();}
+    else if(f.k==='pop'||f.k==='leak'){ctx.fillStyle=f.k==='pop'?`rgba(255,220,90,${Math.min(1,f.t*3)})`:`rgba(255,90,90,${Math.min(1,f.t*2)})`;
+      ctx.font=`bold ${cell*0.36}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(f.txt,X,Y-(0.5-f.t)*cell);}
+  }
+}
+function drawPortal(i,col,txt){
+  const X=cx(S,i)*cell,Y=cy(S,i)*cell;
+  ctx.fillStyle=col;rr(X+2,Y+2,cell-4,cell-4,cell*0.2);ctx.fill();
+  ctx.fillStyle='#2a1d10';ctx.font=`bold ${cell*0.42}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,X+cell/2,Y+cell/2+1);
+}
+function drawRoute(){
+  const a=S.waveActive?0.35:0.85;
+  const cols=['#ffffff','#ffe9a8'];
+  S.route.list.forEach((r,ri)=>{
+    ctx.strokeStyle=cols[ri%2];ctx.globalAlpha=a;ctx.lineWidth=Math.max(2,cell*0.07);ctx.setLineDash([cell*0.18,cell*0.14]);ctx.lineCap='round';
+    const off=(ri-(S.route.list.length-1)/2)*cell*0.1;
+    r.segs.forEach((seg,si)=>{
+      ctx.beginPath();seg.forEach((c,k)=>{const X=(cx(S,c)+0.5)*cell+off,Y=(cy(S,c)+0.5)*cell+off;k?ctx.lineTo(X,Y):ctx.moveTo(X,Y);});ctx.stroke();
+      if(si<r.segs.length-1){ // 傳送弧線
+        const p=seg[seg.length-1], q=r.segs[si+1][0];
+        const x1=(cx(S,p)+0.5)*cell,y1=(cy(S,p)+0.5)*cell,x2=(cx(S,q)+0.5)*cell,y2=(cy(S,q)+0.5)*cell;
+        ctx.save();ctx.strokeStyle='#ff8fd6';ctx.setLineDash([cell*0.08,cell*0.12]);ctx.beginPath();
+        const mx=(x1+x2)/2+(y2-y1)*0.25,my=(y1+y2)/2-(x2-x1)*0.25;ctx.moveTo(x1,y1);ctx.quadraticCurveTo(mx,my,x2,y2);ctx.stroke();ctx.restore();
+      }
+    });
+  });
+  ctx.setLineDash([]);ctx.globalAlpha=1;
+}
+function drawGate(g,hl){
+  const gx=(cx(S,g.g)+0.5)*cell,gy=(cy(S,g.g)+0.5)*cell,ax=(cx(S,g.a)+0.5)*cell,ay=(cy(S,g.a)+0.5)*cell;
+  ctx.fillStyle='rgba(212,111,179,.28)';ctx.fillRect(cx(S,g.g)*cell,cy(S,g.g)*cell,cell,cell);
+  drawTowerIcon(ctx,'gate',gx,gy,cell,1);
+  ctx.save();ctx.strokeStyle='#d46fb3';ctx.lineWidth=cell*0.07;ctx.setLineDash([cell*0.12,cell*0.1]);
+  ctx.beginPath();ctx.arc(ax,ay,cell*0.36,0,7);ctx.stroke();ctx.restore();
+  ctx.fillStyle='#fff';ctx.font=`bold ${cell*0.3}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText('門'+g.id,gx,gy);ctx.fillStyle='#7a2a63';ctx.fillText('落'+g.id,ax,ay);
+  if(hl){ctx.strokeStyle='#ffd45e';ctx.lineWidth=2.5;ctx.strokeRect(cx(S,g.g)*cell+1,cy(S,g.g)*cell+1,cell-2,cell-2);ctx.strokeRect(cx(S,g.a)*cell+1,cy(S,g.a)*cell+1,cell-2,cell-2);}
+}
+function drawEnemy(e){
+  const E=ENEMIES[e.t];
+  let x=e.x,y=e.y; if(e.kb>0){const f=e.kb/0.25;x=e.x*(1-f)+e.kbx*f;y=e.y*(1-f)+e.kby*f;}
+  const X=x*cell,Y=y*cell,R=E.r*cell, bob=Math.sin(S.time*8+e.id)*cell*0.03;
+  ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.ellipse(X,Y+R*0.8,R*0.9,R*0.3,0,0,7);ctx.fill();
+  ctx.fillStyle=e.slowT>0?shade(E.color,0.45):E.color;
+  ctx.beginPath();
+  if(e.t==='b'){ctx.ellipse(X,Y+bob,R,R*0.85,0,0,7);}
+  else if(e.t==='g'){rr(X-R,Y-R+bob,2*R,2*R,R*0.35);}
+  else ctx.arc(X,Y+bob,R,0,7);
+  ctx.fill();
+  if(e.t==='b'){ctx.strokeStyle=shade(E.color,-0.35);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(X,Y-R*0.85+bob);ctx.lineTo(X,Y+R*0.85+bob);ctx.stroke();}
+  if(e.t==='r'){ctx.fillStyle=shade(E.color,-0.2);ctx.beginPath();ctx.arc(X-R*0.6,Y-R*0.75+bob,R*0.35,0,7);ctx.arc(X+R*0.6,Y-R*0.75+bob,R*0.35,0,7);ctx.fill();}
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(X-R*0.33,Y-R*0.15+bob,R*0.24,0,7);ctx.arc(X+R*0.33,Y-R*0.15+bob,R*0.24,0,7);ctx.fill();
+  ctx.fillStyle='#222';ctx.beginPath();ctx.arc(X-R*0.3,Y-R*0.1+bob,R*0.11,0,7);ctx.arc(X+R*0.36,Y-R*0.1+bob,R*0.11,0,7);ctx.fill();
+  if(e.loops>0){ctx.fillStyle='#ff8fd6';ctx.font=`bold ${cell*0.22}px sans-serif`;ctx.textAlign='center';ctx.fillText('↺'+e.loops,X,Y+R+cell*0.14);}
+  if(e.hp<e.maxHp){const w=R*2;ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(X-w/2,Y-R-6+bob,w,4);
+    ctx.fillStyle=e.hp/e.maxHp>0.5?'#7bd389':e.hp/e.maxHp>0.25?'#f2b84b':'#ff6b5b';ctx.fillRect(X-w/2,Y-R-6+bob,w*e.hp/e.maxHp,4);}
+}
+
+// ---- 介面 ----
+function buildTools(){
+  const box=$('tools'); box.innerHTML='';
+  for(const k of S.L.tools){
+    const D=TOWERS[k], b=document.createElement('div'); b.className='tool'; b.dataset.k=k;
+    const c=document.createElement('canvas'); const s=30, dp=Math.min(3,window.devicePixelRatio||1);
+    c.width=s*dp;c.height=s*dp;c.style.width=s+'px';c.style.height=s+'px';
+    const cc=c.getContext('2d');cc.scale(dp,dp);drawTowerIcon(cc,k,s/2,s/2,s,1);
+    b.appendChild(c);
+    const n=document.createElement('div');n.textContent=D.name;b.appendChild(n);
+    const p=document.createElement('div');p.className='c';b.appendChild(p);
+    b.onclick=()=>{selectTool(tool===k?null:k);};
+    box.appendChild(b);
+  }
+  refreshUI();
+}
+function selectTool(k){
+  tool=k; sel=-1; selGate=null; hidePanel();
+  if(S.pendingGate>=0&&k!=='gate')S.pendingGate=-1;
+  if(k){const D=TOWERS[k]; toast(k==='gate'?`回送門 ${D.cost}：先點「門」的格子，再點「落點」的格子`:`${D.name} ${D.cost}：${D.desc}，點格子蓋下去`);}
+  refreshUI();
+}
+function refreshUI(){
+  $('hLv').textContent=(S.lv+1)+'. '+S.L.name;
+  $('hLife').textContent=S.lives; $('hGold').textContent=S.gold;
+  $('hWave').textContent=S.wave+'/'+S.L.waves.length;
+  for(const b of $('tools').children){const k=b.dataset.k,D=TOWERS[k];
+    b.classList.toggle('sel',tool===k);
+    b.querySelector('.c').textContent=k==='gate'?`${D.cost}・剩${gatesLeft(S)}`:D.cost;
+    b.classList.toggle('dis',S.gold<D.cost||(k==='gate'&&gatesLeft(S)<=0));}
+  const bw=$('bWave');
+  if(S.over){bw.disabled=true;bw.textContent=S.won?'過關！':'失敗';}
+  else if(S.waveActive){bw.disabled=true;bw.textContent=`第 ${S.wave} 波進行中…`;}
+  else{bw.disabled=false;bw.textContent=`開始第 ${S.wave+1} 波`;}
+  $('bSpeed').textContent=speed+'x'; $('bPause').textContent=paused?'▶':'⏸';
+}
+function waveDesc(w){
+  const str=S.L.waves[w]; if(!str)return '';
+  return str.split(' ').map(p=>ENEMIES[p[0]].name+'×'+p.slice(1)).join('、');
+}
+function refreshInfo(){
+  const el=$('info');
+  if(msgT>0){el.innerHTML=`<span class="${/不能|不夠|堵|沒|用完|關起|走不/.test(msg)?'warn':''}">${msg}</span>`;return;}
+  const loops=S.gates.length?`（含 ${S.gates.length} 扇回送門）`:'';
+  let s=`行走距離 <b>${S.route.len}</b> 格${loops}`;
+  if(!S.waveActive&&!S.over&&S.wave<S.L.waves.length)s+=`　下一波：${waveDesc(S.wave)}`;
+  el.innerHTML=s;
+}
+function hidePanel(){$('panel').style.display='none';}
+function showPanel(html){const p=$('panel');p.innerHTML='<button class="x" data-a="close">×</button>'+html;p.style.display='block';}
+function openTowerPanel(i){
+  sel=i; selGate=null; const t=S.towers.get(i), D=TOWERS[t.type], st=towerStats(t);
+  let line='';
+  if(t.type==='wall')line='只擋路。可以直接改建成攻擊塔，只補差價。';
+  else if(t.type==='repel')line=`推回 ${st.push} 格・範圍 ${st.range.toFixed(1)}・每 ${st.rate.toFixed(1)} 秒`;
+  else line=`傷害 ${st.dmg}・範圍 ${st.range.toFixed(1)}・每 ${st.rate.toFixed(2)} 秒${st.slow?`・減速 ${Math.round(st.slow*100)}%`:''}${st.splash?'・範圍爆炸':''}`;
+  let btn='';
+  if(t.type==='wall'){
+    for(const k of S.L.tools){if(k==='wall'||k==='gate')continue;const c=TOWERS[k].cost-t.spent;
+      btn+=`<button data-a="conv" data-k="${k}" ${S.gold<c?'disabled':''}>改建${TOWERS[k].name} ${c}</button>`;}
+  }else if(t.lvl<MAXLV){const c=upCost(t);btn+=`<button data-a="up" ${S.gold<c?'disabled':''}>升級 ${c}</button>`;}
+  btn+=`<button data-a="sell">賣出 +${sellValue(S,t)}</button>`;
+  showPanel(`<div class="t">${D.name}${t.type==='wall'?'':' Lv'+t.lvl}</div><div class="s">${line}</div><div class="row">${btn}</div>`);
+}
+function openGatePanel(g){
+  sel=-1; selGate=g;
+  const v=S.waveActive?Math.floor(g.spent*0.7):g.spent;
+  showPanel(`<div class="t">回送門 ${g.id}</div><div class="s">怪踩到「門${g.id}」會被送回「落${g.id}」，每隻怪只送一次。</div><div class="row"><button data-a="delgate">拆掉 +${v}</button></div>`);
+}
+$('panel').addEventListener('click',ev=>{
+  const b=ev.target.closest('button'); if(!b)return; const a=b.dataset.a;
+  if(a==='close'){sel=-1;selGate=null;hidePanel();}
+  else if(a==='up'){const r=upgradeTower(S,sel); if(r)toast(r); openTowerPanel(sel);}
+  else if(a==='conv'){const r=convertWall(S,sel,b.dataset.k); if(r)toast(r); openTowerPanel(sel);}
+  else if(a==='sell'){sellTower(S,sel);sel=-1;hidePanel();}
+  else if(a==='delgate'){removeGate(S,selGate);selGate=null;hidePanel();}
+  refreshUI();
+});
+cv.addEventListener('pointerdown',ev=>{
+  if(!S||S.over)return; ev.preventDefault();
+  const r=cv.getBoundingClientRect(), x=Math.floor((ev.clientX-r.left)/cell), y=Math.floor((ev.clientY-r.top)/cell);
+  if(x<0||y<0||x>=S.cols||y>=S.rows)return;
+  const i=y*S.cols+x;
+  if(S.towers.has(i)){selectToolQuiet();openTowerPanel(i);refreshUI();return;}
+  const g=S.gateAt.get(i)||S.anchorAt.get(i);
+  if(g&&!(tool==='gate'&&S.pendingGate>=0)){selectToolQuiet();openGatePanel(g);refreshUI();return;}
+  if(!tool){sel=-1;selGate=null;hidePanel();return;}
+  if(tool==='gate'){
+    const res=gateTap(S,i);
+    if(res.err)toast(res.err);
+    else if(res.stage==='g')toast('門放好了，再點一格當「落點」（點門本身取消）');
+    else if(res.stage==='cancel')toast('取消了');
+    else{toast('回送門完成！看看虛線，怪會繞回落點再走一次');if(gatesLeft(S)<=0)tool=null;}
+  }else{
+    const err=placeTower(S,tool,i); if(err)toast(err);
+  }
+  refreshUI();
+});
+function selectToolQuiet(){if(tool==='gate')S.pendingGate=-1;tool=null;}
+
+$('bWave').onclick=()=>{if(startWave(S)){tool=null;hidePanel();sel=-1;refreshUI();}};
+$('bSpeed').onclick=()=>{speed=speed===1?2:speed===2?3:1;refreshUI();};
+$('bPause').onclick=()=>{paused=!paused;refreshUI();};
+$('bMenu').onclick=()=>{paused=true;refreshUI();show('ovMenu');};
+$('mResume').onclick=()=>{hide('ovMenu');paused=false;refreshUI();};
+$('mRestart').onclick=()=>{hide('ovMenu');startLevel(S.lv);};
+$('mHelp').onclick=()=>{hide('ovMenu');show('ovHelp');};
+$('mLevels').onclick=()=>{hide('ovMenu');openTitle();};
+$('bHelp').onclick=()=>show('ovHelp');
+$('bHelpOk').onclick=()=>{hide('ovHelp');save.seenHelp=1;persist();if(S&&!['ovTitle','ovIntro','ovMenu'].some(k=>$(k).style.display==='flex')){paused=false;refreshUI();}};
+$('iGo').onclick=()=>{hide('ovIntro');paused=false;refreshUI();};
+$('rLevels').onclick=()=>{hide('ovRes');openTitle();};
+$('rRetry').onclick=()=>{hide('ovRes');startLevel(S.lv);};
+$('rNext').onclick=()=>{hide('ovRes');startLevel(S.lv+1);};
+function show(id){$(id).style.display='flex';}
+function hide(id){$(id).style.display='none';}
+
+function openTitle(){
+  paused=true;
+  const list=$('lvList'); list.innerHTML='';
+  LEVELS.forEach((L,i)=>{
+    const open=i===0||(save.stars[i-1]||0)>0, st=save.stars[i]||0;
+    const b=document.createElement('button'); b.className='lvbtn'+(open?'':' lock');
+    const best=save.best[i]?`最佳行走距離 ${save.best[i]} 格`:(open?'還沒過關':'先過前一關');
+    b.innerHTML=`<span class="n">${i+1}</span><span class="d">${L.name}<small>${best}</small></span><span class="st">${open?'★'.repeat(st)+'☆'.repeat(3-st):'🔒'}</span>`;
+    b.onclick=()=>{if(!open)return; hide('ovTitle'); startLevel(i);};
+    list.appendChild(b);
+  });
+  show('ovTitle');
+}
+function startLevel(i){
+  if(i>=LEVELS.length){openTitle();return;}
+  S=newGame(i); tool=null; sel=-1; selGate=null; paused=false; speed=1; hidePanel();
+  fitCanvas(); buildTools();
+  const L=S.L;
+  $('iTitle').textContent=`第 ${i+1} 關・${L.name}`;
+  $('iHint').textContent=L.hint;
+  $('iInfo').textContent=`起始金幣 ${L.gold}・${L.waves.length} 波・回送門 ${L.gates} 扇・可用：${L.tools.map(k=>TOWERS[k].name).join('、')}`;
+  paused=true; show('ovIntro');
+  if(!save.seenHelp)show('ovHelp');
+}
+function checkEvents(){
+  while(S.events.length){
+    const ev=S.events.shift();
+    if(ev.startsWith('waveEnd')){if(!S.over)toast(`第 ${S.wave} 波擋下來了，獎勵 +${ev.split(':')[1]}`);}
+    else if(ev==='win'||ev==='lose')showResult();
+  }
+}
+function showResult(){
+  const st=starsFor(S);
+  if(S.won){
+    save.stars[S.lv]=Math.max(save.stars[S.lv]||0,st);
+    save.best[S.lv]=Math.max(save.best[S.lv]||0,S.bestRoute);
+    persist();
+  }
+  $('rTitle').textContent=S.won?'過關！':'防線被突破了';
+  $('rStars').textContent=S.won?'★'.repeat(st)+'☆'.repeat(3-st):'☆☆☆';
+  $('rText').innerHTML=S.won?`剩下 ${S.lives} 條命・最長行走距離 ${S.bestRoute} 格<br>${st<3?'少漏幾隻就能拿三星（漏 2 條命以內）':'完美防守'}`
+    :`撐到第 ${S.wave} 波。試試把迷宮拉長、多用回送門讓怪多繞一圈。`;
+  $('rNext').style.display=S.won&&S.lv+1<LEVELS.length?'':'none';
+  setTimeout(()=>show('ovRes'),500);
+}
+function loop(ts){
+  const dt=Math.min(0.1,(ts-lastT)/1000||0); lastT=ts;
+  if(S){
+    if(!paused&&!S.over){let rem=dt*speed; while(rem>0){const h=Math.min(rem,1/30);update(S,h);rem-=h;}}
+    if(S.waveActive)S.bestRoute=Math.max(S.bestRoute,S.route.len);
+    if(msgT>0)msgT-=dt;
+    checkEvents();
+    draw(); refreshInfo();
+    if(Math.floor(ts/250)!==Math.floor((ts-dt*1000)/250))refreshUI();
+  }
+  requestAnimationFrame(loop);
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&S&&!S.over){paused=true;refreshUI();}});
+S=newGame(0); fitCanvas(); buildTools(); openTitle();
+if(!save.seenHelp)show('ovHelp');
+requestAnimationFrame(loop);
+if('serviceWorker' in navigator && location.protocol==='https:'){
+  navigator.serviceWorker.register('loop-td-sw.js',{scope:'./loop-td'}).catch(()=>{});
+}
+</script>
+</body>
+</html>
