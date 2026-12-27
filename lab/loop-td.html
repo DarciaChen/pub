@@ -71,6 +71,22 @@
   .lvbtn.lock{opacity:.45}
   .help p{font-size:14px;line-height:1.6;margin-bottom:8px;color:var(--ink)}
   .help b{color:var(--accent)}
+  #ovLB{z-index:11}
+  .scorebox{background:rgba(0,0,0,.25);border-radius:12px;padding:10px 12px;margin:6px 0 10px;font-size:15px;line-height:1.7}
+  .scorebox .row{display:flex;justify-content:space-between;gap:8px}
+  .scorebox .row span:last-child{font-variant-numeric:tabular-nums;font-weight:700;color:var(--accent)}
+  .scorebox .tot{border-top:1px solid var(--line);margin-top:4px;padding-top:4px;font-size:18px;font-weight:800}
+  .scorebox small{color:var(--ink2);font-size:13px}
+  .upbox{display:flex;gap:8px}
+  .upbox input{flex:1;min-width:0;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line);background:#101812;color:var(--ink)}
+  .upmsg{min-height:20px;font-size:14px;color:var(--ink2);margin:6px 0 2px;text-align:center}
+  .lblist{margin:6px 0;font-size:15px}
+  .lbrow{display:flex;gap:8px;align-items:center;padding:8px 6px;border-bottom:1px solid var(--line)}
+  .lbrow .rk{width:28px;text-align:center;font-weight:800;color:var(--accent)}
+  .lbrow .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lbrow .sc{font-weight:800;font-variant-numeric:tabular-nums}
+  .lbrow .dt{width:100%;font-size:12px;color:var(--ink2)}
+  .lbrow.me{background:rgba(242,184,75,.15)}
   .stars{font-size:40px;text-align:center;color:var(--accent);margin:6px 0}
   .res p{text-align:center;color:var(--ink2);margin-bottom:6px;font-size:14px}
   .btnrow{display:flex;gap:8px;margin-top:12px}
@@ -105,7 +121,7 @@
   <div class="sub">迴圈塔防・用塔排迷宮，把怪送回去再走一次</div>
   <div class="diffrow" id="diffRow"></div>
   <div id="lvList"></div>
-  <div class="btnrow"><button id="bHelp">玩法說明</button></div>
+  <div class="btnrow"><button id="bHelp">玩法說明</button><button id="bLB">排行榜</button></div>
 </div></div>
 
 <div class="ov" id="ovHelp"><div class="box help">
@@ -115,6 +131,7 @@
   <p><b>回送門</b>：先點一格放「門」，再點另一格放「落點」。怪踩到門會被傳回落點，再走一次你的迷宮，形成<b>迴圈</b>。每隻怪每扇門只會被送一次。</p>
   <p><b>風車塔</b>：每隔幾秒把附近的怪沿牠走過的路吹回去。每隻怪最多被吹 3 次。</p>
   <p>畫面上的虛線是怪物會走的路線，上方的<b>行走距離</b>算進了迴圈。距離越長，塔打越久，這就是要找的最佳解。</p>
+  <p><b>排行榜</b>：過關後可以留名字上傳，總分＝命數×300＋路徑格數×40＋比標準時間快的秒數×2＋省下的錢。怪還在場上時可以<b>提早叫下一波</b>，拿額外獎勵、時間也比較短。</p>
   <p>還沒開始下一波時賣塔<b>全額退費</b>，可以放心試；波次進行中賣塔退 70%。</p>
   <p>點已蓋好的塔會打開說明面板，升級和賣出要在面板裡另外按，賣出要按兩次確認。石牆可以直接改建成攻擊塔，只補差價。</p>
   <div class="btnrow"><button id="bHelpOk" class="main">知道了</button></div>
@@ -125,6 +142,15 @@
   <p id="iHint"></p>
   <p id="iInfo" style="color:var(--ink2)"></p>
   <div class="btnrow"><button id="iGo" class="main">開始佈陣</button></div>
+</div></div>
+
+<div class="ov" id="ovLB"><div class="box">
+  <h2>排行榜</h2>
+  <div class="sub">同一關、同一難度比總分。每筆成績都會用操作紀錄重播一次，對不上的不列出來。</div>
+  <div class="diffrow" id="lbLv"></div>
+  <div class="diffrow" id="lbDiff"></div>
+  <div id="lbList" class="lblist"></div>
+  <div class="btnrow"><button class="main" id="lbClose">關閉</button></div>
 </div></div>
 
 <div class="ov" id="ovMenu"><div class="box">
@@ -141,6 +167,13 @@
   <h2 id="rTitle">過關</h2>
   <div class="stars" id="rStars">★★★</div>
   <p id="rText"></p>
+  <div id="rScore" class="scorebox"></div>
+  <div id="rUpload" class="upbox">
+    <input id="rName" maxlength="10" placeholder="留個名字上排行榜（10 字內）" autocomplete="nickname">
+    <button class="main" id="rUp">上傳</button>
+  </div>
+  <div id="rUpMsg" class="upmsg"></div>
+  <div class="btnrow"><button id="rLB">看這關排行榜</button></div>
   <div class="btnrow">
     <button id="rLevels">選關</button>
     <button id="rRetry">再玩一次</button>
@@ -174,23 +207,23 @@ const GAP={s:0.9,r:0.55,b:1.4,g:1.5};
 
 // 地圖：. 可蓋  , 只能走  # 岩石  S 入口  E 出口
 const LEVELS=[
- {name:'第一座迷宮', gold:70, gates:0, hp:0.85, tools:['wall','arrow'],
+ {name:'第一座迷宮', par:180, budget:400, gold:70, gates:0, hp:0.85, tools:['wall','arrow'],
   hint:'用石牆和松鼠弓手排出彎彎曲曲的路，怪走越遠、塔打越久。路不能完全堵死。',
   map:['####S####','.........','.........','.........','.........','.........','.........','.........','.........','.........','.........','.........','####E####'],
   waves:['s6','s9','r8','s10 r6','s14','b3 s8']},
- {name:'回送門', gold:85, gates:1, hp:1.0, tools:['wall','arrow','frost','gate'],
+ {name:'回送門', par:420, budget:500, gold:85, gates:1, hp:1.0, tools:['wall','arrow','frost','gate'],
   hint:'回送門：先點一格放「門」，再點另一格放「落點」。怪踩到門會被送回落點，把你的迷宮再走一次。',
   map:['###S#####','.........','.........','.........','.........','.........','.........','.........','.........','.........','.........','.........','#####E###'],
   waves:['s8','r10','s12','b4','s10 r8','b5 s6','r16','b6 s10']},
- {name:'碎石灘', gold:115, gates:1, hp:1.2, tools:['wall','arrow','frost','cannon','repel','gate'],
+ {name:'碎石灘', par:700, budget:850, gold:115, gates:1, hp:1.2, tools:['wall','arrow','frost','cannon','repel','gate'],
   hint:'新塔：蘑菇砲打一片，風車塔把附近的怪沿來路吹回去。善用岩石少花石牆。',
   map:['S........','...#..#..','.........','.#....#..','.........','..#...#..','.........','.#...#...','.........','...#...#.','.........','.#....#..','........E'],
   waves:['s10','r12','b5','s14 r6','b6','s12 b4','r20','b8 s8','s16 r12','b10 r10']},
- {name:'雙生入口', gold:120, gates:2, hp:1.3, tools:['wall','arrow','frost','cannon','repel','gate'],
+ {name:'雙生入口', par:620, budget:950, gold:120, gates:2, hp:1.3, tools:['wall','arrow','frost','cannon','repel','gate'],
   hint:'兩個入口、兩扇回送門。試著讓兩邊的怪都繞進同一個迴圈。',
   map:['#S#####S#','.........','.........','.........','.........','.........','.........','.........','.........','.........','.........','.........','####E####'],
   waves:['s12','r14','b6','s16 r8','b8','r24','b8 s12','s20 r16','b12','b10 r20']},
- {name:'終局迴廊', gold:160, gates:2, hp:1.3, tools:['wall','arrow','frost','cannon','repel','gate'],
+ {name:'終局迴廊', par:950, budget:1300, gold:160, gates:2, hp:1.3, tools:['wall','arrow','frost','cannon','repel','gate'],
   hint:'最後一關有岩石魔像王：很硬、推不太動、漏掉扣 5 條命。把所有技巧都用上。',
   map:['####S####','.........','.........','.###.###.','.........','.........','..##.##..','.........','.........','.###.###.','.........','.........','####E####'],
   waves:['s10','r12','b5','s14 r10','b7','g1','r24 s10','b10 s12','s20 r20','b14','r30 b6','g2 b8']}
@@ -208,6 +241,7 @@ function parseWave(str){
 }
 
 // ---------- 狀態 ----------
+const SCORE={life:300,path:40,time:2,thrift:1};
 const DIFFS=[{name:'簡單',hp:0.75},{name:'普通',hp:1.0},{name:'困難',hp:1.15},{name:'地獄',hp:1.3}];
 function newGame(lv,diff=1){
   const L=LEVELS[lv], rows=L.map.length, cols=L.map[0].length;
@@ -215,7 +249,7 @@ function newGame(lv,diff=1){
     towers:new Map(), gates:[], gateAt:new Map(), anchorAt:new Map(), pendingGate:-1,
     enemies:[], shots:[], fx:[], gold:L.gold, lives:LIFE0, wave:0, waveActive:false,
     queue:[], spawnT:0, spawnRR:0, time:0, dist:null, nid:1, over:false, won:false,
-    bestRoute:0, leaked:0, killed:0, events:[]};
+    bestRoute:0, leaked:0, killed:0, events:[], spent:0, tick:0, log:[], paid:0};
   for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
     const ch=L.map[y][x], i=y*cols+x; S.terr[i]=ch;
     if(ch==='S')S.spawns.push(i);
@@ -289,8 +323,8 @@ function gateCellReason(S,i){
 }
 function towerStats(t){
   const D=TOWERS[t.type], k=t.lvl-1;
-  return {dmg:D.dmg?Math.round(D.dmg*Math.pow(1.6,k)):0, range:(D.range||0)+0.25*k,
-    rate:(D.rate||0)*Math.pow(0.88,k), splash:D.splash||0, slow:D.slow?Math.min(0.7,D.slow+0.08*k):0,
+  return {dmg:D.dmg?Math.round(D.dmg*[1,1.6,2.56][k]):0, range:(D.range||0)+0.25*k,
+    rate:(D.rate||0)*[1,0.88,0.7744][k], splash:D.splash||0, slow:D.slow?Math.min(0.7,D.slow+0.08*k):0,
     slowDur:D.slowDur||0, push:D.push?D.push+k:0, ps:D.ps||0};
 }
 const upCost=t=>Math.round(TOWERS[t.type].cost*1.0*t.lvl);
@@ -300,20 +334,20 @@ function sellValue(S,t){return S.waveActive?Math.floor(t.spent*0.7):t.spent;}
 function placeTower(S,type,i){
   const D=TOWERS[type]; if(S.gold<D.cost)return '金幣不夠';
   const r=buildBlockReason(S,i); if(r)return r;
-  S.gold-=D.cost; S.towers.set(i,{type,lvl:1,i,cd:0,spent:D.cost,aim:-Math.PI/2}); recalc(S); return null;
+  S.gold-=D.cost; S.spent+=D.cost; S.towers.set(i,{type,lvl:1,i,cd:0,spent:D.cost,aim:-Math.PI/2}); recalc(S); return null;
 }
 function convertWall(S,i,type){
   const t=S.towers.get(i); if(!t||t.type!=='wall')return '不是石牆';
   const c=TOWERS[type].cost-t.spent; if(S.gold<c)return '金幣不夠';
-  S.gold-=c; t.type=type; t.lvl=1; t.spent+=c; t.cd=0; return null;
+  S.gold-=c; S.spent+=c; t.type=type; t.lvl=1; t.spent+=c; t.cd=0; return null;
 }
 function upgradeTower(S,i){
   const t=S.towers.get(i); if(!t||t.type==='wall'||t.lvl>=MAXLV)return '不能升級';
   const c=upCost(t); if(S.gold<c)return '金幣不夠';
-  S.gold-=c; t.lvl++; t.spent+=c; return null;
+  S.gold-=c; S.spent+=c; t.lvl++; t.spent+=c; return null;
 }
 function sellTower(S,i){
-  const t=S.towers.get(i); if(!t)return; S.gold+=sellValue(S,t); S.towers.delete(i); recalc(S);
+  const t=S.towers.get(i); if(!t)return; const v=sellValue(S,t); S.gold+=v; S.spent-=v; S.towers.delete(i); recalc(S);
 }
 function gatesLeft(S){return S.L.gates-S.gates.length;}
 function gateTap(S,i){ // 回傳 {err} 或 {stage:'g'|'a'}
@@ -328,18 +362,24 @@ function gateTap(S,i){ // 回傳 {err} 或 {stage:'g'|'a'}
   if(S.gold<TOWERS.gate.cost){S.pendingGate=-1;return {err:'金幣不夠'};}
   const id=(S.gates.reduce((m,g)=>Math.max(m,g.id),0))+1;
   const gt={id,g:S.pendingGate,a:i,spent:TOWERS.gate.cost};
-  S.gold-=gt.spent; S.gates.push(gt); S.gateAt.set(gt.g,gt); S.anchorAt.set(gt.a,gt); S.pendingGate=-1;
+  S.gold-=gt.spent; S.spent+=gt.spent; S.gates.push(gt); S.gateAt.set(gt.g,gt); S.anchorAt.set(gt.a,gt); S.pendingGate=-1;
   recalc(S); return {stage:'a'};
 }
 function removeGate(S,gt){
-  S.gold+=S.waveActive?Math.floor(gt.spent*0.7):gt.spent;
+  const v=S.waveActive?Math.floor(gt.spent*0.7):gt.spent; S.gold+=v; S.spent-=v;
   S.gates=S.gates.filter(g=>g!==gt); S.gateAt.delete(gt.g); S.anchorAt.delete(gt.a); recalc(S);
 }
 function waveHpMul(S,w){return S.L.hp*DIFFS[S.diff].hp*(1+0.17*w+0.03*w*w);}
+function canCallEarly(S){return S.waveActive&&!S.queue.length&&!S.over&&S.wave<S.L.waves.length;}
+const waveBonus=w=>8+w*2, EARLY_BONUS=4;
 function startWave(S){
-  if(S.waveActive||S.over||S.wave>=S.L.waves.length)return false;
+  if(S.over||S.wave>=S.L.waves.length)return false;
+  if(S.waveActive&&!canCallEarly(S))return false;
   S.pendingGate=-1;
-  S.queue=parseWave(S.L.waves[S.wave]); S.wave++; S.waveActive=true; S.spawnT=0.3; return true;
+  if(S.waveActive){ // 提早叫下一波：這波的獎勵先給，另外加一點
+    S.gold+=waveBonus(S.wave)+EARLY_BONUS; S.paid=S.wave; S.events.push('early:'+(waveBonus(S.wave)+EARLY_BONUS));
+  }else{ for(const t of S.towers.values())t.cd=0; S.spawnT=0.3; }
+  S.queue=parseWave(S.L.waves[S.wave]); S.wave++; S.waveActive=true; return true;
 }
 function spawnEnemy(S,t){
   const E=ENEMIES[t], m=waveHpMul(S,S.wave-1), s=S.spawns[S.spawnRR++%S.spawns.length];
@@ -391,7 +431,7 @@ function stepEnemy(S,e,dt){
   let rem=ENEMIES[e.t].spd*(e.slowT>0?1-e.slowF:1)*dt, guard=0;
   while(rem>1e-6 && e.alive && guard++<8){
     if(e.tgt<0){e.tgt=nextStep(S,e.cur,S.dist); if(e.tgt<0)return;}
-    const tx=cx(S,e.tgt)+0.5, ty=cy(S,e.tgt)+0.5, dx=tx-e.x, dy=ty-e.y, dd=Math.hypot(dx,dy);
+    const tx=cx(S,e.tgt)+0.5, ty=cy(S,e.tgt)+0.5, dx=tx-e.x, dy=ty-e.y, dd=Math.sqrt(dx*dx+dy*dy);
     if(Math.abs(dx)>0.01)e.face=dx>0?1:-1;
     if(dd<=rem){e.x=tx;e.y=ty;rem-=dd;arrive(S,e,e.tgt);}
     else{e.x+=dx/dd*rem;e.y+=dy/dd*rem;rem=0;}
@@ -413,11 +453,11 @@ function stepTower(S,t,dt){
     const p=progress(S,e); if(p>bp){bp=p;best=e;} }
   if(!best)return;
   t.aim=Math.atan2(best.y-y,best.x-x); t.cd=st.rate; t.fireT=0.15;
-  S.shots.push({type:t.type,x,y,x0:x,y0:y,d0:Math.hypot(best.x-x,best.y-y)||1,e:best,tx:best.x,ty:best.y,spd:st.ps,dmg:st.dmg,splash:st.splash,slow:st.slow,slowDur:st.slowDur});
+  S.shots.push({type:t.type,x,y,x0:x,y0:y,d0:Math.sqrt((best.x-x)**2+(best.y-y)**2)||1,e:best,tx:best.x,ty:best.y,spd:st.ps,dmg:st.dmg,splash:st.splash,slow:st.slow,slowDur:st.slowDur});
 }
 function stepShot(S,s,dt){
   if(s.e&&s.e.alive){s.tx=s.e.x;s.ty=s.e.y;}
-  const dx=s.tx-s.x, dy=s.ty-s.y, d=Math.hypot(dx,dy), mv=s.spd*dt;
+  const dx=s.tx-s.x, dy=s.ty-s.y, d=Math.sqrt(dx*dx+dy*dy), mv=s.spd*dt;
   if(d>mv){s.x+=dx/d*mv;s.y+=dy/d*mv;return true;}
   if(s.splash){
     for(const e of S.enemies)if(e.alive&&(e.x-s.tx)**2+(e.y-s.ty)**2<=s.splash*s.splash)damage(S,e,s.dmg);
@@ -432,6 +472,8 @@ function stepShot(S,s,dt){
 function update(S,dt){
   if(S.over)return;
   S.time+=dt;
+  if(!S.waveActive){for(const f of S.fx)f.t-=dt; S.fx=S.fx.filter(f=>f.t>0); if(S.shake>0)S.shake-=dt; return;}
+  S.tick++; if(S.route.len>S.bestRoute)S.bestRoute=S.route.len;
   if(S.waveActive){
     if(S.queue.length){
       S.spawnT-=dt;
@@ -447,10 +489,45 @@ function update(S,dt){
   if(S.shake>0)S.shake-=dt;
   if(S.over)return;
   if(S.waveActive&&!S.queue.length&&!S.enemies.length){
-    S.waveActive=false; const bonus=8+S.wave*2; S.gold+=bonus; S.events.push('waveEnd:'+bonus);
+    S.waveActive=false; let bonus=0; while(S.paid<S.wave){S.paid++;bonus+=waveBonus(S.paid);} S.gold+=bonus; S.events.push('waveEnd:'+bonus);
     S.shots=[];
     if(S.wave>=S.L.waves.length){S.over=true;S.won=true;S.events.push('win');}
   }
+}
+const STEP=1/60, GAMEVER=1;
+// 所有會改變局面的操作都走這裡，並記下「第幾格時間做了什麼」，排行榜用來重播驗證
+function act(S,a){
+  let r=null; const c=a[0];
+  if(c==='P')r=placeTower(S,a[1],a[2]);
+  else if(c==='C')r=convertWall(S,a[1],a[2]);
+  else if(c==='U')r=upgradeTower(S,a[1]);
+  else if(c==='X'){if(!S.towers.has(a[1]))r='沒有塔';else sellTower(S,a[1]);}
+  else if(c==='G'){const res=gateTap(S,a[1]);S.log.push([S.tick].concat(a));return res;}
+  else if(c==='g'){if(S.pendingGate<0)return 'x';S.pendingGate=-1;}
+  else if(c==='D'){const gt=S.gates.find(g=>g.id===a[1]);if(!gt)r='沒有門';else removeGate(S,gt);}
+  else if(c==='W'){r=startWave(S)?null:'不能叫波';}
+  else r='?';
+  if(!r)S.log.push([S.tick].concat(a));
+  return r;
+}
+function replay(lv,diff,log){
+  if(!Array.isArray(log)||log.length>5000)return null;
+  const S=newGame(lv,diff); let k=0, guard=0;
+  while(!S.over&&guard++<600000){
+    while(k<log.length&&Array.isArray(log[k])&&log[k][0]===S.tick){act(S,log[k].slice(1));k++;}
+    if(!S.waveActive){if(k>=log.length)break; if(!Array.isArray(log[k])||log[k][0]!==S.tick)return null; continue;}
+    update(S,STEP);
+  }
+  return S;
+}
+// 總分：命數、路徑長、通關時間、花費
+function scoreOf(S){
+  if(!S.won)return null;
+  const sec=Math.round(S.tick*STEP), par=S.L.par;
+  const parts={life:S.lives*SCORE.life, path:S.bestRoute*SCORE.path, time:Math.max(0,Math.round((par-sec)*SCORE.time)),
+    thrift:Math.max(0,Math.round((S.L.budget-S.spent)*SCORE.thrift))};
+  parts.total=parts.life+parts.path+parts.time+parts.thrift; parts.sec=sec; parts.spent=S.spent;
+  return parts;
 }
 function starsFor(S){if(!S.won)return 0; return S.lives>=LIFE0-2?3:S.lives>=10?2:1;}
 /*ENDCORE*/
@@ -458,7 +535,7 @@ function starsFor(S){if(!S.won)return 0; return S.lives>=LIFE0-2?3:S.lives>=10?2
 // ================= 畫面 =================
 const $=id=>document.getElementById(id);
 const cv=$('cv'), ctx=cv.getContext('2d');
-let S=null, tool=null, sel=-1, selGate=null, speed=1, paused=false, cell=36, dpr=1, lastT=0, msg='', msgT=0;
+let acc=0, S=null, tool=null, sel=-1, selGate=null, speed=1, paused=false, cell=36, dpr=1, lastT=0, msg='', msgT=0;
 const SAVE_KEY='looptd_v1';
 let save={stars:{},best:{}};
 try{save=Object.assign(save,JSON.parse(localStorage.getItem(SAVE_KEY)||'{}'));}catch(e){}
@@ -871,7 +948,7 @@ function buildTools(){
 }
 function selectTool(k){
   tool=k; sel=-1; selGate=null; hidePanel();
-  if(S.pendingGate>=0&&k!=='gate')S.pendingGate=-1;
+  if(S.pendingGate>=0&&k!=='gate')act(S,['g']);
   if(k){const D=TOWERS[k]; toast(k==='gate'?`回送門 ${D.cost}：先點「門」的格子，再點「落點」的格子`:`${D.name} ${D.cost}：${D.desc}，點格子蓋下去`);}
   refreshUI();
 }
@@ -885,6 +962,7 @@ function refreshUI(){
     b.classList.toggle('dis',S.gold<D.cost||(k==='gate'&&gatesLeft(S)<=0));}
   const bw=$('bWave');
   if(S.over){bw.disabled=true;bw.textContent=S.won?'過關！':'失敗';}
+  else if(canCallEarly(S)){bw.disabled=false;bw.textContent=`提早叫第 ${S.wave+1} 波 +${waveBonus(S.wave)+EARLY_BONUS}`;}
   else if(S.waveActive){bw.disabled=true;bw.textContent=`第 ${S.wave} 波進行中…`;}
   else{bw.disabled=false;bw.textContent=`開始第 ${S.wave+1} 波`;}
   $('bSpeed').textContent=speed+'x'; $('bPause').textContent=paused?'▶':'⏸';
@@ -938,10 +1016,10 @@ $('panel').addEventListener('click',ev=>{
     return;
   }
   if(a==='close'){sel=-1;selGate=null;hidePanel();}
-  else if(a==='up'){const r=upgradeTower(S,sel); if(r)toast(r); openTowerPanel(sel);}
-  else if(a==='conv'){const r=convertWall(S,sel,b.dataset.k); if(r)toast(r); openTowerPanel(sel);}
-  else if(a==='sellOk'){sellTower(S,sel);sel=-1;hidePanel();}
-  else if(a==='delgateOk'){removeGate(S,selGate);selGate=null;hidePanel();}
+  else if(a==='up'){const r=act(S,['U',sel]); if(r)toast(r); openTowerPanel(sel);}
+  else if(a==='conv'){const r=act(S,['C',sel,b.dataset.k]); if(r)toast(r); openTowerPanel(sel);}
+  else if(a==='sellOk'){act(S,['X',sel]);sel=-1;hidePanel();}
+  else if(a==='delgateOk'){act(S,['D',selGate.id]);selGate=null;hidePanel();}
   refreshUI();
 });
 cv.addEventListener('pointerdown',ev=>{
@@ -954,19 +1032,19 @@ cv.addEventListener('pointerdown',ev=>{
   if(g&&!(tool==='gate'&&S.pendingGate>=0)){selectToolQuiet();openGatePanel(g);refreshUI();return;}
   if(!tool){sel=-1;selGate=null;hidePanel();return;}
   if(tool==='gate'){
-    const res=gateTap(S,i);
+    const res=act(S,['G',i]);
     if(res.err)toast(res.err);
     else if(res.stage==='g')toast('門放好了，再點一格當「落點」（點門本身取消）');
     else if(res.stage==='cancel')toast('取消了');
     else{toast('回送門完成！看看虛線，怪會繞回落點再走一次');if(gatesLeft(S)<=0)tool=null;}
   }else{
-    const err=placeTower(S,tool,i); if(err)toast(err);
+    const err=act(S,['P',tool,i]); if(err)toast(err);
   }
   refreshUI();
 });
-function selectToolQuiet(){if(tool==='gate')S.pendingGate=-1;tool=null;}
+function selectToolQuiet(){if(tool==='gate'&&S.pendingGate>=0)act(S,['g']);tool=null;}
 
-$('bWave').onclick=()=>{if(startWave(S)){tool=null;hidePanel();sel=-1;refreshUI();}};
+$('bWave').onclick=()=>{const early=S.waveActive;if(!act(S,['W'])){if(!early){tool=null;hidePanel();sel=-1;}refreshUI();}};
 $('bSpeed').onclick=()=>{speed=speed===1?2:speed===2?3:1;refreshUI();};
 $('bPause').onclick=()=>{paused=!paused;refreshUI();};
 $('bMenu').onclick=()=>{paused=true;refreshUI();show('ovMenu');};
@@ -1013,6 +1091,7 @@ function checkEvents(){
   while(S.events.length){
     const ev=S.events.shift();
     if(ev.startsWith('waveEnd')){if(!S.over)toast(`第 ${S.wave} 波擋下來了，獎勵 +${ev.split(':')[1]}`);}
+    else if(ev.startsWith('early'))toast(`提早叫波，獎勵先拿 +${ev.split(':')[1]}，時間分會比較高`);
     else if(ev==='win'||ev==='lose')showResult();
   }
 }
@@ -1028,13 +1107,95 @@ function showResult(){
   $('rText').innerHTML=S.won?`剩下 ${S.lives} 條命・最長行走距離 ${S.bestRoute} 格<br>${st<3?'少漏幾隻就能拿三星（漏 2 條命以內）':(S.diff<3?`完美防守，可以到選關畫面換「${DIFFS[S.diff+1].name}」挑戰`:'地獄難度完美防守！')}`
     :`撐到第 ${S.wave} 波。試試把迷宮拉長、多用回送門讓怪多繞一圈。`;
   $('rNext').style.display=S.won&&S.lv+1<LEVELS.length?'':'none';
+  const sc=scoreOf(S), L=S.L;
+  if(sc){
+    $('rScore').innerHTML=`<div class="row"><span>命數 ${S.lives} × ${SCORE.life}</span><span>${sc.life}</span></div>`+
+      `<div class="row"><span>路徑 ${S.bestRoute} 格 × ${SCORE.path}</span><span>${sc.path}</span></div>`+
+      `<div class="row"><span>時間 ${sc.sec} 秒（標準 ${L.par} 秒，每快 1 秒 +${SCORE.time}）</span><span>${sc.time}</span></div>`+
+      `<div class="row"><span>省錢 花 ${S.spent}（預算 ${L.budget}，每省 1 +${SCORE.thrift}）</span><span>${sc.thrift}</span></div>`+
+      `<div class="row tot"><span>總分</span><span>${sc.total}</span></div>`;
+    $('rScore').style.display=''; $('rUpload').style.display='flex';
+    $('rName').value=save.name||''; $('rUp').disabled=false; $('rUpMsg').textContent='';
+  }else{$('rScore').style.display='none';$('rUpload').style.display='none';$('rUpMsg').textContent='';}
   setTimeout(()=>show('ovRes'),500);
+}
+// ---------- 排行榜（Firebase Realtime Database，走 REST，不用另外載套件）----------
+const LB_URL='https://boardgame-e7604-default-rtdb.asia-southeast1.firebasedatabase.app/looptd/v'+GAMEVER;
+const BAD_WORDS=['幹','靠北','靠杯','操你','肏','屌','雞巴','機掰','雞掰','媽的','你媽','三小','智障','白痴','白癡','王八','賤','婊','垃圾','去死','fuck','fuk','shit','bitch','dick','pussy','cunt','nigg','porn','sex','asshole'];
+function cleanName(n){
+  n=(n||'').replace(/[\u0000-\u001f\u007f<>"'`\\]/g,'').replace(/\s+/g,' ').trim();
+  if(!n)return {err:'先輸入名字'};
+  if([...n].length>10)return {err:'名字最多 10 個字'};
+  const low=n.toLowerCase().replace(/[\s._\-*]/g,'');
+  if(BAD_WORDS.some(w=>low.includes(w)))return {err:'這個名字不能用，換一個'};
+  return {name:n};
+}
+let lastUpload='';
+$('rUp').onclick=async()=>{
+  const c=cleanName($('rName').value); if(c.err){$('rUpMsg').textContent=c.err;return;}
+  const sc=scoreOf(S); if(!sc)return;
+  const key=S.lv+'_'+S.diff+'_'+sc.total+'_'+S.log.length; if(lastUpload===key){$('rUpMsg').textContent='這局已經上傳過了';return;}
+  // 先在自己手機重播一次，確認紀錄沒問題
+  const R=replay(S.lv,S.diff,S.log), rs=R&&scoreOf(R);
+  if(!rs||rs.total!==sc.total){$('rUpMsg').textContent='這局的紀錄重播對不上，沒辦法上傳';return;}
+  save.name=c.name; persist();
+  $('rUp').disabled=true; $('rUpMsg').textContent='上傳中…';
+  try{
+    const body={n:c.name,s:sc.total,l:S.lives,r:S.bestRoute,t:sc.sec,c:S.spent,g:JSON.stringify(S.log),at:{'.sv':'timestamp'}};
+    const res=await fetch(`${LB_URL}/${S.lv}_${S.diff}.json`,{method:'POST',body:JSON.stringify(body)});
+    if(!res.ok)throw new Error(res.status);
+    const j=await res.json(); lastUpload=key; save.mine=save.mine||[]; save.mine.push(j.name); persist();
+    $('rUpMsg').textContent='上傳好了！'; openLB(S.lv,S.diff);
+  }catch(e){$('rUp').disabled=false;$('rUpMsg').textContent=navigator.onLine===false?'現在沒有網路，連上網再按一次':'上傳失敗，等一下再試';}
+};
+$('rLB').onclick=()=>openLB(S.lv,S.diff);
+$('bLB').onclick=()=>openLB(0,diff);
+$('lbClose').onclick=()=>{hide('ovLB');};
+let lbToken=0;
+function openLB(lv,d){
+  show('ovLB');
+  const lvr=$('lbLv');lvr.innerHTML='';LEVELS.forEach((L,i)=>{const b=document.createElement('button');b.textContent=i+1;if(i===lv)b.className='on';b.onclick=()=>openLB(i,d);lvr.appendChild(b);});
+  const dr=$('lbDiff');dr.innerHTML='';DIFFS.forEach((D,k)=>{const b=document.createElement('button');b.textContent=D.name;if(k===d)b.className='on';b.onclick=()=>openLB(lv,k);dr.appendChild(b);});
+  const box=$('lbList'); box.textContent='讀取中…'; const tok=++lbToken;
+  fetch(`${LB_URL}/${lv}_${d}.json?orderBy=%22$key%22&limitToLast=300`).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(data=>{
+    if(tok!==lbToken)return;
+    // 同一份操作紀錄只算最早上傳的那筆（別人複製紀錄改名字不會重複上榜）
+    const firstByLog=new Map();
+    for(const [id,v] of Object.entries(data||{})){if(!v||typeof v.s!=='number'||typeof v.g!=='string'||v.g.length>=200000)continue;
+      const o=firstByLog.get(v.g);if(!o||id<o.id)firstByLog.set(v.g,Object.assign({id},v));}
+    const rows=[...firstByLog.values()].sort((a,b)=>b.s-a.s);
+    if(!rows.length){box.textContent=`第 ${lv+1} 關（${DIFFS[d].name}）還沒有人上榜，過關後就能留名字。`;return;}
+    box.textContent='驗證成績中…';
+    const ok=[]; let bad=0, k=0;
+    const step=()=>{ // 一筆一筆重播，不會卡住畫面
+      if(tok!==lbToken)return;
+      if(k>=rows.length||ok.length>=20){render();return;}
+      const v=rows[k++]; let good=false;
+      try{const R=replay(lv,d,JSON.parse(v.g)),rs=R&&scoreOf(R);good=!!rs&&rs.total===v.s&&R.lives===v.l&&R.bestRoute===v.r;}catch(e){good=false;}
+      if(good)ok.push(v);else bad++;
+      box.textContent=`驗證成績中… ${k}/${Math.min(rows.length,40)}`;
+      setTimeout(step,0);
+    };
+    const render=()=>{
+      box.innerHTML='';const mine=new Set(save.mine||[]);
+      ok.forEach((v,i)=>{const row=document.createElement('div');row.className='lbrow'+(mine.has(v.id)?' me':'');
+        const nm=cleanName(v.n).name||'（名字已隱藏）';
+        const a=document.createElement('span');a.className='rk';a.textContent=i+1;
+        const b=document.createElement('span');b.className='nm';b.textContent=nm;
+        const c=document.createElement('span');c.className='sc';c.textContent=v.s;
+        const e=document.createElement('div');e.className='dt';e.textContent=`剩 ${v.l} 命・路 ${v.r} 格・${v.t} 秒・花 ${v.c}`;
+        const wrap=document.createElement('div');wrap.style.cssText='display:flex;flex-wrap:wrap;width:100%;gap:0 8px';
+        const top=document.createElement('div');top.style.cssText='display:flex;gap:8px;width:100%;align-items:center';top.append(a,b,c);wrap.append(top,e);row.append(wrap);box.appendChild(row);});
+      if(bad){const n=document.createElement('div');n.className='upmsg';n.textContent=`有 ${bad} 筆成績重播對不上，沒有列出來`;box.appendChild(n);}
+      if(!ok.length&&!bad)box.textContent='還沒有人上榜';
+    };
+    step();
+  }).catch(()=>{if(tok===lbToken)box.textContent=navigator.onLine===false?'現在沒有網路，連上網才看得到排行榜（單人遊戲照樣能玩）':'排行榜暫時連不上，等一下再試';});
 }
 function loop(ts){
   const dt=Math.min(0.1,(ts-lastT)/1000||0); lastT=ts;
   if(S){
-    if(!paused&&!S.over){let rem=dt*speed; while(rem>0){const h=Math.min(rem,1/30);update(S,h);rem-=h;}}
-    if(S.waveActive)S.bestRoute=Math.max(S.bestRoute,S.route.len);
+    if(!paused&&!S.over){acc+=dt*speed; let n=0; while(acc>=STEP&&n<30){update(S,STEP);acc-=STEP;n++;} if(n>=30)acc=0;}
     if(msgT>0)msgT-=dt;
     checkEvents();
     draw(); refreshInfo();

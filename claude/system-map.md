@@ -1,6 +1,6 @@
 # 系統地圖：Darcia 所有系統在哪裡
 
-版本 2026-12-24（盤點：補分支現況、Duet 頻道、口袋故事書發文系統、部署工具庫端點、SCR 搬家、稽核加查排程）。本檔是「上帝視角」的總索引：只寫每個系統在哪個 repo、哪個分支、做什麼、細節去哪看。
+版本 2026-12-27（加 Loop TD 排行榜）／2026-12-24（盤點：補分支現況、Duet 頻道、口袋故事書發文系統、部署工具庫端點、SCR 搬家、稽核加查排程）。本檔是「上帝視角」的總索引：只寫每個系統在哪個 repo、哪個分支、做什麼、細節去哪看。
 本 repo 是公開的：這裡只放 repo 與分支名稱，不放試算表 ID、資料夾 ID、token、端點網址。
 那些細節放在各系統自己的私有 repo 裡。
 
@@ -25,6 +25,7 @@
 | 信用卡帳單總表 | DarciaChen/cc_bills（private） | main | Yahoo 信箱信用卡帳單整理成每卡每月總表，整帳用；只放程式，密碼與帳單資料留本機 C:\dev\cc_bills | 該 repo README | 使用中 |
 | 雲嘉南每日拜訪（獨立 app） | 畫面：DarciaChen/pub（public）的 visit/；後端：DarciaChen/sales-visit-system（private） | pub main；後端 visit-app-gas（與 main、linebot-gas 無共用檔案） | 手機可安裝的拜訪排程 app：每天建議一區、排順路客戶、打勾、回填拜訪內容；已拜訪的同步新增到客戶拜訪系統（只新增不改）。通關碼只存在試算表，不在任何 repo | 後端分支 README.md；畫面 visit/index.html | 使用中（2026-12-23 建立，待 Darcia 實機授權） |
 | 口袋故事書 IG／脆發文 | 無 GitHub repo；只在小灰本機（自架排程發文工具＋每篇故事一個資料夾） | — | 插圖製作、審稿、IG 先發、脆晚一小時附 IG 連結；生圖走金庫 | 小灰本機的流程架構.md；Duet「ig與脆經營」頻道記憶 | 使用中（01–08 已發） |
+| Loop TD 排行榜 | 畫面：DarciaChen/pub（public）的 lab/loop-td.html；資料：Firebase Realtime Database（跟 tools/ 的連線桌遊同一個專案），路徑 looptd/v1/關卡_難度 | pub main | 原創塔防試作版；過關可留名字上傳總分，看排行榜時每筆用操作紀錄重播驗證 | lab/loop-td.html 的 act()／replay()／scoreOf() 與排行榜區段 | 試作中（2026-12-27 加排行榜；改遊戲規則要把 GAMEVER 加 1，舊紀錄會重播不過） |
 | 部署工具庫端點（手機用） | 無 repo；Apps Script 專案名稱是「未命名的專案」（2026-07-09 建） | — | 用 secret 通關語代 Claude 把檔案推到 pub（ping／read／upload／register／deploy） | 該 Apps Script 開頭註解；CLAUDE.md 高頻任務速查 | 使用中；建議改名成「部署工具庫」免得被當成空專案刪掉 |
 
 ## Claude 能直接動手的串接（2026-12-03 實測可用）
