@@ -46,8 +46,12 @@
     border-radius:14px;padding:10px 12px;display:none;box-shadow:0 6px 20px rgba(0,0,0,.4)}
   #panel .t{font-weight:800;font-size:16px;margin-bottom:2px}
   #panel .s{font-size:13px;color:var(--ink2);margin-bottom:8px}
-  #panel .row{display:flex;gap:6px;flex-wrap:wrap}
-  #panel .row button{flex:1 1 30%;font-size:14px;padding:9px 6px}
+  #panel .row{display:flex;gap:10px;flex-wrap:wrap}
+  #panel .row button{flex:1 1 40%;font-size:15px;padding:10px 6px;min-height:46px}
+  #panel .row.sellrow{margin-top:12px;justify-content:flex-end}
+  #panel .row.sellrow button{flex:0 0 46%;background:#4a3430}
+  #panel .row.sellrow button.ok{background:#c9473b;font-weight:800}
+  #panel .d{font-size:13px;color:var(--ink);margin-bottom:2px}
   #panel .x{position:absolute;right:8px;top:6px;background:none;font-size:20px;padding:4px 8px}
   #ovHelp{z-index:10}
   .ov{position:fixed;inset:0;background:rgba(14,20,16,.94);display:none;align-items:center;justify-content:center;z-index:9;padding:16px}
@@ -108,7 +112,7 @@
   <p><b>風車塔</b>：每隔幾秒把附近的怪沿牠走過的路吹回去。每隻怪最多被吹 3 次。</p>
   <p>畫面上的虛線是怪物會走的路線，上方的<b>行走距離</b>算進了迴圈。距離越長，塔打越久，這就是要找的最佳解。</p>
   <p>還沒開始下一波時賣塔<b>全額退費</b>，可以放心試；波次進行中賣塔退 70%。</p>
-  <p>點已蓋好的塔可以升級或賣掉；石牆可以直接改建成攻擊塔，只補差價。</p>
+  <p>點已蓋好的塔會打開說明面板，升級和賣出要在面板裡另外按，賣出要按兩次確認。石牆可以直接改建成攻擊塔，只補差價。</p>
   <div class="btnrow"><button id="bHelpOk" class="main">知道了</button></div>
 </div></div>
 
@@ -859,7 +863,14 @@ function refreshInfo(){
   el.innerHTML=s;
 }
 function hidePanel(){$('panel').style.display='none';}
-function showPanel(html){const p=$('panel');p.innerHTML='<button class="x" data-a="close">×</button>'+html;p.style.display='block';}
+let panelAt=0, panelRow=0, sellTimer=0;
+function showPanel(html,row){
+  const p=$('panel');p.innerHTML='<button class="x" data-a="close">×</button>'+html;p.style.display='block';
+  if(row!=null)panelRow=row;
+  // 面板放在離點擊位置遠的那一側，避免手指剛好按到按鈕
+  if(panelRow>=S.rows/2){p.style.top='8px';p.style.bottom='auto';}else{p.style.top='auto';p.style.bottom='8px';}
+  panelAt=performance.now(); clearTimeout(sellTimer);
+}
 function openTowerPanel(i){
   sel=i; selGate=null; const t=S.towers.get(i), D=TOWERS[t.type], st=towerStats(t);
   let line='';
@@ -871,21 +882,27 @@ function openTowerPanel(i){
     for(const k of S.L.tools){if(k==='wall'||k==='gate')continue;const c=TOWERS[k].cost-t.spent;
       btn+=`<button data-a="conv" data-k="${k}" ${S.gold<c?'disabled':''}>改建${TOWERS[k].name} ${c}</button>`;}
   }else if(t.lvl<MAXLV){const c=upCost(t);btn+=`<button data-a="up" ${S.gold<c?'disabled':''}>升級 ${c}</button>`;}
-  btn+=`<button data-a="sell">賣出 +${sellValue(S,t)}</button>`;
-  showPanel(`<div class="t">${D.name}${t.type==='wall'?'':' Lv'+t.lvl}</div><div class="s">${line}</div><div class="row">${btn}</div>`);
+  const sell=`<div class="row sellrow"><button data-a="sell" data-v="${sellValue(S,t)}">賣出 +${sellValue(S,t)}</button></div>`;
+  showPanel(`<div class="t">${D.name}${t.type==='wall'?'':' Lv'+t.lvl}</div><div class="d">${D.desc}</div><div class="s">${line}${t.type!=='wall'&&t.lvl>=MAXLV?'・已滿級':''}</div>${btn?`<div class="row">${btn}</div>`:''}${sell}`, cy(S,i));
 }
 function openGatePanel(g){
   sel=-1; selGate=g;
   const v=S.waveActive?Math.floor(g.spent*0.7):g.spent;
-  showPanel(`<div class="t">回送門 ${g.id}</div><div class="s">怪踩到「門${g.id}」會被送回「落${g.id}」，每隻怪只送一次。</div><div class="row"><button data-a="delgate">拆掉 +${v}</button></div>`);
+  showPanel(`<div class="t">回送門 ${g.id}</div><div class="s">怪踩到「門${g.id}」會被送回「落${g.id}」，每隻怪只送一次。</div><div class="row sellrow"><button data-a="delgate" data-v="${v}">拆掉 +${v}</button></div>`, Math.min(cy(S,g.g),cy(S,g.a))>=S.rows/2?S.rows:0);
 }
 $('panel').addEventListener('click',ev=>{
   const b=ev.target.closest('button'); if(!b)return; const a=b.dataset.a;
+  if(a!=='close'&&performance.now()-panelAt<450)return; // 剛打開的面板先不接受按鍵，避免誤觸
+  if(a==='sell'||a==='delgate'){ // 賣出／拆掉要按第二次確認
+    b.dataset.a=a+'Ok'; b.classList.add('ok'); b.textContent=(a==='sell'?'確定賣出 +':'確定拆掉 +')+b.dataset.v+'？';
+    clearTimeout(sellTimer); sellTimer=setTimeout(()=>{if(b.isConnected){b.dataset.a=a;b.classList.remove('ok');b.textContent=(a==='sell'?'賣出 +':'拆掉 +')+b.dataset.v;}},3000);
+    return;
+  }
   if(a==='close'){sel=-1;selGate=null;hidePanel();}
   else if(a==='up'){const r=upgradeTower(S,sel); if(r)toast(r); openTowerPanel(sel);}
   else if(a==='conv'){const r=convertWall(S,sel,b.dataset.k); if(r)toast(r); openTowerPanel(sel);}
-  else if(a==='sell'){sellTower(S,sel);sel=-1;hidePanel();}
-  else if(a==='delgate'){removeGate(S,selGate);selGate=null;hidePanel();}
+  else if(a==='sellOk'){sellTower(S,sel);sel=-1;hidePanel();}
+  else if(a==='delgateOk'){removeGate(S,selGate);selGate=null;hidePanel();}
   refreshUI();
 });
 cv.addEventListener('pointerdown',ev=>{
@@ -893,7 +910,7 @@ cv.addEventListener('pointerdown',ev=>{
   const r=cv.getBoundingClientRect(), x=Math.floor((ev.clientX-r.left)/cell), y=Math.floor((ev.clientY-r.top)/cell);
   if(x<0||y<0||x>=S.cols||y>=S.rows)return;
   const i=y*S.cols+x;
-  if(S.towers.has(i)){selectToolQuiet();openTowerPanel(i);refreshUI();return;}
+  if(S.towers.has(i)){selectToolQuiet();if(sel===i&&$('panel').style.display==='block'){sel=-1;hidePanel();}else openTowerPanel(i);refreshUI();return;}
   const g=S.gateAt.get(i)||S.anchorAt.get(i);
   if(g&&!(tool==='gate'&&S.pendingGate>=0)){selectToolQuiet();openGatePanel(g);refreshUI();return;}
   if(!tool){sel=-1;selGate=null;hidePanel();return;}
