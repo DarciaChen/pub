@@ -841,7 +841,7 @@ function draw(){
   drawShots(); drawFx();
 }
 function drawEnemyHud(e,X,Y){
-  const P=cell/16,E=ENEMIES[e.t],R=E.r*cell,top=Y-R-P*3.5;
+  const P=cell/16,E=ENEMIES[e.t],R=E.r*cell,top=Math.max(P*1.5,Y-R-P*3.5); // 最上排的怪血條不要畫出畫面外
   if(e.loops>0)label(ctx,'↺'+e.loops,X+R+P*2,top+P,cell*0.22,'#ff9be0','#3a1030');
   if(e.hp<e.maxHp){const w=Math.round(Math.max(R*2,cell*0.55)/P)*P,x=q(X-w/2);ctx.fillStyle='#25162b';ctx.fillRect(x-P,q(top)-P,w+2*P,P*3);
     const p=e.hp/e.maxHp;ctx.fillStyle='#3a4466';ctx.fillRect(x,q(top),w,P);ctx.fillStyle=p>0.5?'#63c74d':p>0.25?'#feae34':'#e43b44';ctx.fillRect(x,q(top),Math.max(P,Math.round(w*p/P)*P),P);}
@@ -952,7 +952,12 @@ function selectTool(k){
   if(k){const D=TOWERS[k]; toast(k==='gate'?`回送門 ${D.cost}：先點「門」的格子，再點「落點」的格子`:`${D.name} ${D.cost}：${D.desc}，點格子蓋下去`);}
   refreshUI();
 }
+function refreshPanelState(){
+  const p=$('panel'); if(p.style.display!=='block')return;
+  for(const b of p.querySelectorAll('button[data-cost]'))b.disabled=S.gold<+b.dataset.cost;
+}
 function refreshUI(){
+  refreshPanelState();
   $('hLv').textContent=(S.lv+1)+'. '+S.L.name;
   $('hLife').textContent=S.lives; $('hGold').textContent=S.gold;
   $('hWave').textContent=S.wave+'/'+S.L.waves.length;
@@ -997,8 +1002,8 @@ function openTowerPanel(i){
   let btn='';
   if(t.type==='wall'){
     for(const k of S.L.tools){if(k==='wall'||k==='gate')continue;const c=TOWERS[k].cost-t.spent;
-      btn+=`<button data-a="conv" data-k="${k}" ${S.gold<c?'disabled':''}>改建${TOWERS[k].name} ${c}</button>`;}
-  }else if(t.lvl<MAXLV){const c=upCost(t);btn+=`<button data-a="up" ${S.gold<c?'disabled':''}>升級 ${c}</button>`;}
+      btn+=`<button data-a="conv" data-k="${k}" data-cost="${c}" ${S.gold<c?'disabled':''}>改建${TOWERS[k].name} ${c}</button>`;}
+  }else if(t.lvl<MAXLV){const c=upCost(t);btn+=`<button data-a="up" data-cost="${c}" ${S.gold<c?'disabled':''}>升級 ${c}</button>`;}
   const sell=`<div class="row sellrow"><button data-a="sell" data-v="${sellValue(S,t)}">賣出 +${sellValue(S,t)}</button></div>`;
   showPanel(`<div class="t">${D.name}${t.type==='wall'?'':' Lv'+t.lvl}</div><div class="d">${D.desc}</div><div class="s">${line}${t.type!=='wall'&&t.lvl>=MAXLV?'・已滿級':''}</div>${btn?`<div class="row">${btn}</div>`:''}${sell}`, cy(S,i));
 }
@@ -1143,10 +1148,11 @@ $('rUp').onclick=async()=>{
   try{
     const body={n:c.name,s:sc.total,l:S.lives,r:S.bestRoute,t:sc.sec,c:S.spent,g:JSON.stringify(S.log),at:{'.sv':'timestamp'}};
     const res=await fetch(`${LB_URL}/${S.lv}_${S.diff}.json`,{method:'POST',body:JSON.stringify(body)});
-    if(!res.ok)throw new Error(res.status);
+    if(!res.ok){let why='';try{why=(await res.json()).error||'';}catch(_){} throw new Error(res.status+(why?' '+why:''));}
     const j=await res.json(); lastUpload=key; save.mine=save.mine||[]; save.mine.push(j.name); persist();
     $('rUpMsg').textContent='上傳好了！'; openLB(S.lv,S.diff);
-  }catch(e){$('rUp').disabled=false;$('rUpMsg').textContent=navigator.onLine===false?'現在沒有網路，連上網再按一次':'上傳失敗，等一下再試';}
+  }catch(e){$('rUp').disabled=false;const m=String(e&&e.message||e);
+    $('rUpMsg').textContent=navigator.onLine===false?'現在沒有網路，連上網再按一次':/^40[13]|ermission/.test(m)?'上傳失敗：資料庫不讓寫入（'+m+'）':'上傳失敗（'+m+'）';}
 };
 $('rLB').onclick=()=>openLB(S.lv,S.diff);
 $('bLB').onclick=()=>openLB(0,diff);
