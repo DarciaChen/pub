@@ -43,7 +43,7 @@
   .card .lead{color:var(--ink2);margin-bottom:14px;line-height:1.5}
   .how{list-style:none;display:grid;gap:8px;margin-bottom:16px}
   .how li{display:flex;gap:10px;align-items:flex-start;line-height:1.45}
-  .how .ic{flex:0 0 34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px}
+  .how .ic{flex:0 0 46px;height:30px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px}
   .ic.p{background:rgba(94,231,255,.16);color:var(--pitch)} .ic.v{background:rgba(255,200,87,.16);color:var(--vol)} .ic.t{background:rgba(125,255,168,.14);color:var(--good)}
   .card .btns{display:grid;gap:10px}
   .card .tip{font-size:15px;color:var(--ink2);margin-top:12px;line-height:1.5}
@@ -235,7 +235,7 @@ function setVoice(hz, vol, vibCents) {
 }
 
 // ---------- 手勢模型 ----------
-let landmarker = null, modelErr = null;
+let landmarker = null, modelErr = null, delegate = '', lastTs = 0;
 async function loadModel() {
   let lastErr;
   for (const base of CDNS) {
@@ -244,8 +244,16 @@ async function loadModel() {
       const fs = await FilesetResolver.forVisionTasks(`${base}/wasm`);
       const opt = d => ({ baseOptions: { modelAssetPath: MODEL, delegate: d }, runningMode: 'VIDEO', numHands: 2,
         minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
-      try { landmarker = await HandLandmarker.createFromOptions(fs, opt('GPU')); }
-      catch { landmarker = await HandLandmarker.createFromOptions(fs, opt('CPU')); }
+      // 先試 GPU，並用一張小圖實際跑一次；有些手機或瀏覽器建得起來但跑不動，就改用 CPU
+      const probe = document.createElement('canvas'); probe.width = probe.height = 64;
+      try {
+        landmarker = await HandLandmarker.createFromOptions(fs, opt('GPU'));
+        landmarker.detectForVideo(probe, ++lastTs); delegate = 'GPU';
+      } catch {
+        try { landmarker && landmarker.close(); } catch {}
+        landmarker = await HandLandmarker.createFromOptions(fs, opt('CPU'));
+        landmarker.detectForVideo(probe, ++lastTs); delegate = 'CPU';
+      }
       return;
     } catch (e) { lastErr = e; }
   }
@@ -253,6 +261,7 @@ async function loadModel() {
 }
 const modelReady = loadModel().then(() => {
   setStatus('手勢模型已就緒，按上面的按鈕開始', 'ok');
+  console.log('hand model delegate', delegate);
   if (new URLSearchParams(location.search).has('selftest')) selfTest();
 }).catch(e => { modelErr = e; setStatus('手勢模型載入失敗（' + (e && e.message || e) + '），請檢查網路後重新整理。觸控模式仍可用。', 'err'); });
 function setStatus(t, cls) { const s = $('status'); s.textContent = t; s.className = cls || ''; }
@@ -262,10 +271,10 @@ async function selfTest() {
   img.src = 'https://storage.googleapis.com/mediapipe-assets/victory.jpg';
   try {
     await img.decode();
-    lastTs = performance.now();
+    lastTs = Math.max(lastTs + 1, performance.now());
     const r = landmarker.detectForVideo(img, lastTs);
     const n = r.landmarks.length;
-    setStatus(`自我測試：在測試照片裡找到 ${n} 隻手` + (n ? `，張開程度 ${C.openness(r.landmarks[0]).toFixed(2)}` : ''), n ? 'ok' : 'err');
+    setStatus(`自我測試：在測試照片裡找到 ${n} 隻手` + (n ? `，張開程度 ${C.openness(r.landmarks[0]).toFixed(2)}` : '') + `（${delegate}）`, n ? 'ok' : 'err');
   } catch (e) { setStatus('自我測試失敗：' + (e && e.message || e), 'err'); }
 }
 
@@ -287,7 +296,7 @@ const fPitch = C.OneEuro(1.5, 0.03), fSlow = C.OneEuro(0.6, 0.0), fVol = C.OneEu
 let playing = false, useCam = false, stream = null, wakeLock = null;
 let pitchY = null, volume = 0, curSnap = null, curMidi = null, handScaleBase = null, vibAmt = 0;
 let lastPitchSeen = 0, lastVid = -1, hands = [], fps = 0, frames = 0, fpsT = 0;
-let touchY = null, lastTs = 0;
+let touchY = null;
 
 async function startCam() {
   initAudio();
@@ -350,7 +359,7 @@ function loop(now) {
   const [lo, hi] = rangeLoHi(), key = Number(S.key);
   let pHand = null, vHand = null, target = 0;
   if (useCam) {
-    detect(now);
+    try { detect(now); } catch (e) { hands = []; console.warn(e); }
     if (S.mode === 'two') {
       const sorted = [...hands].sort((a, b) => b.x - a.x);  // 螢幕右邊＝右手
       if (sorted.length >= 2) { pHand = sorted[0]; vHand = sorted[1]; }
