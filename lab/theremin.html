@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>鏡頭特雷門琴</title>
+<style>
+  :root{
+    --bg:#0b1220; --panel:rgba(12,20,36,.92); --ink:#eef3ff; --ink2:#c3cde3;
+    --pitch:#5ee7ff; --vol:#ffc857; --good:#7dffa8; --bad:#ff8a7a; --line:#2a3a5c; --btn:#1b2a47; --btn2:#26406b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
+    font-family:system-ui,-apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+    font-size:16px;user-select:none;-webkit-user-select:none}
+  #stage{position:fixed;inset:0;touch-action:none}
+  video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);
+    filter:brightness(.5) saturate(.55)}
+  #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #hud{position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translateX(-50%);
+    text-align:center;pointer-events:none;background:rgba(5,10,20,.72);border:1px solid var(--line);
+    border-radius:16px;padding:6px 18px 8px;min-width:170px}
+  #note{font-size:44px;font-weight:800;line-height:1.05;color:var(--pitch);font-variant-numeric:tabular-nums;letter-spacing:1px}
+  #note small{font-size:20px;color:var(--ink2);font-weight:700;margin-left:6px}
+  #sub{font-size:15px;color:var(--ink2);font-variant-numeric:tabular-nums;margin-top:2px}
+  #sub b{color:var(--vol)}
+  #track{position:absolute;left:10px;bottom:calc(env(safe-area-inset-bottom) + 72px);font-size:14px;
+    color:var(--ink2);background:rgba(5,10,20,.72);border-radius:999px;padding:4px 10px;pointer-events:none}
+  #track.ok{color:var(--good)} #track.warn{color:var(--bad)}
+  #bar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:center;
+    padding:8px 10px calc(env(safe-area-inset-bottom) + 10px);background:linear-gradient(0deg,rgba(5,10,20,.9),rgba(5,10,20,0))}
+  button{font:inherit;color:var(--ink);background:var(--btn);border:1px solid var(--line);border-radius:12px;
+    min-height:48px;padding:0 16px;font-weight:700;font-size:16px;cursor:pointer}
+  button:active{background:var(--btn2)}
+  button.primary{background:#0f6b80;border-color:#2fb8d1}
+  button.on{background:#0f6b80;border-color:#5ee7ff}
+  /* 開始畫面 */
+  #intro{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;
+    background:radial-gradient(ellipse at 50% 30%,#16264a 0%,#0b1220 70%);overflow:auto}
+  .card{max-width:440px;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px 18px}
+  .card h1{font-size:26px;margin-bottom:4px}
+  .card .lead{color:var(--ink2);margin-bottom:14px;line-height:1.5}
+  .how{list-style:none;display:grid;gap:8px;margin-bottom:16px}
+  .how li{display:flex;gap:10px;align-items:flex-start;line-height:1.45}
+  .how .ic{flex:0 0 34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px}
+  .ic.p{background:rgba(94,231,255,.16);color:var(--pitch)} .ic.v{background:rgba(255,200,87,.16);color:var(--vol)} .ic.t{background:rgba(125,255,168,.14);color:var(--good)}
+  .card .btns{display:grid;gap:10px}
+  .card .tip{font-size:15px;color:var(--ink2);margin-top:12px;line-height:1.5}
+  #status{margin-top:12px;font-size:15px;color:var(--ink2);min-height:22px}
+  #status.ok{color:var(--good)} #status.err{color:var(--bad)}
+  /* 設定 */
+  #sheet{position:absolute;left:0;right:0;bottom:0;max-height:78%;overflow:auto;background:var(--panel);
+    border-top:1px solid var(--line);border-radius:20px 20px 0 0;padding:14px 14px calc(env(safe-area-inset-bottom) + 14px);
+    transform:translateY(105%);transition:transform .22s ease}
+  #sheet.open{transform:none}
+  #sheet h2{font-size:18px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+  .row{margin-bottom:12px}
+  .row .lbl{font-size:15px;color:var(--ink2);margin-bottom:6px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px}
+  .seg button{flex:1 1 auto;min-width:64px;padding:0 10px;font-size:15px}
+  .hidden{display:none !important}
+</style>
+</head>
+<body>
+<div id="stage">
+  <video id="vid" playsinline muted></video>
+  <canvas id="cv"></canvas>
+  <div id="hud" class="hidden"><div id="note">--</div><div id="sub">把右手舉到鏡頭前</div></div>
+  <div id="track" class="hidden">追蹤中</div>
+  <div id="bar" class="hidden">
+    <button id="bSnap">音階：開</button>
+    <button id="bSet">⚙ 設定</button>
+    <button id="bStop">■ 停止</button>
+  </div>
+
+  <div id="sheet">
+    <h2>設定 <button id="bClose">完成</button></h2>
+    <div class="row"><div class="lbl">玩法</div><div class="seg" data-k="mode">
+      <button data-v="two">雙手（右音高、左音量）</button><button data-v="one">單手（張手出聲、握拳停）</button></div></div>
+    <div class="row"><div class="lbl">音階吸附（開了比較不會走音）</div><div class="seg" data-k="scale">
+      <button data-v="free">自由滑音</button><button data-v="chrom">半音</button><button data-v="major">大調</button><button data-v="minor">小調</button><button data-v="penta">五聲音階</button></div></div>
+    <div class="row"><div class="lbl">調</div><div class="seg" data-k="key">
+      <button data-v="0">C</button><button data-v="2">D</button><button data-v="4">E</button><button data-v="5">F</button><button data-v="7">G</button><button data-v="9">A</button><button data-v="11">B</button></div></div>
+    <div class="row"><div class="lbl">音域</div><div class="seg" data-k="range">
+      <button data-v="48,72">低 C3–C5</button><button data-v="60,84">中 C4–C6</button><button data-v="48,84">寬 C3–C6</button></div></div>
+    <div class="row"><div class="lbl">音色</div><div class="seg" data-k="tone">
+      <button data-v="classic">經典特雷門</button><button data-v="warm">溫暖</button><button data-v="bright">明亮</button><button data-v="voice">人聲感</button></div></div>
+    <div class="row"><div class="lbl">顫音</div><div class="seg" data-k="vib">
+      <button data-v="push">手往鏡頭推才抖</button><button data-v="auto">一直輕輕抖</button><button data-v="off">關</button></div></div>
+    <div class="row"><div class="lbl">殘響</div><div class="seg" data-k="rev">
+      <button data-v="0">無</button><button data-v="0.18">一點</button><button data-v="0.35">大廳</button></div></div>
+  </div>
+
+  <div id="intro">
+    <div class="card">
+      <h1>鏡頭特雷門琴</h1>
+      <p class="lead">不用碰任何東西，對著鏡頭揮手就能演奏，像真的特雷門琴那樣滑來滑去。</p>
+      <ul class="how">
+        <li><span class="ic p">音高</span><span><b>右手</b>往上抬音變高，往下放音變低。畫面右邊有音階尺可以對。</span></li>
+        <li><span class="ic v">音量</span><span><b>左手</b>往上抬變大聲，放下變小聲；左手不在畫面時用中等音量。</span></li>
+        <li><span class="ic t">顫音</span><span>右手<b>往鏡頭推近</b>聲音會抖，手輕輕晃也會有顫音。</span></li>
+      </ul>
+      <div class="btns">
+        <button id="bCam" class="primary">開鏡頭開始演奏</button>
+        <button id="bTouch">先用手指觸控試聽</button>
+      </div>
+      <div id="status">正在載入手勢模型…</div>
+      <p class="tip">手機直立放穩，人站在離鏡頭約一公尺的地方，光線亮一點比較準。設定裡可以改成單手玩法。</p>
+    </div>
+  </div>
+</div>
+
+<script>
+// CORE-START（純計算，不碰畫面，可單獨測試）
+const Core = (() => {
+  const NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  const SOLFA = ['Do','Do#','Re','Re#','Mi','Fa','Fa#','Sol','Sol#','La','La#','Si'];
+  const SCALES = { chrom:[0,1,2,3,4,5,6,7,8,9,10,11], major:[0,2,4,5,7,9,11], minor:[0,2,3,5,7,8,10], penta:[0,2,4,7,9] };
+  const midiToHz = m => 440 * Math.pow(2, (m - 69) / 12);
+  const noteName = m => { const r = Math.round(m); const pc = ((r % 12) + 12) % 12; return { name: NAMES[pc], oct: Math.floor(r / 12) - 1, solfa: SOLFA[pc] }; };
+  // 螢幕高度比例 y(0=頂,1=底) → MIDI（上高下低，線性半音，頂與底各留 10%）
+  const ZONE_TOP = 0.10, ZONE_BOT = 0.90;
+  const yToMidi = (y, lo, hi) => { let t = (ZONE_BOT - y) / (ZONE_BOT - ZONE_TOP); t = Math.max(0, Math.min(1, t)); return lo + t * (hi - lo); };
+  const midiToY = (m, lo, hi) => ZONE_BOT - (m - lo) / (hi - lo) * (ZONE_BOT - ZONE_TOP);
+  const inScale = (m, scale, key) => scale === 'free' || SCALES[scale].includes((((Math.round(m) - key) % 12) + 12) % 12);
+  // 吸到最近的音階音；cur 是目前吸住的音，用來防止在兩音中間來回跳
+  function snap(m, scale, key, cur) {
+    if (scale === 'free') return m;
+    let best = null, bd = 1e9;
+    for (let n = Math.floor(m) - 3; n <= Math.ceil(m) + 3; n++) {
+      if (!inScale(n, scale, key)) continue;
+      const d = Math.abs(m - n); if (d < bd) { bd = d; best = n; }
+    }
+    if (cur != null && cur !== best && inScale(cur, scale, key) && Math.abs(m - cur) - bd < 0.25) return cur;
+    return best;
+  }
+  // 手張開程度：指尖到手腕距離 ÷ 手掌長，握拳約 1.0，全張約 1.9
+  function openness(lm) {
+    const d = (a, b) => Math.hypot(lm[a].x - lm[b].x, lm[a].y - lm[b].y);
+    const palm = d(0, 9) || 1e-6;
+    return (d(0, 8) + d(0, 12) + d(0, 16) + d(0, 20)) / 4 / palm;
+  }
+  const openToVol = o => Math.max(0, Math.min(1, (o - 1.15) / (1.75 - 1.15)));
+  // 左手高度 → 音量（抬到上 20% 最大，放到 85% 以下靜音）
+  const yToVol = y => Math.max(0, Math.min(1, (0.85 - y) / (0.85 - 0.20)));
+  // One Euro 濾波：慢動作很穩、快動作不延遲
+  function OneEuro(minCut = 1.2, beta = 0.02, dCut = 1.0) {
+    let x = null, dx = 0, t0 = 0;
+    const alpha = (cut, dt) => { const tau = 1 / (2 * Math.PI * cut); return 1 / (1 + tau / dt); };
+    return { reset(){ x = null; }, f(v, t) {
+      if (x === null) { x = v; t0 = t; return v; }
+      const dt = Math.max(1e-3, (t - t0) / 1000); t0 = t;
+      const ndx = (v - x) / dt; dx += alpha(dCut, dt) * (ndx - dx);
+      const cut = minCut + beta * Math.abs(dx); x += alpha(cut, dt) * (v - x); return x;
+    }};
+  }
+  return { NAMES, SCALES, midiToHz, noteName, yToMidi, midiToY, inScale, snap, openness, openToVol, yToVol, OneEuro, ZONE_TOP, ZONE_BOT };
+})();
+// CORE-END
+</script>
+
+<script type="module">
+const $ = id => document.getElementById(id);
+const C = Core;
+const MP_VER = '1.5.0';
+const CDNS = [`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}`, `https://unpkg.com/@mediapipe/tasks-vision@${MP_VER}`];
+const MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+
+// ---------- 設定 ----------
+const DEF = { mode:'two', scale:'major', key:'0', range:'48,72', tone:'classic', vib:'push', rev:'0.18' };
+let S = { ...DEF };
+try { Object.assign(S, JSON.parse(localStorage.getItem('theremin-set') || '{}')); } catch {}
+const save = () => localStorage.setItem('theremin-set', JSON.stringify(S));
+const lastScale = () => S.lastScale || 'major';
+function rangeLoHi() { const [a, b] = S.range.split(',').map(Number); return [a, b]; }
+function paintSeg() {
+  document.querySelectorAll('.seg').forEach(seg => {
+    seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', S[seg.dataset.k] === b.dataset.v));
+  });
+  $('bSnap').textContent = S.scale === 'free' ? '音階：關' : '音階：開';
+  $('bSnap').classList.toggle('on', S.scale !== 'free');
+}
+document.querySelectorAll('.seg').forEach(seg => seg.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  S[seg.dataset.k] = b.dataset.v; if (seg.dataset.k === 'scale' && b.dataset.v !== 'free') S.lastScale = b.dataset.v;
+  save(); paintSeg(); applySound();
+}));
+$('bSnap').onclick = () => { S.scale = S.scale === 'free' ? lastScale() : 'free'; save(); paintSeg(); };
+$('bSet').onclick = () => $('sheet').classList.add('open');
+$('bClose').onclick = () => $('sheet').classList.remove('open');
+paintSeg();
+
+// ---------- 聲音 ----------
+let ac = null, osc, amp, filt, lfo, lfoGain, wet, dry, comp;
+const TONES = {
+  classic: { h:[1,.16,.07,.035,.018,.01], cut:3200 },
+  warm:    { h:[1,0,.11,0,.04,0,.02], cut:2200 },
+  bright:  { h:[1,.5,.33,.25,.2,.16,.13,.1], cut:4200 },
+  voice:   { h:[1,.42,.3,.12,.18,.06,.05], cut:2600 },
+};
+function impulse(sec) {
+  const n = Math.floor(ac.sampleRate * sec), buf = ac.createBuffer(2, n, ac.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3); }
+  return buf;
+}
+function initAudio() {
+  if (ac) { ac.resume(); return; }
+  ac = new (window.AudioContext || window.webkitAudioContext)();
+  osc = ac.createOscillator(); amp = ac.createGain(); amp.gain.value = 0;
+  filt = ac.createBiquadFilter(); filt.type = 'lowpass'; filt.Q.value = 0.6;
+  lfo = ac.createOscillator(); lfo.frequency.value = 5.6; lfoGain = ac.createGain(); lfoGain.gain.value = 0;
+  lfo.connect(lfoGain).connect(osc.detune);
+  comp = ac.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 4;
+  dry = ac.createGain(); wet = ac.createGain(); const conv = ac.createConvolver(); conv.buffer = impulse(2.2);
+  osc.connect(filt).connect(amp); amp.connect(dry).connect(comp); amp.connect(conv).connect(wet).connect(comp); comp.connect(ac.destination);
+  osc.frequency.value = 440; osc.start(); lfo.start();
+  applySound();
+}
+function applySound() {
+  if (!ac) return;
+  const t = TONES[S.tone] || TONES.classic;
+  const re = new Float32Array(t.h.length + 1), im = new Float32Array(t.h.length + 1);
+  t.h.forEach((v, i) => im[i + 1] = v);
+  osc.setPeriodicWave(ac.createPeriodicWave(re, im));
+  filt.frequency.value = t.cut;
+  const r = Number(S.rev); wet.gain.value = r * 1.6; dry.gain.value = 1 - r * 0.5;
+}
+function setVoice(hz, vol, vibCents) {
+  if (!ac) return;
+  const now = ac.currentTime;
+  osc.frequency.setTargetAtTime(hz, now, S.scale === 'free' ? 0.012 : 0.03);
+  amp.gain.setTargetAtTime(vol * vol * 0.55, now, 0.035);
+  lfoGain.gain.setTargetAtTime(vibCents, now, 0.08);
+}
+
+// ---------- 手勢模型 ----------
+let landmarker = null, modelErr = null;
+async function loadModel() {
+  let lastErr;
+  for (const base of CDNS) {
+    try {
+      const { HandLandmarker, FilesetResolver } = await import(`${base}/vision_bundle.mjs`);
+      const fs = await FilesetResolver.forVisionTasks(`${base}/wasm`);
+      const opt = d => ({ baseOptions: { modelAssetPath: MODEL, delegate: d }, runningMode: 'VIDEO', numHands: 2,
+        minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
+      try { landmarker = await HandLandmarker.createFromOptions(fs, opt('GPU')); }
+      catch { landmarker = await HandLandmarker.createFromOptions(fs, opt('CPU')); }
+      return;
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr;
+}
+const modelReady = loadModel().then(() => {
+  setStatus('手勢模型已就緒，按上面的按鈕開始', 'ok');
+  if (new URLSearchParams(location.search).has('selftest')) selfTest();
+}).catch(e => { modelErr = e; setStatus('手勢模型載入失敗（' + (e && e.message || e) + '），請檢查網路後重新整理。觸控模式仍可用。', 'err'); });
+function setStatus(t, cls) { const s = $('status'); s.textContent = t; s.className = cls || ''; }
+
+async function selfTest() {
+  const img = new Image(); img.crossOrigin = 'anonymous';
+  img.src = 'https://storage.googleapis.com/mediapipe-assets/victory.jpg';
+  try {
+    await img.decode();
+    lastTs = performance.now();
+    const r = landmarker.detectForVideo(img, lastTs);
+    const n = r.landmarks.length;
+    setStatus(`自我測試：在測試照片裡找到 ${n} 隻手` + (n ? `，張開程度 ${C.openness(r.landmarks[0]).toFixed(2)}` : ''), n ? 'ok' : 'err');
+  } catch (e) { setStatus('自我測試失敗：' + (e && e.message || e), 'err'); }
+}
+
+// ---------- 畫面 ----------
+const cv = $('cv'), g = cv.getContext('2d'), vid = $('vid');
+let W = 0, H = 0, DPR = 1;
+function resize() { DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; g.setTransform(DPR, 0, 0, DPR, 0, 0); }
+addEventListener('resize', resize); resize();
+// 影片 object-fit:cover + 鏡像 → 螢幕座標
+function toScreen(p) {
+  const vw = vid.videoWidth || 640, vh = vid.videoHeight || 480;
+  const sc = Math.max(W / vw, H / vh), dw = vw * sc, dh = vh * sc;
+  const ox = (W - dw) / 2, oy = (H - dh) / 2;
+  return { x: W - (ox + p.x * dw), y: oy + p.y * dh };
+}
+
+// ---------- 演奏狀態 ----------
+const fPitch = C.OneEuro(1.5, 0.03), fSlow = C.OneEuro(0.6, 0.0), fVol = C.OneEuro(1.0, 0.01);
+let playing = false, useCam = false, stream = null, wakeLock = null;
+let pitchY = null, volume = 0, curSnap = null, curMidi = null, handScaleBase = null, vibAmt = 0;
+let lastPitchSeen = 0, lastVid = -1, hands = [], fps = 0, frames = 0, fpsT = 0;
+let touchY = null, lastTs = 0;
+
+async function startCam() {
+  initAudio();
+  setStatus('正在開鏡頭…');
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+  } catch (e) {
+    setStatus('鏡頭打不開：' + (e.name === 'NotAllowedError' ? '請允許這個網頁使用相機' : (e.message || e.name)) + '。可以先用觸控模式。', 'err');
+    return;
+  }
+  vid.srcObject = stream; await vid.play();
+  if (!landmarker && !modelErr) { setStatus('鏡頭好了，等手勢模型載完…'); await modelReady; }
+  if (!landmarker) { setStatus('手勢模型沒載入，先改用觸控模式。', 'err'); stopCam(); return; }
+  useCam = true; begin();
+}
+function startTouch() { initAudio(); useCam = false; begin(); }
+function begin() {
+  playing = true; $('intro').classList.add('hidden');
+  ['hud', 'bar'].forEach(id => $(id).classList.remove('hidden'));
+  $('track').classList.toggle('hidden', !useCam);
+  $('sub').textContent = useCam ? (S.mode === 'two' ? '把右手舉到鏡頭前' : '張開手掌舉到鏡頭前') : '手指在畫面上下滑動';
+  if (navigator.wakeLock) navigator.wakeLock.request('screen').then(l => wakeLock = l).catch(() => {});
+  requestAnimationFrame(loop);
+}
+function stopCam() { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; vid.srcObject = null; }
+function stop() {
+  playing = false; setVoice(curHz(), 0, 0); stopCam();
+  if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+  ['hud', 'bar', 'track'].forEach(id => $(id).classList.add('hidden'));
+  $('sheet').classList.remove('open'); $('intro').classList.remove('hidden');
+  g.clearRect(0, 0, W, H);
+  if (landmarker) setStatus('手勢模型已就緒，按上面的按鈕開始', 'ok');
+}
+const curHz = () => curMidi == null ? 440 : C.midiToHz(curMidi);
+$('bCam').onclick = startCam; $('bTouch').onclick = startTouch; $('bStop').onclick = stop;
+document.addEventListener('visibilitychange', () => { if (document.hidden && playing) stop(); });
+
+// 觸控模式（也是鏡頭壞掉時的備案）
+const stage = $('stage');
+stage.addEventListener('pointerdown', e => { if (playing && !useCam && !e.target.closest('button,#sheet')) touchY = e.clientY / H; });
+stage.addEventListener('pointermove', e => { if (touchY !== null) touchY = e.clientY / H; });
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => stage.addEventListener(ev, () => touchY = null));
+
+function detect(now) {
+  if (vid.readyState < 2 || vid.currentTime === lastVid) return;
+  lastVid = vid.currentTime;
+  lastTs = Math.max(lastTs + 1, now);
+  const r = landmarker.detectForVideo(vid, lastTs);
+  hands = r.landmarks.map(lm => {
+    const pts = lm.map(toScreen); const palm = pts[9];
+    const size = Math.hypot(pts[0].x - pts[9].x, pts[0].y - pts[9].y) / H;
+    return { lm, pts, x: palm.x / W, y: palm.y / H, size };
+  });
+  frames++; if (now - fpsT > 1000) { fps = frames * 1000 / (now - fpsT); frames = 0; fpsT = now; }
+}
+
+function loop(now) {
+  if (!playing) return;
+  requestAnimationFrame(loop);
+  const [lo, hi] = rangeLoHi(), key = Number(S.key);
+  let pHand = null, vHand = null, target = 0;
+  if (useCam) {
+    detect(now);
+    if (S.mode === 'two') {
+      const sorted = [...hands].sort((a, b) => b.x - a.x);  // 螢幕右邊＝右手
+      if (sorted.length >= 2) { pHand = sorted[0]; vHand = sorted[1]; }
+      else if (sorted.length === 1) { if (sorted[0].x >= 0.42) pHand = sorted[0]; else vHand = sorted[0]; }
+      const rawVol = vHand ? C.yToVol(vHand.y) : 0.7;
+      target = fVol.f(rawVol, now);
+    } else {
+      pHand = hands.length ? [...hands].sort((a, b) => b.size - a.size)[0] : null;
+      target = pHand ? fVol.f(C.openToVol(C.openness(pHand.lm)), now) : 0;
+    }
+  } else if (touchY !== null) {
+    pHand = { y: touchY, size: 0 }; target = 0.8;
+  }
+
+  // 音高
+  let vib = 0;
+  if (pHand) {
+    lastPitchSeen = now;
+    pitchY = fPitch.f(pHand.y, now);
+    const slowY = fSlow.f(pHand.y, now);
+    const raw = C.yToMidi(pitchY, lo, hi);
+    if (S.scale === 'free') { curMidi = raw; curSnap = null; }
+    else {
+      curSnap = C.snap(raw, S.scale, key, curSnap);
+      const d = raw - C.yToMidi(slowY, lo, hi);           // 手的小晃動保留成自然顫音，大動作（換音）不算
+      curMidi = curSnap + d * Math.max(0, 1 - Math.abs(d) / 0.7) * 0.8;
+    }
+    // 推近加顫音：手比平常大 20% 以上開始抖
+    if (useCam && pHand.size) {
+      handScaleBase = handScaleBase == null ? pHand.size : handScaleBase + (pHand.size - handScaleBase) * (pHand.size > handScaleBase * 1.1 ? 0.0008 : 0.01);
+      const ratio = pHand.size / handScaleBase;
+      const push = Math.max(0, Math.min(1, (ratio - 1.18) / 0.35));
+      vibAmt += ((S.vib === 'push' ? push : 0) - vibAmt) * 0.15;
+    } else vibAmt *= 0.9;
+    vib = S.vib === 'auto' ? 18 : S.vib === 'push' ? vibAmt * 45 : 0;
+    volume = target;
+  } else if (now - lastPitchSeen > 180) {
+    volume = 0; fPitch.reset(); fSlow.reset();
+  }
+  setVoice(curHz(), volume, vib);
+  draw(pHand, vHand, lo, hi, key);
+  hud(pHand);
+}
+
+function hud(pHand) {
+  if (curMidi == null || !pHand) {
+    $('note').innerHTML = '--';
+    $('sub').textContent = useCam ? (S.mode === 'two' ? '把右手舉到鏡頭前' : '張開手掌舉到鏡頭前') : '手指在畫面上下滑動';
+  } else {
+    const n = C.noteName(curMidi);
+    $('note').innerHTML = `${n.name}${n.oct}<small>${n.solfa}</small>`;
+    $('sub').innerHTML = `${curHz().toFixed(0)} Hz　音量 <b>${Math.round(volume * 100)}%</b>`;
+  }
+  if (useCam) {
+    const t = $('track');
+    t.textContent = hands.length ? `看到 ${hands.length} 隻手 · ${fps.toFixed(0)} 張/秒` : `沒看到手 · ${fps.toFixed(0)} 張/秒`;
+    t.className = hands.length ? 'ok' : 'warn';
+  }
+}
+
+const BONES = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+function draw(pHand, vHand, lo, hi, key) {
+  g.clearRect(0, 0, W, H);
+  // 音階尺（右側）
+  const rx = W - 8;
+  g.textAlign = 'right'; g.textBaseline = 'middle';
+  for (let m = lo; m <= hi; m++) {
+    const scaleOn = C.inScale(m, S.scale === 'free' ? 'chrom' : S.scale, key);
+    if (S.scale !== 'free' && !scaleOn) continue;
+    const y = C.midiToY(m, lo, hi) * H, isTonic = ((m - key) % 12 + 12) % 12 === 0;
+    const black = Core.NAMES[m % 12].includes('#');
+    g.strokeStyle = isTonic ? 'rgba(94,231,255,.55)' : 'rgba(195,205,227,.22)';
+    g.lineWidth = isTonic ? 2 : 1;
+    g.beginPath(); g.moveTo(W * 0.42, y); g.lineTo(rx - 44, y); g.stroke();
+    if (black && S.scale === 'free') continue;
+    const n = C.noteName(m), label = n.name + n.oct;
+    g.font = (isTonic ? '700 ' : '600 ') + '14px system-ui,sans-serif';
+    const tw = g.measureText(label).width;
+    g.fillStyle = 'rgba(5,10,20,.75)'; g.fillRect(rx - tw - 8, y - 10, tw + 8, 20);
+    g.fillStyle = isTonic ? '#5ee7ff' : '#dfe6f5'; g.fillText(label, rx - 4, y);
+  }
+  // 音量條（左側）
+  const bx = 10, top = H * 0.2, bot = H * 0.85;
+  g.fillStyle = 'rgba(5,10,20,.7)'; g.fillRect(bx, top, 14, bot - top);
+  g.fillStyle = '#ffc857'; g.fillRect(bx, bot - (bot - top) * volume, 14, (bot - top) * volume);
+  g.strokeStyle = 'rgba(255,200,87,.6)'; g.lineWidth = 1; g.strokeRect(bx, top, 14, bot - top);
+  // 手
+  for (const h of hands) {
+    const col = h === pHand ? '94,231,255' : h === vHand ? '255,200,87' : '195,205,227';
+    g.strokeStyle = `rgba(${col},.75)`; g.lineWidth = 3; g.lineCap = 'round';
+    g.beginPath(); for (const [a, b] of BONES) { g.moveTo(h.pts[a].x, h.pts[a].y); g.lineTo(h.pts[b].x, h.pts[b].y); } g.stroke();
+    g.fillStyle = `rgb(${col})`; for (const p of h.pts) { g.beginPath(); g.arc(p.x, p.y, 3, 0, 7); g.fill(); }
+    if (h === vHand) {
+      g.font = '700 15px system-ui,sans-serif'; g.textAlign = 'center';
+      g.fillStyle = 'rgba(5,10,20,.75)'; g.fillRect(h.pts[9].x - 30, h.pts[9].y - 44, 60, 22);
+      g.fillStyle = '#ffc857'; g.fillText('音量', h.pts[9].x, h.pts[9].y - 33);
+    }
+  }
+  // 目前音高線
+  if (pHand && curMidi != null) {
+    const y = C.midiToY(curMidi, lo, hi) * H;
+    g.strokeStyle = '#5ee7ff'; g.lineWidth = 3; g.shadowColor = '#5ee7ff'; g.shadowBlur = 12;
+    g.beginPath(); g.moveTo(W * 0.42, y); g.lineTo(rx - 44, y); g.stroke(); g.shadowBlur = 0;
+    if (pHand.pts) { g.beginPath(); g.arc(pHand.pts[9].x, pHand.pts[9].y, 12, 0, 7); g.lineWidth = 3; g.stroke(); }
+    else { g.fillStyle = '#5ee7ff'; g.beginPath(); g.arc(W * 0.5, y, 14, 0, 7); g.fill(); }
+  }
+}
+</script>
+</body>
+</html>
