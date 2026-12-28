@@ -86,7 +86,7 @@
     <div class="row only-th"><div class="lbl">音階吸附（開了比較不會走音）</div><div class="seg" data-k="scale">
       <button data-v="free">自由滑音</button><button data-v="chrom">半音</button><button data-v="major">大調</button><button data-v="minor">小調</button><button data-v="penta">五聲音階</button></div></div>
     <div class="row only-gt"><div class="lbl">和弦組</div><div class="seg" data-k="cset">
-      <button data-v="major">大調（C Dm Em F G Am）</button><button data-v="minor">小調（Am C Dm Em F G）</button></div></div>
+      <button data-v="major">大調（C 調是 C Dm Em F G Am）</button><button data-v="minor">小調（C 調是 Am C Dm Em F G）</button></div></div>
     <div class="row"><div class="lbl">調</div><div class="seg keys" data-k="key">
       <button data-v="0">C</button><button data-v="2">D</button><button data-v="4">E</button><button data-v="5">F</button><button data-v="7">G</button><button data-v="9">A</button><button data-v="11">B</button></div></div>
     <div class="row only-th"><div class="lbl">音域</div><div class="seg" data-k="range">
@@ -107,7 +107,7 @@
       <ul class="how only-gt">
         <li><span class="ic c">和弦</span><span><b>左手</b>上下移動選和弦，畫面左邊有和弦表（C、Dm、Em…），選到的會亮起來。</span></li>
         <li><span class="ic s">刷弦</span><span><b>右手</b>往下揮過畫面中間的六條弦就是下刷，往上揮是上刷。揮越快越大聲。</span></li>
-        <li><span class="ic t">換調</span><span>設定裡換調，和弦表會跟著換；選小調會變成 Am、C、Dm 這組。</span></li>
+        <li><span class="ic t">換調</span><span>設定裡換調，和弦表會跟著換；和弦組選小調，C 調會變成 Am、C、Dm 這組。</span></li>
       </ul>
       <ul class="how only-th">
         <li><span class="ic p">音高</span><span><b>右手</b>往上抬音變高，往下放音變低。畫面右邊有音階尺可以對。</span></li>
@@ -401,7 +401,7 @@ let chords = null, voicings = null, chordIdx = 0, strumFlash = null, strumVel = 
 const strummer = C.Strummer(), strumHist = [];
 function curChords() {
   if (!chords) {
-    chords = C.chordSet(Number(S.key), S.cset === 'minor'); voicings = chords.map(C.voicing);
+    chords = C.chordSet(S.cset === 'minor' ? (Number(S.key) + 9) % 12 : Number(S.key), S.cset === 'minor');   // 小調用同一個調的關係小調（C 調 → Am） voicings = chords.map(C.voicing);
     if (ac) setTimeout(() => voicings.flat().forEach(ksBuf), 0);   // 先算好弦聲，第一刷才不會卡
   }
   return chords;
