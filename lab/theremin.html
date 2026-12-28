@@ -44,7 +44,7 @@
   .how{list-style:none;display:grid;gap:8px;margin-bottom:16px}
   .how li{display:flex;gap:10px;align-items:flex-start;line-height:1.45}
   .how .ic{flex:0 0 46px;height:30px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px}
-  .ic.p{background:rgba(94,231,255,.16);color:var(--pitch)} .ic.v{background:rgba(255,200,87,.16);color:var(--vol)} .ic.t{background:rgba(125,255,168,.14);color:var(--good)}
+  .ic.p{background:rgba(94,231,255,.16);color:var(--pitch)} .ic.c{background:rgba(255,200,87,.16);color:var(--vol)} .ic.s{background:rgba(94,231,255,.16);color:var(--pitch)} .ic.v{background:rgba(255,200,87,.16);color:var(--vol)} .ic.t{background:rgba(125,255,168,.14);color:var(--good)}
   .card .btns{display:grid;gap:10px}
   .card .tip{font-size:15px;color:var(--ink2);margin-top:12px;line-height:1.5}
   #status{margin-top:12px;font-size:15px;color:var(--ink2);min-height:22px}
@@ -60,6 +60,8 @@
   .seg{display:flex;flex-wrap:wrap;gap:6px}
   .seg button{flex:1 1 auto;min-width:64px;padding:0 10px;font-size:15px}
   .seg.keys button{flex:1 1 0;min-width:0;padding:0}
+  .card .seg{margin-bottom:14px}
+  body[data-inst="guitar"] .only-th, body[data-inst="theremin"] .only-gt{display:none !important}
   .hidden{display:none !important}
 </style>
 </head>
@@ -70,24 +72,28 @@
   <div id="hud" class="hidden"><div id="note">--</div><div id="sub">把右手舉到鏡頭前</div></div>
   <div id="track" class="hidden">追蹤中</div>
   <div id="bar" class="hidden">
-    <button id="bSnap">音階：開</button>
+    <button id="bSnap" class="only-th">音階：開</button><button id="bInst">換吉他</button>
     <button id="bSet">⚙ 設定</button>
     <button id="bStop">■ 停止</button>
   </div>
 
   <div id="sheet">
     <h2>設定 <button id="bClose">完成</button></h2>
-    <div class="row"><div class="lbl">玩法</div><div class="seg" data-k="mode">
+    <div class="row"><div class="lbl">樂器</div><div class="seg" data-k="inst">
+      <button data-v="theremin">特雷門琴</button><button data-v="guitar">吉他和弦</button></div></div>
+    <div class="row only-th"><div class="lbl">玩法</div><div class="seg" data-k="mode">
       <button data-v="two">雙手（右音高、左音量）</button><button data-v="one">單手（張手出聲、握拳停）</button></div></div>
-    <div class="row"><div class="lbl">音階吸附（開了比較不會走音）</div><div class="seg" data-k="scale">
+    <div class="row only-th"><div class="lbl">音階吸附（開了比較不會走音）</div><div class="seg" data-k="scale">
       <button data-v="free">自由滑音</button><button data-v="chrom">半音</button><button data-v="major">大調</button><button data-v="minor">小調</button><button data-v="penta">五聲音階</button></div></div>
+    <div class="row only-gt"><div class="lbl">和弦組</div><div class="seg" data-k="cset">
+      <button data-v="major">大調（C Dm Em F G Am）</button><button data-v="minor">小調（Am C Dm Em F G）</button></div></div>
     <div class="row"><div class="lbl">調</div><div class="seg keys" data-k="key">
       <button data-v="0">C</button><button data-v="2">D</button><button data-v="4">E</button><button data-v="5">F</button><button data-v="7">G</button><button data-v="9">A</button><button data-v="11">B</button></div></div>
-    <div class="row"><div class="lbl">音域</div><div class="seg" data-k="range">
+    <div class="row only-th"><div class="lbl">音域</div><div class="seg" data-k="range">
       <button data-v="48,72">低 C3–C5</button><button data-v="60,84">中 C4–C6</button><button data-v="48,84">寬 C3–C6</button></div></div>
-    <div class="row"><div class="lbl">音色</div><div class="seg" data-k="tone">
+    <div class="row only-th"><div class="lbl">音色</div><div class="seg" data-k="tone">
       <button data-v="classic">經典特雷門</button><button data-v="warm">溫暖</button><button data-v="bright">明亮</button><button data-v="voice">人聲感</button></div></div>
-    <div class="row"><div class="lbl">顫音</div><div class="seg" data-k="vib">
+    <div class="row only-th"><div class="lbl">顫音</div><div class="seg" data-k="vib">
       <button data-v="push">手往鏡頭推才抖</button><button data-v="auto">一直輕輕抖</button><button data-v="off">關</button></div></div>
     <div class="row"><div class="lbl">殘響</div><div class="seg" data-k="rev">
       <button data-v="0">無</button><button data-v="0.18">一點</button><button data-v="0.35">大廳</button></div></div>
@@ -96,8 +102,14 @@
   <div id="intro">
     <div class="card">
       <h1>鏡頭特雷門琴</h1>
-      <p class="lead">不用碰任何東西，對著鏡頭揮手就能演奏，像真的特雷門琴那樣滑來滑去。</p>
-      <ul class="how">
+      <p class="lead">不用碰任何東西，對著鏡頭揮手就能演奏。</p>
+      <div class="seg" data-k="inst"><button data-v="theremin">特雷門琴</button><button data-v="guitar">吉他和弦</button></div>
+      <ul class="how only-gt">
+        <li><span class="ic c">和弦</span><span><b>左手</b>上下移動選和弦，畫面左邊有和弦表（C、Dm、Em…），選到的會亮起來。</span></li>
+        <li><span class="ic s">刷弦</span><span><b>右手</b>往下揮過畫面中間的六條弦就是下刷，往上揮是上刷。揮越快越大聲。</span></li>
+        <li><span class="ic t">換調</span><span>設定裡換調，和弦表會跟著換；選小調會變成 Am、C、Dm 這組。</span></li>
+      </ul>
+      <ul class="how only-th">
         <li><span class="ic p">音高</span><span><b>右手</b>往上抬音變高，往下放音變低。畫面右邊有音階尺可以對。</span></li>
         <li><span class="ic v">音量</span><span><b>左手</b>往上抬變大聲，放下變小聲；左手不在畫面時用中等音量。</span></li>
         <li><span class="ic t">顫音</span><span>右手<b>往鏡頭推近</b>聲音會抖，手輕輕晃也會有顫音。</span></li>
@@ -107,7 +119,7 @@
         <button id="bTouch">先用手指觸控試聽</button>
       </div>
       <div id="status">正在載入手勢模型…</div>
-      <p class="tip">手機直立放穩，人站在離鏡頭約一公尺的地方，光線亮一點比較準。設定裡可以改成單手玩法。</p>
+      <p class="tip">手機直立放穩，人站在離鏡頭約一公尺的地方，光線亮一點比較準。<span class="only-th">設定裡可以改成單手玩法。</span><span class="only-gt">觸控時左邊點和弦、右邊上下滑刷弦。</span></p>
     </div>
   </div>
 </div>
@@ -156,7 +168,45 @@ const Core = (() => {
       const cut = minCut + beta * Math.abs(dx); x += alpha(cut, dt) * (v - x); return x;
     }};
   }
-  return { NAMES, SCALES, midiToHz, noteName, yToMidi, midiToY, inScale, snap, openness, openToVol, yToVol, OneEuro, ZONE_TOP, ZONE_BOT };
+  // ---- 吉他和弦 ----
+  const OPEN = [40, 45, 50, 55, 59, 64];  // 標準調弦 E2 A2 D3 G3 B3 E4
+  // 調內和弦：大調 I ii iii IV V vi；小調 i III iv v VI VII（跳過減和弦）
+  function chordSet(key, minor) {
+    const sc = minor ? SCALES.minor : SCALES.major, degs = minor ? [0, 2, 3, 4, 5, 6] : [0, 1, 2, 3, 4, 5];
+    return degs.map(d => {
+      const r = sc[d], t = sc[(d + 2) % 7] + (d + 2 >= 7 ? 12 : 0), f = sc[(d + 4) % 7] + (d + 4 >= 7 ? 12 : 0);
+      const third = t - r, fifth = f - r, root = (key + r) % 12;
+      return { root, tones: [root, (root + third) % 12, (root + fifth) % 12], name: NAMES[root] + (third === 4 ? '' : 'm') };
+    });
+  }
+  // 開放把位：每條弦在 0–4 格找最低的和弦音，最低音那條要是根音，再低的弦不彈
+  function voicing(ch) {
+    const notes = OPEN.map(o => { let f = 0; while (f <= 4 && !ch.tones.includes((o + f) % 12)) f++; return o + f; });
+    let start = notes.findIndex((n, i) => i <= 2 && n % 12 === ch.root);
+    if (start < 0) start = 0;
+    return notes.slice(start);
+  }
+  // 選和弦：把上下範圍切成 n 格（上面第一個），在邊界附近留一點緩衝不亂跳
+  function chordIndex(y, n, cur) {
+    const h = (ZONE_BOT - ZONE_TOP) / n;
+    let i = Math.floor((y - ZONE_TOP) / h); i = Math.max(0, Math.min(n - 1, i));
+    if (cur != null && cur !== i && cur >= 0 && cur < n) {
+      const c0 = ZONE_TOP + cur * h, c1 = c0 + h;
+      if (y > c0 - h * 0.25 && y < c1 + h * 0.25) return cur;
+    }
+    return i;
+  }
+  // 刷弦：手從弦的上方穿到下方＝下刷，下到上＝上刷
+  function Strummer(top = 0.44, bot = 0.56) {
+    let side = null;
+    return { reset(){ side = null; }, f(y) {
+      let ev = null;
+      if (y < top) { if (side === 'below') ev = 'up'; side = 'above'; }
+      else if (y > bot) { if (side === 'above') ev = 'down'; side = 'below'; }
+      return ev;
+    }};
+  }
+  return { OPEN, chordSet, voicing, chordIndex, Strummer, NAMES, SCALES, midiToHz, noteName, yToMidi, midiToY, inScale, snap, openness, openToVol, yToVol, OneEuro, ZONE_TOP, ZONE_BOT };
 })();
 // CORE-END
 </script>
@@ -169,7 +219,7 @@ const CDNS = [`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}`, 
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 
 // ---------- 設定 ----------
-const DEF = { mode:'two', scale:'major', key:'0', range:'48,72', tone:'classic', vib:'push', rev:'0.18' };
+const DEF = { inst:'theremin', cset:'major', mode:'two', scale:'major', key:'0', range:'48,72', tone:'classic', vib:'push', rev:'0.18' };
 let S = { ...DEF };
 try { Object.assign(S, JSON.parse(localStorage.getItem('theremin-set') || '{}')); } catch {}
 const save = () => localStorage.setItem('theremin-set', JSON.stringify(S));
@@ -181,19 +231,24 @@ function paintSeg() {
   });
   $('bSnap').textContent = S.scale === 'free' ? '音階：關' : '音階：開';
   $('bSnap').classList.toggle('on', S.scale !== 'free');
+  document.body.dataset.inst = S.inst;
+  $('bInst').textContent = S.inst === 'guitar' ? '換特雷門' : '換吉他';
+  document.querySelector('#intro h1').textContent = S.inst === 'guitar' ? '鏡頭吉他和弦' : '鏡頭特雷門琴';
 }
 document.querySelectorAll('.seg').forEach(seg => seg.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   S[seg.dataset.k] = b.dataset.v; if (seg.dataset.k === 'scale' && b.dataset.v !== 'free') S.lastScale = b.dataset.v;
   save(); paintSeg(); applySound();
+  if (['inst', 'key', 'cset'].includes(seg.dataset.k)) { chords = null; resetPlay(); }
 }));
 $('bSnap').onclick = () => { S.scale = S.scale === 'free' ? lastScale() : 'free'; save(); paintSeg(); };
+$('bInst').onclick = () => { S.inst = S.inst === 'guitar' ? 'theremin' : 'guitar'; save(); paintSeg(); resetPlay(); };
 $('bSet').onclick = () => $('sheet').classList.add('open');
 $('bClose').onclick = () => $('sheet').classList.remove('open');
 paintSeg();
 
 // ---------- 聲音 ----------
-let ac = null, osc, amp, filt, lfo, lfoGain, wet, dry, comp;
+let ac = null, osc, amp, filt, lfo, lfoGain, wet, dry, comp, conv, gtrBus;
 const TONES = {
   classic: { h:[1,.16,.07,.035,.018,.01], cut:3200 },
   warm:    { h:[1,0,.11,0,.04,0,.02], cut:2200 },
@@ -213,10 +268,49 @@ function initAudio() {
   lfo = ac.createOscillator(); lfo.frequency.value = 5.6; lfoGain = ac.createGain(); lfoGain.gain.value = 0;
   lfo.connect(lfoGain).connect(osc.detune);
   comp = ac.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 4;
-  dry = ac.createGain(); wet = ac.createGain(); const conv = ac.createConvolver(); conv.buffer = impulse(2.2);
+  dry = ac.createGain(); wet = ac.createGain(); conv = ac.createConvolver(); conv.buffer = impulse(2.2);
   osc.connect(filt).connect(amp); amp.connect(dry).connect(comp); amp.connect(conv).connect(wet).connect(comp); comp.connect(ac.destination);
   osc.frequency.value = 440; osc.start(); lfo.start();
+  // 吉他：撥弦 → 琴身共鳴（低頻鼓起、高頻收一點）→ 同一組殘響
+  gtrBus = ac.createGain(); gtrBus.gain.value = 0.9;
+  const body = ac.createBiquadFilter(); body.type = 'peaking'; body.frequency.value = 200; body.Q.value = 1; body.gain.value = 4;
+  const soft = ac.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 5000;
+  gtrBus.connect(body).connect(soft); soft.connect(dry); soft.connect(conv);
   applySound();
+}
+// Karplus-Strong 撥弦：一段雜訊在延遲迴圈裡一直被平均，就會變成會衰減的弦聲
+const ksCache = new Map();
+function ksBuf(midi) {
+  if (ksCache.has(midi)) return ksCache.get(midi);
+  const sr = ac.sampleRate, f = C.midiToHz(midi), len = Math.floor(sr * 2.8);
+  const buf = ac.createBuffer(1, len, sr), d = buf.getChannelData(0);
+  const N = Math.max(2, Math.round(sr / f - 0.5)), ring = new Float32Array(N);
+  let prev = 0; for (let i = 0; i < N; i++) { prev = prev * 0.4 + (Math.random() * 2 - 1) * 0.6; ring[i] = prev; }
+  const decay = 0.9968 - Math.min(0.0025, f / 400000);
+  for (let i = 0, k = 0; i < len; i++) {
+    const a = ring[k], b = ring[(k + 1) % N];
+    d[i] = a * 0.45; ring[k] = decay * 0.5 * (a + b); k = (k + 1) % N;
+  }
+  ksCache.set(midi, buf); return buf;
+}
+const strings = [];  // 每條弦目前在響的聲音，新的一刷會把舊的悶掉
+function pluck(slot, midi, when, vel) {
+  const old = strings[slot];
+  if (old) { old.g.gain.setTargetAtTime(0, when, 0.02); old.src.stop(when + 0.25); }
+  const src = ac.createBufferSource(); src.buffer = ksBuf(midi);
+  const g2 = ac.createGain(); g2.gain.value = vel;
+  src.connect(g2).connect(gtrBus); src.start(when);
+  strings[slot] = { src, g: g2 };
+}
+function strum(notes, dir, vel) {
+  if (!ac) return;
+  const order = dir === 'down' ? notes.map((n, i) => [n, i]) : notes.map((n, i) => [n, i]).reverse();
+  const gap = Math.max(0.008, Math.min(0.03, 0.032 - vel * 0.02));
+  const t0 = ac.currentTime + 0.005;
+  order.forEach(([n, i], j) => {
+    const v = vel * (dir === 'up' && i < 2 ? 0.55 : 1) * (0.85 + Math.random() * 0.15);
+    pluck(i + (6 - notes.length), n, t0 + j * gap, v * 0.42);
+  });
 }
 function applySound() {
   if (!ac) return;
@@ -302,7 +396,17 @@ const fPitch = C.OneEuro(1.5, 0.03), fSlow = C.OneEuro(0.6, 0.0), fVol = C.OneEu
 let playing = false, useCam = false, stream = null, wakeLock = null;
 let pitchY = null, volume = 0, curSnap = null, curMidi = null, handScaleBase = null, vibAmt = 0;
 let lastPitchSeen = 0, lastVid = -1, hands = [], fps = 0, frames = 0, fpsT = 0;
-let touchY = null;
+const ptrs = new Map();
+let chords = null, voicings = null, chordIdx = 0, strumFlash = null, strumVel = 0, lastStrumSeen = 0, strumTimes = new Array(6).fill(-1e9);
+const strummer = C.Strummer(), strumHist = [];
+function curChords() {
+  if (!chords) {
+    chords = C.chordSet(Number(S.key), S.cset === 'minor'); voicings = chords.map(C.voicing);
+    if (ac) setTimeout(() => voicings.flat().forEach(ksBuf), 0);   // 先算好弦聲，第一刷才不會卡
+  }
+  return chords;
+}
+function resetPlay() { strummer.reset(); strumHist.length = 0; curMidi = null; if (ac) setVoice(curHz(), 0, 0); }
 
 async function startCam() {
   initAudio();
@@ -316,14 +420,13 @@ async function startCam() {
   vid.srcObject = stream; await vid.play();
   if (!landmarker && !modelErr) { setStatus('鏡頭好了，等手勢模型載完…'); await modelReady; }
   if (!landmarker) { setStatus('手勢模型沒載入，先改用觸控模式。', 'err'); stopCam(); return; }
-  useCam = true; begin();
+  useCam = true; curChords(); begin();
 }
-function startTouch() { initAudio(); useCam = false; begin(); }
+function startTouch() { initAudio(); useCam = false; curChords(); begin(); }
 function begin() {
   playing = true; $('intro').classList.add('hidden');
   ['hud', 'bar'].forEach(id => $(id).classList.remove('hidden'));
   $('track').classList.toggle('hidden', !useCam);
-  $('sub').textContent = useCam ? (S.mode === 'two' ? '把右手舉到鏡頭前' : '張開手掌舉到鏡頭前') : '手指在畫面上下滑動';
   if (navigator.wakeLock) navigator.wakeLock.request('screen').then(l => wakeLock = l).catch(() => {});
   requestAnimationFrame(loop);
 }
@@ -342,9 +445,10 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && pla
 
 // 觸控模式（也是鏡頭壞掉時的備案）
 const stage = $('stage');
-stage.addEventListener('pointerdown', e => { if (playing && !useCam && !e.target.closest('button,#sheet')) touchY = e.clientY / H; });
-stage.addEventListener('pointermove', e => { if (touchY !== null) touchY = e.clientY / H; });
-['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => stage.addEventListener(ev, () => touchY = null));
+stage.addEventListener('pointerdown', e => { if (playing && !useCam && !e.target.closest('button,#sheet')) ptrs.set(e.pointerId, { x: e.clientX / W, y: e.clientY / H }); });
+stage.addEventListener('pointermove', e => { const p = ptrs.get(e.pointerId); if (p) { p.x = e.clientX / W; p.y = e.clientY / H; } });
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => stage.addEventListener(ev, e => ptrs.delete(e.pointerId)));
+const touchY = () => { for (const p of ptrs.values()) return p.y; return null; };
 
 function detect(now) {
   if (vid.readyState < 2 || vid.currentTime === lastVid) return;
@@ -362,6 +466,7 @@ function detect(now) {
 function loop(now) {
   if (!playing) return;
   requestAnimationFrame(loop);
+  if (S.inst === 'guitar') return loopGuitar(now);
   const [lo, hi] = rangeLoHi(), key = Number(S.key);
   let pHand = null, vHand = null, target = 0;
   if (useCam) {
@@ -376,8 +481,8 @@ function loop(now) {
       pHand = hands.length ? [...hands].sort((a, b) => b.size - a.size)[0] : null;
       target = pHand ? fVol.f(C.openToVol(C.openness(pHand.lm)), now) : 0;
     }
-  } else if (touchY !== null) {
-    pHand = { y: touchY, size: 0 }; target = 0.8;
+  } else if (touchY() !== null) {
+    pHand = { y: touchY(), size: 0 }; target = 0.8;
   }
 
   // 音高
@@ -452,18 +557,7 @@ function draw(pHand, vHand, lo, hi, key) {
   g.fillStyle = 'rgba(5,10,20,.7)'; g.fillRect(bx, top, 14, bot - top);
   g.fillStyle = '#ffc857'; g.fillRect(bx, bot - (bot - top) * volume, 14, (bot - top) * volume);
   g.strokeStyle = 'rgba(255,200,87,.6)'; g.lineWidth = 1; g.strokeRect(bx, top, 14, bot - top);
-  // 手
-  for (const h of hands) {
-    const col = h === pHand ? '94,231,255' : h === vHand ? '255,200,87' : '195,205,227';
-    g.strokeStyle = `rgba(${col},.75)`; g.lineWidth = 3; g.lineCap = 'round';
-    g.beginPath(); for (const [a, b] of BONES) { g.moveTo(h.pts[a].x, h.pts[a].y); g.lineTo(h.pts[b].x, h.pts[b].y); } g.stroke();
-    g.fillStyle = `rgb(${col})`; for (const p of h.pts) { g.beginPath(); g.arc(p.x, p.y, 3, 0, 7); g.fill(); }
-    if (h === vHand) {
-      g.font = '700 15px system-ui,sans-serif'; g.textAlign = 'center';
-      g.fillStyle = 'rgba(5,10,20,.75)'; g.fillRect(h.pts[9].x - 30, h.pts[9].y - 44, 60, 22);
-      g.fillStyle = '#ffc857'; g.fillText('音量', h.pts[9].x, h.pts[9].y - 33);
-    }
-  }
+  drawHands(pHand, vHand, '音量');
   // 目前音高線
   if (pHand && curMidi != null) {
     const y = C.midiToY(curMidi, lo, hi) * H;
@@ -472,6 +566,94 @@ function draw(pHand, vHand, lo, hi, key) {
     if (pHand.pts) { g.beginPath(); g.arc(pHand.pts[9].x, pHand.pts[9].y, 12, 0, 7); g.lineWidth = 3; g.stroke(); }
     else { g.fillStyle = '#5ee7ff'; g.beginPath(); g.arc(W * 0.5, y, 14, 0, 7); g.fill(); }
   }
+}
+
+function drawHands(aHand, bHand, bLabel, aLabel) {
+  for (const h of hands) {
+    const col = h === aHand ? '94,231,255' : h === bHand ? '255,200,87' : '195,205,227';
+    g.strokeStyle = `rgba(${col},.75)`; g.lineWidth = 3; g.lineCap = 'round';
+    g.beginPath(); for (const [a, b] of BONES) { g.moveTo(h.pts[a].x, h.pts[a].y); g.lineTo(h.pts[b].x, h.pts[b].y); } g.stroke();
+    g.fillStyle = `rgb(${col})`; for (const p of h.pts) { g.beginPath(); g.arc(p.x, p.y, 3, 0, 7); g.fill(); }
+    const lab = h === bHand ? bLabel : h === aHand ? aLabel : null;
+    if (lab) {
+      g.font = '700 15px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillStyle = 'rgba(5,10,20,.75)'; g.fillRect(h.pts[9].x - 30, h.pts[9].y - 44, 60, 22);
+      g.fillStyle = `rgb(${col})`; g.fillText(lab, h.pts[9].x, h.pts[9].y - 33);
+    }
+  }
+}
+
+// ---------- 吉他和弦模式 ----------
+const STRUM_X = 0.44, S_TOP = 0.44, S_BOT = 0.56;
+function loopGuitar(now) {
+  const list = curChords();
+  let sHand = null, cHand = null;
+  if (useCam) {
+    try { detect(now); } catch (e) { hands = []; console.warn(e); }
+    const sorted = [...hands].sort((a, b) => b.x - a.x);   // 螢幕右邊＝右手刷弦
+    if (sorted.length >= 2) { sHand = sorted[0]; cHand = sorted[1]; }
+    else if (sorted.length === 1) { if (sorted[0].x >= STRUM_X) sHand = sorted[0]; else cHand = sorted[0]; }
+  } else {
+    for (const p of ptrs.values()) { if (p.x < STRUM_X) cHand = { y: p.y }; else sHand = { y: p.y }; }
+  }
+  if (cHand) chordIdx = C.chordIndex(cHand.y, list.length, chordIdx);
+  if (sHand) {
+    lastStrumSeen = now;
+    strumHist.push({ t: now, y: sHand.y }); while (strumHist.length > 1 && now - strumHist[0].t > 160) strumHist.shift();
+    const ev = strummer.f(sHand.y);
+    if (ev) {
+      const h0 = strumHist[0], dt = Math.max(30, now - h0.t);
+      const speed = Math.abs(sHand.y - h0.y) / (dt / 1000);          // 每秒幾個螢幕高
+      const vel = Math.max(0.3, Math.min(1, 0.25 + speed / 3));
+      strum(voicings[chordIdx], ev, vel);
+      strumFlash = { dir: ev, t: now }; strumVel = vel;
+      const nStr = voicings[chordIdx].length;
+      for (let i = 0; i < 6; i++) strumTimes[i] = i >= 6 - nStr ? now : strumTimes[i];
+    }
+  } else if (now - lastStrumSeen > 200) { strummer.reset(); strumHist.length = 0; }
+  drawGuitar(list, sHand, cHand, now);
+  hudGuitar(list, now);
+}
+function hudGuitar(list, now) {
+  $('note').innerHTML = list[chordIdx].name + (strumFlash && now - strumFlash.t < 400 ? `<small>${strumFlash.dir === 'down' ? '下刷 ↓' : '上刷 ↑'}</small>` : '');
+  $('sub').innerHTML = useCam ? `左手選和弦，右手揮過中間的弦　力度 <b>${Math.round(strumVel * 100)}%</b>`
+                               : `左邊點和弦，右邊上下滑刷弦　力度 <b>${Math.round(strumVel * 100)}%</b>`;
+  if (useCam) {
+    const t = $('track');
+    t.textContent = hands.length ? `看到 ${hands.length} 隻手 · ${fps.toFixed(0)} 張/秒` : `沒看到手 · ${fps.toFixed(0)} 張/秒`;
+    t.className = hands.length ? 'ok' : 'warn';
+  }
+}
+function rrect(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function drawGuitar(list, sHand, cHand, now) {
+  g.clearRect(0, 0, W, H);
+  // 和弦表（左側）
+  const n = list.length, zh = (C.ZONE_BOT - C.ZONE_TOP) * H / n, cw = Math.min(150, W * 0.36);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  list.forEach((ch, i) => {
+    const y = C.ZONE_TOP * H + i * zh, on = i === chordIdx;
+    rrect(10, y + 4, cw, zh - 8, 12);
+    g.fillStyle = on ? 'rgba(255,200,87,.28)' : 'rgba(5,10,20,.72)'; g.fill();
+    g.lineWidth = on ? 3 : 1; g.strokeStyle = on ? '#ffc857' : 'rgba(195,205,227,.35)'; g.stroke();
+    g.font = '800 24px system-ui,sans-serif'; g.fillStyle = on ? '#ffc857' : '#eef3ff';
+    g.fillText(ch.name, 10 + cw / 2, y + zh / 2);
+  });
+  // 六條弦（右側中間）
+  const x0 = W * STRUM_X + 8, x1 = W - 12;
+  g.fillStyle = 'rgba(5,10,20,.55)'; g.fillRect(x0 - 6, S_TOP * H - 14, x1 - x0 + 12, (S_BOT - S_TOP) * H + 28);
+  for (let i = 0; i < 6; i++) {
+    const y = (S_TOP + (S_BOT - S_TOP) * (i + 0.5) / 6) * H;   // 上面是低音弦
+    const age = (now - strumTimes[i]) / 1000, amp = age < 1.5 ? 4 * Math.exp(-age * 3) : 0;
+    g.strokeStyle = amp > 0.2 ? '#5ee7ff' : 'rgba(223,230,245,.7)'; g.lineWidth = 1.5 + (5 - i) * 0.35;
+    g.beginPath();
+    for (let x = x0; x <= x1; x += 6) { const yy = y + amp * Math.sin((x - x0) / (x1 - x0) * Math.PI) * Math.sin(now / 18 + i); x === x0 ? g.moveTo(x, yy) : g.lineTo(x, yy); }
+    g.stroke();
+  }
+  g.font = '600 14px system-ui,sans-serif'; g.fillStyle = '#c3cde3'; g.textAlign = 'center';
+  g.fillText('↓ 往下揮過＝下刷', (x0 + x1) / 2, S_TOP * H - 30);
+  g.fillText('↑ 往上揮過＝上刷', (x0 + x1) / 2, S_BOT * H + 30);
+  drawHands(sHand, cHand, '和弦', '刷弦');
+  if (sHand && !sHand.pts) { g.fillStyle = '#5ee7ff'; g.beginPath(); g.arc((x0 + x1) / 2, sHand.y * H, 14, 0, 7); g.fill(); }
 }
 </script>
 </body>
