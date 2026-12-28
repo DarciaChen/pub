@@ -454,10 +454,11 @@ let lastPitchSeen = 0, lastVid = -1, hands = [], fps = 0, frames = 0, fpsT = 0;
 const ptrs = new Map();
 let chords = null, voicings = null, chordIdx = 0, strumFlash = null, strumVel = 0, lastStrumSeen = 0, strumTimes = new Array(6).fill(-1e9);
 let pendIdx = null, pendT = 0, hoverStr = -1, lastStrumY = null;
-const strummer = C.StrumV(), pinch = C.Pinch(), fChord = C.OneEuro(0.9, 0.004), strumHist = [];
+const strummer = C.StrumV(), pinch = C.Pinch(), fChord = C.OneEuro(2.0, 3.0), strumHist = [];
 function curChords() {
   if (!chords) {
-    chords = C.chordSet(S.cset === 'minor' ? (Number(S.key) + 9) % 12 : Number(S.key), S.cset === 'minor');   // 小調用同一個調的關係小調（C 調 → Am） voicings = chords.map(C.voicing);
+    chords = C.chordSet(S.cset === 'minor' ? (Number(S.key) + 9) % 12 : Number(S.key), S.cset === 'minor');   // 小調用同一個調的關係小調（C 調 → Am）
+    voicings = chords.map(C.voicing);
     if (ac) setTimeout(() => { voicings.flat().forEach(ksBuf); loadSamples().then(() => decodeNotes(voicings.flat())); }, 0);   // 先備好弦聲，第一刷才不會卡
   }
   return chords;
@@ -669,14 +670,14 @@ function loopGuitar(now) {
   } else {
     for (const p of ptrs.values()) { if (p.x < STRUM_X) cHand = { y: p.y }; else sHand = p; }
   }
-  // 換和弦：濾掉手抖，邊界留 40% 緩衝，鏡頭模式還要在新位置停 0.15 秒才換
+  // 換和弦：濾掉手抖，邊界留 40% 緩衝，鏡頭模式還要在新位置停 0.12 秒才換
   if (cHand) {
     const y = useCam ? fChord.f(cHand.y, now) : cHand.y;
     const cand = C.chordIndex(y, list.length, chordIdx, useCam ? 0.4 : 0);
     if (cand === chordIdx) pendIdx = null;
     else if (!useCam) chordIdx = cand;
     else if (pendIdx !== cand) { pendIdx = cand; pendT = now; }
-    else if (now - pendT > 150) { chordIdx = cand; pendIdx = null; }
+    else if (now - pendT > 120) { chordIdx = cand; pendIdx = null; }
   }
   // 刷弦和撥弦
   hoverStr = -1;
