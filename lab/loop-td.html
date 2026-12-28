@@ -52,6 +52,14 @@
   #panel .row.sellrow button{flex:0 0 46%;background:#4a3430}
   #panel .row.sellrow button.ok{background:#c9473b;font-weight:800}
   #panel .d{font-size:13px;color:var(--ink);margin-bottom:2px}
+  #panel .br{display:block;text-align:left;line-height:1.3}
+  #panel .br small{display:block;font-size:12px;color:var(--ink2);font-weight:400}
+  #panel .syn{font-size:12px;color:#9fe3a0;margin-bottom:6px}
+  .card{display:block;width:100%;text-align:left;margin-bottom:8px;padding:12px 14px;min-height:56px;background:var(--btn2)}
+  .card b{display:block;font-size:17px;color:var(--accent)}
+  .card span{font-size:14px;color:var(--ink)}
+  #bSwitch{padding:10px 8px;font-size:14px}
+  #bSwitch.s1{background:#7b4a8c}
   #panel .x{position:absolute;right:8px;top:6px;background:none;font-size:20px;padding:4px 8px}
   #ovHelp{z-index:10}
   .ov{position:fixed;inset:0;background:rgba(14,20,16,.94);display:none;align-items:center;justify-content:center;z-index:9;padding:16px}
@@ -110,6 +118,7 @@
   <div id="tools"></div>
   <div id="actions">
     <button class="main" id="bWave">開始第 1 波</button>
+    <button id="bSwitch" style="display:none">切換閘門</button>
     <button id="bSpeed">1x</button>
     <button id="bPause">⏸</button>
   </div>
@@ -134,7 +143,18 @@
   <p><b>排行榜</b>：過關後可以留名字上傳，總分＝命數×300＋路徑格數×40＋比標準時間快的秒數×2＋省下的錢。怪還在場上時可以<b>提早叫下一波</b>，拿額外獎勵、時間也比較短。</p>
   <p>還沒開始下一波時賣塔<b>全額退費</b>，可以放心試；波次進行中賣塔退 70%。</p>
   <p>點已蓋好的塔會打開說明面板，升級和賣出要在面板裡另外按，賣出要按兩次確認。石牆可以直接改建成攻擊塔，只補差價。</p>
+  <p>怪站著的格子也能蓋：擋到的怪會退回牠上一格，只要牠還走得到出口就行。</p>
+  <p><b>升級分支</b>：攻擊塔升到 Lv3 後，可以二選一走 Lv4 分支（例如弓手選「連射」或「穿甲」）。兩座<b>相鄰、同種、同分支</b>的 Lv4 可以合成一座 Lv5 傳說塔，另一座會變回石牆。</p>
+  <p><b>相鄰加成</b>：蘑菇砲或弓手旁邊有雪晶塔，打減速中的怪傷害 ×1.5；弓手旁邊有風車塔射程 +0.6；弓手彼此相鄰射速各 +10%；雪晶塔相鄰減速時間 ×1.5。</p>
+  <p><b>第 6 關起</b>：<b>切換閘門</b>（藍色和橘色兩組，按一下兩組互換開關，每次 5 金幣，波次中冷卻 3 秒）、<b>泥地</b>（怪慢一半）、<b>加速帶</b>（怪快 1.6 倍）、部分關卡限制攻擊塔數量。這些都不能蓋塔。</p>
+  <p><b>無盡模式</b>：過了第 5 關就開放。波次沒有盡頭，每撐過 5 波抽 3 張卡選 1 張，比能撐到第幾波。</p>
   <div class="btnrow"><button id="bHelpOk" class="main">知道了</button></div>
+</div></div>
+
+<div class="ov" id="ovCard"><div class="box help">
+  <h2 id="cTitle">選一張強化卡</h2>
+  <p style="color:var(--ink2)">撐過了 5 波，三張選一張。效果到這局結束都有效。</p>
+  <div id="cList"></div>
 </div></div>
 
 <div class="ov" id="ovIntro"><div class="box help">
@@ -195,7 +215,15 @@ const TOWERS={
   repel: {name:'風車塔',cost:30, color:'#9563c4', attack:false, push:2, range:1.6, rate:5.0, desc:'吹風把怪往回推'},
   gate:  {name:'回送門',cost:35, color:'#d46fb3', desc:'門＋落點，送怪回去'}
 };
-const MAXLV=3;
+const MAXLV=3; // 一般升級到 3，之後選分支到 4，兩座同分支相鄰可合成 5（傳說）
+const BR={
+  arrow:{A:{name:'連射手',desc:'射速加倍'},B:{name:'穿甲手',desc:'無視護甲，傷害 ×1.6'},L:'神射松鼠'},
+  frost:{A:{name:'冰封',desc:'每 3 發凍住怪 0.8 秒'},B:{name:'寒霧',desc:'不射擊，範圍內全部減速並受傷'},L:'永凍冰晶'},
+  cannon:{A:{name:'毒孢子',desc:'中彈的怪中毒 3 秒'},B:{name:'巨蘑菇',desc:'爆炸範圍 ×1.6、傷害 ×1.3'},L:'蘑菇王'},
+  repel:{A:{name:'龍捲風',desc:'多推 2 格，冷卻長 30%'},B:{name:'逆風',desc:'範圍內一直減速 35%，推 1 格'},L:'風暴風車'}
+};
+const SYN={shatter:'碎冰：旁邊有雪晶塔，打減速中的怪傷害 ×1.5',tail:'順風：旁邊有風車塔，射程 +0.6',volley:'齊射：旁邊每多一座弓手，射速 +10%',reso:'共鳴：旁邊有雪晶塔，減速時間 ×1.5'};
+function neighbors(S,i){const x=i%S.cols,y=(i/S.cols)|0,r=[];for(const [dx,dy] of DIRS){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=S.cols||ny>=S.rows)continue;r.push(ny*S.cols+nx);}return r;}
 
 const ENEMIES={
   s:{name:'果凍怪', hp:26,  spd:1.5,  armor:0, bounty:2,  life:1, r:0.30, color:'#7cc96b'},
@@ -226,8 +254,75 @@ const LEVELS=[
  {name:'終局迴廊', par:950, budget:1300, gold:160, gates:2, hp:1.3, tools:['wall','arrow','frost','cannon','repel','gate'],
   hint:'最後一關有岩石魔像王：很硬、推不太動、漏掉扣 5 條命。把所有技巧都用上。',
   map:['####S####','.........','.........','.###.###.','.........','.........','..##.##..','.........','.........','.###.###.','.........','.........','####E####'],
-  waves:['s10','r12','b5','s14 r10','b7','g1','r24 s10','b10 s12','s20 r20','b14','r30 b6','g2 b8']}
+  waves:['s10','r12','b5','s14 r10','b7','g1','r24 s10','b10 s12','s20 r20','b14','r30 b6','g2 b8']},
+ {name:'閘門初見', par:650, budget:900, gold:130, gates:1, hp:1.45, tools:['wall','arrow','frost','cannon','repel','gate'],
+  hint:'切換閘門：按下方「切換閘門」會關一邊、開另一邊（每次 5 金幣，波次中冷卻 3 秒）。等怪走進一邊再切，牠們就得掉頭繞到另一邊。',
+  map:['####S####','.........','.........','....#....','....#....','....#....','....#....','....#....','....#....','....#....','##1###2##','.........','####E####'],
+  waves:['s14','r16','b7','s18 r10','b9','r26','b10 s14','s24 r18','b14','g1 b10']},
+ {name:'雙閘迴廊', par:750, budget:1000, gold:140, gates:1, hp:1.6, tools:['wall','arrow','frost','cannon','repel','gate'],
+  hint:'三道閘門一起切換，整條蛇形路線會左右翻面。抓準時機切，讓怪在迴廊裡來回走。',
+  map:['S........','.........','2######1#','.........','.........','.........','#1######2','.........','.........','.........','2#######1','.........','........E'],
+  waves:['s16','r18','b8','s20 r12','b10','g1','r30 s12','b12 s16','s26 r22','g2 b10']},
+ {name:'限塔挑戰', par:700, budget:1000, gold:150, gates:2, hp:1.4, maxTowers:8, tools:['wall','arrow','frost','cannon','repel','gate'],
+  hint:'這關最多 8 座攻擊塔（石牆不限）。靠升級分支、相鄰加成和合成傳說塔，用最少的塔打出最多傷害。',
+  map:['####S####','.........','..#...#..','.........','.#..#..#.','.........','..#...#..','.........','.#..#..#.','.........','..#...#..','.........','####E####'],
+  waves:['b6','s20','b9','r24','b12','g1 s10','b14','r30 b8','b18','g2 b12']},
+ {name:'泥沼', par:800, budget:1100, gold:150, gates:2, hp:1.5, tools:['wall','arrow','frost','cannon','repel','gate'],
+  hint:'泥地讓怪慢一半，加速帶讓怪快 1.6 倍，兩種格子都不能蓋塔。把迷宮繞進泥地、避開加速帶。',
+  map:['####S####','.........','.........','mmm...fff','mmm...fff','.........','...mmm...','...mmm...','.........','fff...mmm','fff...mmm','.........','####E####'],
+  waves:['s18','r22','b9','s22 r14','b12','g1','r32 s14','b14 s18','s28 r24','b18','r36 b10','g2 b12']},
+ {name:'終極機關', par:950, budget:1500, gold:180, gates:2, hp:1.6, maxTowers:14, tools:['wall','arrow','frost','cannon','repel','gate'],
+  hint:'兩個入口、切換閘門、泥地、攻擊塔上限 14 座全部一起來，最後還有三隻岩石魔像王。',
+  map:['#S#####S#','.........','2#######1','...mmm...','.........','1#######2','.........','...mmm...','.........','2#######1','.........','.........','####E####'],
+  waves:['s20','r24','b10','s24 r16','b14','g2','r36 s16','b16 s20','s30 r28','b20','r40 b14','g3 b16']},
+ {name:'無盡模式', endless:true, par:0, budget:0, gold:150, gates:2, hp:1.0, tools:['wall','arrow','frost','cannon','repel','gate'],
+  hint:'波次沒有盡頭，每撐過 5 波可以從 3 張卡選 1 張強化。比的是能撐到第幾波。',
+  map:['####S####','.........','..#...#..','.........','.........','#...#...#','.........','.........','..#...#..','.........','.........','#.#...#.#','####E####'],
+  waves:[]}
 ];
+const ENDLESS_LV=LEVELS.length-1;
+function endlessWave(w){ // w 從 0 開始
+  const parts=[`s${6+w*2}`];
+  if(w%3===1||w>6)parts.push(`r${6+w*2}`);
+  if(w%5===4||w>9)parts.push(`b${3+Math.floor(w*0.8)}`);
+  if(w%10===9)parts.unshift(`g${1+Math.floor(w/10)}`);
+  return parts.join(' ');
+}
+const CARDS={
+  gold:{name:'金庫',desc:'立刻 +80 金幣'},
+  arrowDmg:{name:'鋒利箭頭',desc:'松鼠弓手傷害 +30%'},
+  cannonDmg:{name:'大孢子',desc:'蘑菇砲傷害 +30%、爆炸範圍 +15%'},
+  frostUp:{name:'寒流',desc:'雪晶塔減速 +10%、傷害 +30%'},
+  range:{name:'望遠鏡',desc:'所有塔射程 +0.3'},
+  gate:{name:'多一扇門',desc:'回送門上限 +1'},
+  bonus:{name:'豐收',desc:'每波獎勵 +50%'},
+  life:{name:'補給',desc:'生命 +5（最多 30）'},
+  freeWall:{name:'石匠',desc:'石牆免費'},
+  allDmg:{name:'戰鼓',desc:'所有塔傷害 +15%'},
+  deal:{name:'交易',desc:'怪物速度 +10%，立刻 +200 金幣'}
+};
+function rng(seed){let a=seed>>>0;return ()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
+function drawCards(S){
+  const r=rng(S.wave*7919+S.cards.length*131+S.diff*17+1), pool=Object.keys(CARDS).filter(k=>!(k==='freeWall'&&S.mod.freeWall)), out=[];
+  while(out.length<3&&pool.length){const k=Math.floor(r()*pool.length);out.push(pool.splice(k,1)[0]);}
+  return out;
+}
+function pickCard(S,idx){
+  if(!S.cardOffer)return '現在沒有卡可以選';
+  const id=S.cardOffer[idx]; if(!id)return '?'; const M=S.mod;
+  if(id==='gold')S.gold+=80;
+  else if(id==='arrowDmg')M.dmg.arrow=(M.dmg.arrow||0)+0.3;
+  else if(id==='cannonDmg'){M.dmg.cannon=(M.dmg.cannon||0)+0.3;M.splash+=0.15;}
+  else if(id==='frostUp'){M.slow+=0.1;M.dmg.frost=(M.dmg.frost||0)+0.3;}
+  else if(id==='range')M.range+=0.3;
+  else if(id==='gate')S.extraGates++;
+  else if(id==='bonus')M.bonus+=0.5;
+  else if(id==='life')S.lives=Math.min(30,S.lives+5);
+  else if(id==='freeWall')M.freeWall=true;
+  else if(id==='allDmg'){for(const k of ['arrow','frost','cannon'])M.dmg[k]=(M.dmg[k]||0)+0.15;}
+  else if(id==='deal'){M.espd+=0.1;S.gold+=200;}
+  S.cards.push(id); S.cardOffer=null; return null;
+}
 
 function parseWave(str){
   const q=[];
@@ -242,14 +337,15 @@ function parseWave(str){
 
 // ---------- 狀態 ----------
 const SCORE={life:300,path:40,time:2,thrift:1};
-const DIFFS=[{name:'簡單',hp:0.75},{name:'普通',hp:1.0},{name:'困難',hp:1.15},{name:'地獄',hp:1.3}];
+const DIFFS=[{name:'簡單',hp:0.75},{name:'普通',hp:1.0},{name:'困難',hp:1.15},{name:'地獄',hp:1.3},{name:'惡夢',hp:1.6}];
 function newGame(lv,diff=1){
   const L=LEVELS[lv], rows=L.map.length, cols=L.map[0].length;
   const S={lv,diff,L,cols,rows,terr:[],spawns:[],exits:[],exitSet:new Set(),
     towers:new Map(), gates:[], gateAt:new Map(), anchorAt:new Map(), pendingGate:-1,
     enemies:[], shots:[], fx:[], gold:L.gold, lives:LIFE0, wave:0, waveActive:false,
     queue:[], spawnT:0, spawnRR:0, time:0, dist:null, nid:1, over:false, won:false,
-    bestRoute:0, leaked:0, killed:0, events:[], spent:0, tick:0, log:[], paid:0};
+    bestRoute:0, leaked:0, killed:0, events:[], spent:0, tick:0, log:[], paid:0, sw:0, swCd:0, mod:null, cards:[], cardOffer:null, extraGates:0};
+  if(L.endless)S.mod={dmg:{},range:0,splash:0,slow:0,espd:0,bonus:0,freeWall:false};
   for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
     const ch=L.map[y][x], i=y*cols+x; S.terr[i]=ch;
     if(ch==='S')S.spawns.push(i);
@@ -259,15 +355,43 @@ function newGame(lv,diff=1){
   return S;
 }
 const cx=(S,i)=>i%S.cols, cy=(S,i)=>(i/S.cols)|0;
-function walk(S,i){return S.terr[i]!=='#' && !S.towers.has(i);}
-function bfs(S,block){
+function gateOpen(S,ch){return ch==='1'?S.sw===0:S.sw===1;}
+function walk(S,i){const ch=S.terr[i];if(ch==='#'||S.towers.has(i))return false;if(ch==='1'||ch==='2')return gateOpen(S,ch);return true;}
+const TERR_SPD={m:0.5,f:1.6};
+// 被擋住的怪往回退一格：沿走過的路找最近一格還能站的
+function bounceCell(S,e,blocked){
+  for(let k=e.hist.length-2;k>=0;k--){const c=e.hist[k];if(!blocked.has(c)&&walk(S,c))return {c,k};}
+  const x=e.cur%S.cols,y=(e.cur/S.cols)|0;
+  for(const [dx,dy] of DIRS){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=S.cols||ny>=S.rows)continue;const c=ny*S.cols+nx;if(!blocked.has(c)&&walk(S,c))return {c,k:-1};}
+  return null;
+}
+// 檢查擋住這些格子後，所有怪還走得到出口（回傳 null＝可以）
+function blockCheck(S,blocked,d){
+  for(const s of S.spawns)if(d[s]<0)return '會把路堵死，不能這樣擋';
+  for(const g of S.gates)if(d[g.a]<0||d[g.g]<0)return '會讓回送門的落點走不出去';
+  for(const e of S.enemies){
+    let c=e.cur; if(blocked.has(c)){const b=bounceCell(S,e,blocked);if(!b)return '有怪物卡在這格，沒有地方退';c=b.c;}
+    if(d[c]<0)return '會把怪物關起來，不能這樣擋';
+  }
+  return null;
+}
+// 擋下之後，站在被擋格子上的怪退回上一格，正要走進來的怪回到原格
+function applyBlock(S,blocked){
+  for(const e of S.enemies){
+    if(blocked.has(e.cur)){const b=bounceCell(S,e,blocked);if(!b)continue;
+      if(b.k>=0)e.hist.length=b.k+1;else e.hist.push(b.c);
+      e.kbx=e.x;e.kby=e.y;e.kb=0.2;e.cur=b.c;e.tgt=-1;e.x=cx(S,b.c)+0.5;e.y=cy(S,b.c)+0.5;}
+    else if(e.tgt>=0&&blocked.has(e.tgt)){e.kbx=e.x;e.kby=e.y;e.kb=0.15;e.tgt=-1;e.x=cx(S,e.cur)+0.5;e.y=cy(S,e.cur)+0.5;}
+  }
+}
+function bfs(S,block,blockSet){
   const n=S.cols*S.rows, d=new Int32Array(n).fill(-1), q=new Int32Array(n); let h=0,t=0;
   for(const e of S.exits){d[e]=0;q[t++]=e;}
   while(h<t){
     const c=q[h++], x=c%S.cols, y=(c/S.cols)|0;
     for(const [dx,dy] of DIRS){
       const nx=x+dx, ny=y+dy; if(nx<0||ny<0||nx>=S.cols||ny>=S.rows)continue;
-      const ni=ny*S.cols+nx; if(d[ni]>=0||ni===block||!walk(S,ni))continue;
+      const ni=ny*S.cols+nx; if(d[ni]>=0||ni===block||(blockSet&&blockSet.has(ni))||!walk(S,ni))continue;
       d[ni]=d[c]+1; q[t++]=ni;
     }
   }
@@ -305,40 +429,60 @@ function buildBlockReason(S,i){
   if(S.terr[i]!=='.')return S.terr[i]==='#'?'岩石上不能蓋':'這格只能走，不能蓋';
   if(S.towers.has(i))return '這格已經有東西';
   if(S.gateAt.has(i)||S.anchorAt.has(i)||S.pendingGate===i)return '回送門的格子不能蓋塔';
-  if(enemyCells(S).has(i))return '有怪物在這格';
-  const d=bfs(S,i);
-  for(const s of S.spawns)if(d[s]<0)return '會把路堵死，不能放這裡';
-  for(const g of S.gates)if(d[g.a]<0||d[g.g]<0)return '會讓回送門的落點走不出去';
-  for(const e of S.enemies)if(d[e.cur]<0)return '會把怪物關起來，不能放這裡';
-  return null;
+  const bl=new Set([i]); return blockCheck(S,bl,bfs(S,i));
 }
 function gateCellReason(S,i){
   const ch=S.terr[i];
   if(ch==='#')return '岩石上不能放';
   if(ch==='S'||ch==='E')return '入口和出口不能放';
+  if(ch==='1'||ch==='2')return '切換閘門上不能放';
   if(S.towers.has(i))return '這格有塔';
   if(S.gateAt.has(i)||S.anchorAt.has(i)||S.pendingGate===i)return '這格已經是回送門';
   if(S.dist[i]<0)return '這格走不到出口';
   return null;
 }
-function towerStats(t){
-  const D=TOWERS[t.type], k=t.lvl-1;
-  return {dmg:D.dmg?Math.round(D.dmg*[1,1.6,2.56][k]):0, range:(D.range||0)+0.25*k,
+function towerStats(t,S){
+  const D=TOWERS[t.type], k=Math.min(t.lvl,3)-1;
+  const st={dmg:D.dmg?D.dmg*[1,1.6,2.56][k]:0, range:(D.range||0)+0.25*k,
     rate:(D.rate||0)*[1,0.88,0.7744][k], splash:D.splash||0, slow:D.slow?Math.min(0.7,D.slow+0.08*k):0,
-    slowDur:D.slowDur||0, push:D.push?D.push+k:0, ps:D.ps||0};
+    slowDur:D.slowDur||0, push:D.push?D.push+k:0, ps:D.ps||0, syn:[]};
+  if(t.lvl>=4){const b=t.br;
+    st.dmg*=1.25;
+    if(t.type==='arrow'){if(b==='A')st.rate*=0.5;else{st.dmg*=1.6;st.rate*=1.2;st.pierce=true;}}
+    if(t.type==='frost'){if(b==='A')st.freeze=0.8;else{st.aura=true;st.dmg=st.dmg*0.6;st.rate=1.2;}}
+    if(t.type==='cannon'){if(b==='A')st.poison=true;else{st.splash*=1.6;st.dmg*=1.3;}}
+    if(t.type==='repel'){if(b==='A'){st.push+=2;st.rate*=1.3;}else{st.push=1;st.slowAura=0.35;}}
+  }
+  if(t.lvl>=5){st.dmg*=2;st.range+=0.5;st.rate*=0.85;st.slowDur*=1.3;}
+  const M=S&&S.mod; if(M){st.dmg*=1+(M.dmg[t.type]||0);st.range+=M.range||0;if(t.type==='cannon')st.splash*=1+(M.splash||0);if(t.type==='frost')st.slow=Math.min(0.8,st.slow+(M.slow||0));}
+  if(S){const nb=neighbors(S,t.i).map(j=>S.towers.get(j)).filter(Boolean);
+    const has=ty=>nb.some(u=>u.type===ty);
+    if((t.type==='cannon'||t.type==='arrow')&&has('frost')){st.shatter=true;st.syn.push('shatter');}
+    if(t.type==='arrow'&&has('repel')){st.range+=0.6;st.syn.push('tail');}
+    if(t.type==='arrow'){const n=Math.min(3,nb.filter(u=>u.type==='arrow').length);if(n){st.rate/=1+0.1*n;st.syn.push('volley');}}
+    if(t.type==='frost'&&has('frost')){st.slowDur*=1.5;st.syn.push('reso');}
+  }
+  st.dmg=Math.round(st.dmg);
+  return st;
 }
+function mergePartner(S,i){const t=S.towers.get(i);if(!t||t.lvl!==4)return -1;
+  for(const j of neighbors(S,i)){const u=S.towers.get(j);if(u&&u.type===t.type&&u.lvl===4&&u.br===t.br)return j;}return -1;}
 const upCost=t=>Math.round(TOWERS[t.type].cost*1.0*t.lvl);
+function attackCount(S){let n=0;for(const t of S.towers.values())if(t.type!=='wall')n++;return n;}
+function limitReason(S){return S.L.maxTowers&&attackCount(S)>=S.L.maxTowers?`這關最多 ${S.L.maxTowers} 座攻擊塔（石牆不算）`:null;}
 function sellValue(S,t){return S.waveActive?Math.floor(t.spent*0.7):t.spent;}
 
 // ---------- 動作 ----------
 function placeTower(S,type,i){
-  const D=TOWERS[type]; if(S.gold<D.cost)return '金幣不夠';
+  const D=TOWERS[type]; if(!D||type==='gate')return '?'; const cost=costOf(S,type); if(S.gold<cost)return '金幣不夠';
+  if(type!=='wall'){const lr=limitReason(S);if(lr)return lr;}
   const r=buildBlockReason(S,i); if(r)return r;
-  S.gold-=D.cost; S.spent+=D.cost; S.towers.set(i,{type,lvl:1,i,cd:0,spent:D.cost,aim:-Math.PI/2}); recalc(S); return null;
+  S.gold-=cost; S.spent+=cost; S.towers.set(i,{type,lvl:1,i,cd:0,spent:cost,aim:-Math.PI/2,n:0}); applyBlock(S,new Set([i])); recalc(S); return null;
 }
 function convertWall(S,i,type){
   const t=S.towers.get(i); if(!t||t.type!=='wall')return '不是石牆';
-  const c=TOWERS[type].cost-t.spent; if(S.gold<c)return '金幣不夠';
+  if(!TOWERS[type]||type==='wall'||type==='gate')return '?'; const lr=limitReason(S);if(lr)return lr;
+  const c=Math.max(0,costOf(S,type)-t.spent); if(S.gold<c)return '金幣不夠';
   S.gold-=c; S.spent+=c; t.type=type; t.lvl=1; t.spent+=c; t.cd=0; return null;
 }
 function upgradeTower(S,i){
@@ -346,10 +490,34 @@ function upgradeTower(S,i){
   const c=upCost(t); if(S.gold<c)return '金幣不夠';
   S.gold-=c; S.spent+=c; t.lvl++; t.spent+=c; return null;
 }
+function branchTower(S,i,b){
+  const t=S.towers.get(i); if(!t||t.type==='wall'||t.lvl!==3||(b!=='A'&&b!=='B'))return '不能選分支';
+  const c=upCost(t); if(S.gold<c)return '金幣不夠';
+  S.gold-=c; S.spent+=c; t.lvl=4; t.br=b; t.spent+=c; return null;
+}
+function mergeTower(S,i){
+  const j=mergePartner(S,i); if(j<0)return '旁邊要有一座同分支的 Lv4 才能合成';
+  const t=S.towers.get(i),u=S.towers.get(j); t.lvl=5; t.spent+=u.spent;
+  S.towers.set(j,{type:'wall',lvl:1,i:j,cd:0,spent:0,aim:0,n:0}); return null;
+}
+function costOf(S,type){const M=S.mod;let c=TOWERS[type].cost;if(M&&type==='wall'&&M.freeWall)c=0;return c;}
+function switchCells(S){return S.terr.reduce((a,ch,i)=>{if(ch==='1'||ch==='2')a.push(i);return a;},[]);}
+const SWITCH_COST=5, SWITCH_CD=3;
+function toggleSwitch(S){
+  const cells=switchCells(S); if(!cells.length)return '這關沒有閘門';
+  if(S.waveActive&&S.swCd>0)return '閘門還在冷卻';
+  if(S.gold<SWITCH_COST)return '金幣不夠';
+  S.sw=1-S.sw;
+  const closing=new Set(cells.filter(i=>!gateOpen(S,S.terr[i])));
+  const d=bfs(S,-1), r=blockCheck(S,closing,d);
+  if(r){S.sw=1-S.sw;return r;}
+  S.gold-=SWITCH_COST; S.spent+=SWITCH_COST; applyBlock(S,closing); recalc(S); if(S.waveActive)S.swCd=SWITCH_CD;
+  S.fx.push({k:'switch',t:0.4,T:0.4,x:0,y:0}); return null;
+}
 function sellTower(S,i){
   const t=S.towers.get(i); if(!t)return; const v=sellValue(S,t); S.gold+=v; S.spent-=v; S.towers.delete(i); recalc(S);
 }
-function gatesLeft(S){return S.L.gates-S.gates.length;}
+function gatesLeft(S){return S.L.gates+S.extraGates-S.gates.length;}
 function gateTap(S,i){ // 回傳 {err} 或 {stage:'g'|'a'}
   if(S.pendingGate<0){
     if(gatesLeft(S)<=0)return {err:'這關的回送門用完了'};
@@ -370,16 +538,18 @@ function removeGate(S,gt){
   S.gates=S.gates.filter(g=>g!==gt); S.gateAt.delete(gt.g); S.anchorAt.delete(gt.a); recalc(S);
 }
 function waveHpMul(S,w){return S.L.hp*DIFFS[S.diff].hp*(1+0.17*w+0.03*w*w);}
-function canCallEarly(S){return S.waveActive&&!S.queue.length&&!S.over&&S.wave<S.L.waves.length;}
+function totalWaves(S){return S.L.endless?Infinity:S.L.waves.length;}
+function canCallEarly(S){return S.waveActive&&!S.queue.length&&!S.over&&S.wave<totalWaves(S)&&!S.cardOffer&&!(S.L.endless&&S.wave%5===0);}
+function wb(S,w){return Math.round(waveBonus(w)*(1+(S.mod?S.mod.bonus:0)));}
 const waveBonus=w=>8+w*2, EARLY_BONUS=4;
 function startWave(S){
-  if(S.over||S.wave>=S.L.waves.length)return false;
+  if(S.over||S.wave>=totalWaves(S)||S.cardOffer)return false;
   if(S.waveActive&&!canCallEarly(S))return false;
   S.pendingGate=-1;
   if(S.waveActive){ // 提早叫下一波：這波的獎勵先給，另外加一點
-    S.gold+=waveBonus(S.wave)+EARLY_BONUS; S.paid=S.wave; S.events.push('early:'+(waveBonus(S.wave)+EARLY_BONUS));
-  }else{ for(const t of S.towers.values())t.cd=0; S.spawnT=0.3; }
-  S.queue=parseWave(S.L.waves[S.wave]); S.wave++; S.waveActive=true; return true;
+    S.gold+=wb(S,S.wave)+EARLY_BONUS; S.paid=S.wave; S.events.push('early:'+(wb(S,S.wave)+EARLY_BONUS));
+  }else{ for(const t of S.towers.values())t.cd=0; S.spawnT=0.3; S.swCd=0; }
+  S.queue=parseWave(S.L.endless?endlessWave(S.wave):S.L.waves[S.wave]); S.wave++; S.waveActive=true; return true;
 }
 function spawnEnemy(S,t){
   const E=ENEMIES[t], m=waveHpMul(S,S.wave-1), s=S.spawns[S.spawnRR++%S.spawns.length];
@@ -388,9 +558,10 @@ function spawnEnemy(S,t){
     slowT:0,slowF:0,pushImm:0,pushes:0,kb:0,kbx:0,kby:0,loops:0,steps:0,alive:true});
 }
 function progress(S,e){return e.loops*10000+e.steps*10-(S.dist[e.cur]||0);}
-function damage(S,e,dmg){
+function damage(S,e,dmg,o){
   if(!e.alive)return;
-  const E=ENEMIES[e.t]; e.hp-=Math.max(1,dmg-E.armor); e.hitT=0.12;
+  const E=ENEMIES[e.t];
+  if(o&&o.raw)e.hp-=dmg; else {e.hp-=o&&o.pierce?Math.max(1,dmg):Math.max(1,dmg-E.armor); e.hitT=0.12;}
   if(e.hp<=0){e.alive=false; S.gold+=E.bounty; S.killed++;
     const parts=[];for(let k=0;k<10;k++){const a=Math.random()*6.283,v=1+Math.random()*2.2;parts.push([Math.cos(a)*v,Math.sin(a)*v-1.5,0.06+Math.random()*0.07]);}
     S.fx.push({k:'pop',x:e.x,y:e.y,t:0.7,T:0.7,c:E.color,txt:'+'+E.bounty,parts,big:E.heavy});}
@@ -427,8 +598,11 @@ function arrive(S,e,c){
 }
 function stepEnemy(S,e,dt){
   if(e.slowT>0)e.slowT-=dt; if(e.pushImm>0)e.pushImm-=dt; if(e.hitT>0)e.hitT-=dt; if(e.warpIn>0)e.warpIn-=dt; e.walkT=(e.walkT||0)+dt;
+  if(e.poisonT>0){e.poisonT-=dt;damage(S,e,e.poisonDps*dt,{raw:true});if(!e.alive)return;}
   if(e.kb>0){e.kb-=dt;return;}
-  let rem=ENEMIES[e.t].spd*(e.slowT>0?1-e.slowF:1)*dt, guard=0;
+  if(e.stunT>0){e.stunT-=dt;return;}
+  const tc=S.terr[(Math.floor(e.y)*S.cols+Math.floor(e.x))]||'.';
+  let rem=ENEMIES[e.t].spd*(S.mod?1+S.mod.espd:1)*(TERR_SPD[tc]||1)*(e.slowT>0?1-e.slowF:1)*dt, guard=0;
   while(rem>1e-6 && e.alive && guard++<8){
     if(e.tgt<0){e.tgt=nextStep(S,e.cur,S.dist); if(e.tgt<0)return;}
     const tx=cx(S,e.tgt)+0.5, ty=cy(S,e.tgt)+0.5, dx=tx-e.x, dy=ty-e.y, dd=Math.sqrt(dx*dx+dy*dy);
@@ -439,8 +613,13 @@ function stepEnemy(S,e,dt){
 }
 function stepTower(S,t,dt){
   if(t.type==='wall')return;
+  const st=towerStats(t,S), x=cx(S,t.i)+0.5, y=cy(S,t.i)+0.5, r2=st.range*st.range;
+  if(st.slowAura){for(const e of S.enemies)if(e.alive&&(e.x-x)**2+(e.y-y)**2<=r2){if(e.slowT<=0)e.slowF=0;e.slowT=Math.max(e.slowT,0.15);e.slowF=Math.max(e.slowF,st.slowAura);}}
   if(t.cd>0){t.cd-=dt;return;}
-  const st=towerStats(t), x=cx(S,t.i)+0.5, y=cy(S,t.i)+0.5, r2=st.range*st.range;
+  if(st.aura){let any=false;
+    for(const e of S.enemies)if(e.alive&&(e.x-x)**2+(e.y-y)**2<=r2){any=true;if(e.slowT<=0)e.slowF=0;e.slowT=st.slowDur;e.slowF=Math.max(e.slowF,st.slow);damage(S,e,st.dmg);}
+    if(any){t.cd=st.rate;t.fireT=0.3;S.fx.push({k:'frostRing',x,y,t:0.5,T:0.5,r:st.range});}
+    return;}
   if(t.type==='repel'){
     let any=false;
     for(const e of S.enemies){if(e.alive&&(e.x-x)**2+(e.y-y)**2<=r2&&e.pushImm<=0&&e.pushes<MAXPUSH){if(pushEnemy(S,e,st.push))any=true;}}
@@ -453,18 +632,23 @@ function stepTower(S,t,dt){
     const p=progress(S,e); if(p>bp){bp=p;best=e;} }
   if(!best)return;
   t.aim=Math.atan2(best.y-y,best.x-x); t.cd=st.rate; t.fireT=0.15;
-  S.shots.push({type:t.type,x,y,x0:x,y0:y,d0:Math.sqrt((best.x-x)**2+(best.y-y)**2)||1,e:best,tx:best.x,ty:best.y,spd:st.ps,dmg:st.dmg,splash:st.splash,slow:st.slow,slowDur:st.slowDur});
+  t.n=(t.n||0)+1;
+  S.shots.push({type:t.type,x,y,x0:x,y0:y,d0:Math.sqrt((best.x-x)**2+(best.y-y)**2)||1,e:best,tx:best.x,ty:best.y,spd:st.ps,dmg:st.dmg,splash:st.splash,slow:st.slow,slowDur:st.slowDur,
+    pierce:st.pierce,shatter:st.shatter,poison:st.poison,freeze:st.freeze&&t.n%3===0?st.freeze:0,lvl:t.lvl});
 }
 function stepShot(S,s,dt){
   if(s.e&&s.e.alive){s.tx=s.e.x;s.ty=s.e.y;}
   const dx=s.tx-s.x, dy=s.ty-s.y, d=Math.sqrt(dx*dx+dy*dy), mv=s.spd*dt;
   if(d>mv){s.x+=dx/d*mv;s.y+=dy/d*mv;return true;}
   if(s.splash){
-    for(const e of S.enemies)if(e.alive&&(e.x-s.tx)**2+(e.y-s.ty)**2<=s.splash*s.splash)damage(S,e,s.dmg);
+    for(const e of S.enemies)if(e.alive&&(e.x-s.tx)**2+(e.y-s.ty)**2<=s.splash*s.splash){
+      damage(S,e,s.shatter&&e.slowT>0?s.dmg*1.5:s.dmg);
+      if(s.poison&&e.alive){e.poisonT=3;e.poisonDps=Math.max(e.poisonDps||0,s.dmg*0.3);}}
     S.fx.push({k:'boom',x:s.tx,y:s.ty,t:0.4,T:0.4,r:s.splash});
   }else if(s.e&&s.e.alive){
-    if(s.slow){s.e.slowT=s.slowDur;s.e.slowF=Math.max(s.e.slowT>0?s.e.slowF:0,s.slow);}
-    damage(S,s.e,s.dmg);
+    if(s.slow){if(s.e.slowT<=0)s.e.slowF=0;s.e.slowT=s.slowDur;s.e.slowF=Math.max(s.e.slowF,s.slow);}
+    if(s.freeze)s.e.stunT=ENEMIES[s.e.t].heavy?s.freeze/2:s.freeze;
+    damage(S,s.e,s.shatter&&s.e.slowT>0?s.dmg*1.5:s.dmg,{pierce:s.pierce});
     S.fx.push({k:s.slow?'frostHit':'hit',x:s.tx,y:s.ty,t:0.2,T:0.2});
   }
   return false;
@@ -473,7 +657,7 @@ function update(S,dt){
   if(S.over)return;
   S.time+=dt;
   if(!S.waveActive){for(const f of S.fx)f.t-=dt; S.fx=S.fx.filter(f=>f.t>0); if(S.shake>0)S.shake-=dt; return;}
-  S.tick++; if(S.route.len>S.bestRoute)S.bestRoute=S.route.len;
+  S.tick++; if(S.route.len>S.bestRoute)S.bestRoute=S.route.len; if(S.swCd>0)S.swCd-=dt;
   if(S.waveActive){
     if(S.queue.length){
       S.spawnT-=dt;
@@ -489,18 +673,23 @@ function update(S,dt){
   if(S.shake>0)S.shake-=dt;
   if(S.over)return;
   if(S.waveActive&&!S.queue.length&&!S.enemies.length){
-    S.waveActive=false; let bonus=0; while(S.paid<S.wave){S.paid++;bonus+=waveBonus(S.paid);} S.gold+=bonus; S.events.push('waveEnd:'+bonus);
+    S.waveActive=false; let bonus=0; while(S.paid<S.wave){S.paid++;bonus+=wb(S,S.paid);} S.gold+=bonus; S.events.push('waveEnd:'+bonus);
     S.shots=[];
-    if(S.wave>=S.L.waves.length){S.over=true;S.won=true;S.events.push('win');}
+    if(S.L.endless){if(S.wave%5===0){S.cardOffer=drawCards(S);S.events.push('cards');}}
+    else if(S.wave>=S.L.waves.length){S.over=true;S.won=true;S.events.push('win');}
   }
 }
-const STEP=1/60, GAMEVER=1;
+const STEP=1/60, GAMEVER=2;
 // 所有會改變局面的操作都走這裡，並記下「第幾格時間做了什麼」，排行榜用來重播驗證
 function act(S,a){
   let r=null; const c=a[0];
   if(c==='P')r=placeTower(S,a[1],a[2]);
   else if(c==='C')r=convertWall(S,a[1],a[2]);
   else if(c==='U')r=upgradeTower(S,a[1]);
+  else if(c==='B')r=branchTower(S,a[1],a[2]);
+  else if(c==='M')r=mergeTower(S,a[1]);
+  else if(c==='T')r=toggleSwitch(S);
+  else if(c==='K')r=pickCard(S,a[1]);
   else if(c==='X'){if(!S.towers.has(a[1]))r='沒有塔';else sellTower(S,a[1]);}
   else if(c==='G'){const res=gateTap(S,a[1]);S.log.push([S.tick].concat(a));return res;}
   else if(c==='g'){if(S.pendingGate<0)return 'x';S.pendingGate=-1;}
@@ -513,7 +702,7 @@ function act(S,a){
 function replay(lv,diff,log){
   if(!Array.isArray(log)||log.length>5000)return null;
   const S=newGame(lv,diff); let k=0, guard=0;
-  while(!S.over&&guard++<600000){
+  while(!S.over&&guard++<(S.L.endless?3000000:600000)){
     while(k<log.length&&Array.isArray(log[k])&&log[k][0]===S.tick){act(S,log[k].slice(1));k++;}
     if(!S.waveActive){if(k>=log.length)break; if(!Array.isArray(log[k])||log[k][0]!==S.tick)return null; continue;}
     update(S,STEP);
@@ -522,6 +711,8 @@ function replay(lv,diff,log){
 }
 // 總分：命數、路徑長、通關時間、花費
 function scoreOf(S){
+  if(S.L.endless){if(!S.over)return null;const cleared=S.paid;
+    const parts={wave:cleared*1000,path:S.bestRoute*20,kill:S.killed*2,cleared,endless:true};parts.total=parts.wave+parts.path+parts.kill;parts.sec=Math.round(S.tick*STEP);parts.spent=S.spent;return parts;}
   if(!S.won)return null;
   const sec=Math.round(S.tick*STEP), par=S.L.par;
   const parts={life:S.lives*SCORE.life, path:S.bestRoute*SCORE.path, time:Math.max(0,Math.round((par-sec)*SCORE.time)),
@@ -539,7 +730,7 @@ let acc=0, S=null, tool=null, sel=-1, selGate=null, speed=1, paused=false, cell=
 const SAVE_KEY='looptd_v1';
 let save={stars:{},best:{}};
 try{save=Object.assign(save,JSON.parse(localStorage.getItem(SAVE_KEY)||'{}'));}catch(e){}
-let diff=(save.diff!=null&&save.diff<4)?save.diff:1;
+let diff=(save.diff!=null&&save.diff<5)?save.diff:1;
 function cleared(i){return Object.keys(save.stars).some(k=>(k===String(i)||k.endsWith(':'+i))&&save.stars[k]>0);}
 function persist(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save));}catch(e){}}
 
@@ -730,6 +921,22 @@ function sprGrass(v){const p=PX(16,16);let s=v*977+13;const rnd=()=>{s=(s*16807)
 function sprSand(v){const p=PX(16,16);let s=v*331+7;const rnd=()=>{s=(s*16807)%2147483647;return s/2147483647;};
   for(let i=0;i<256;i++)p.d[i]=rnd()<0.1?'n':'e';for(let k=0;k<3;k++)put(p,Math.floor(rnd()*16),Math.floor(rnd()*16),'B');return p;}
 
+function sprMud(v){const p=PX(16,16);let s=v*541+3;const rnd=()=>{s=(s*16807)%2147483647;return s/2147483647;};
+  for(let i=0;i<256;i++)p.d[i]=rnd()<0.12?'b':'t';
+  for(let k=0;k<2;k++){const x=2+Math.floor(rnd()*10),y=2+Math.floor(rnd()*10);ellipse(p,x+1.5,y+1,2.2,1.2,'u',false);put(p,x,y,'U');}
+  for(let k=0;k<4;k++)put(p,Math.floor(rnd()*16),Math.floor(rnd()*16),'B');return p;}
+function sprFast(v){const p=PX(16,16);for(let i=0;i<256;i++)p.d[i]='S';
+  for(let y=0;y<16;y++){put(p,0,y,'s');put(p,15,y,'s');}
+  const o=v*4;for(let k=0;k<2;k++){const y0=(o+k*8)%16;for(let j=0;j<4;j++){put(p,4+j,y0+j,'y');put(p,11-j,y0+j,'y');put(p,4+j,(y0+j+1)%16,'a');put(p,11-j,(y0+j+1)%16,'a');}}
+  return p;}
+// 切換閘門：開的時候是地上的色板，關的時候是柵欄
+function sprSwOpen(g){const p=PX(16,16),c=g==='1'?'U':'O';rect(p,2,2,12,12,'k',false);rect(p,3,3,10,10,c);rect(p,5,5,6,6,g==='1'?'c':'a',false);return p;}
+function sprSwShut(g){const p=PX(16,22),c=g==='1'?'U':'O';
+  for(const x of [1,5,10,14]){rect(p,x-1,3,3,18,c);put(p,x,3,'w');}
+  rect(p,0,6,16,3,g==='1'?'u':'o');rect(p,0,14,16,3,g==='1'?'u':'o');return outline(p);}
+function sprCrown(){const p=PX(11,7);for(const x of [0,5,10]){put(p,x,0,'y');put(p,x,1,'y');}
+  for(let x=0;x<11;x++){for(let y=2;y<6;y++)put(p,x,y,y===5?'o':'a');}put(p,5,3,'R');put(p,2,3,'c');put(p,8,3,'c');return outline(p);}
+
 // 轉成畫布（1 格 = 1 像素），之後用最近鄰放大
 const SPR={};
 function bake(key,p){
@@ -774,7 +981,9 @@ function drawTowerIcon(C,type,x,y,s,lvl,aim,t){ // x,y = 格子中心；s = 格�
   if(type==='gate'){blit(C,img,x,y+8*P,P);return;}
   let ox=0;if(t&&t.fireT>0&&type==='cannon')ox=-face*P;
   blit(C,img,x+ox,y+8*P,P);
-  if(lvl>1&&type!=='wall'){for(let k=0;k<lvl;k++){C.fillStyle='#25162b';C.fillRect(q(x-7*P+k*3*P),q(y+5.5*P),2.4*P,2.4*P);C.fillStyle='#fee761';C.fillRect(q(x-6.6*P+k*3*P),q(y+5.9*P),1.6*P,1.6*P);}}
+  if(lvl>1&&type!=='wall'){const col=lvl>=4&&t?(t.br==='A'?'#2ce8f5':'#f6757a'):'#fee761';
+    for(let k=0;k<lvl;k++){C.fillStyle='#25162b';C.fillRect(q(x-7.5*P+k*3*P),q(y+5.5*P),2.4*P,2.4*P);C.fillStyle=k>=3?col:'#fee761';C.fillRect(q(x-7.1*P+k*3*P),q(y+5.9*P),1.6*P,1.6*P);}}
+  if(lvl===5){const img2=spr('crown',sprCrown);blit(C,img2,x,y-img.height*P+8*P+P*1.5+Math.round(Math.sin(NOW*3))*P,P);}
 }
 function drawAnchor(C,X,Y,s,id){const P=s/16,f=Math.floor(NOW*3)%2;blit(C,spr('anchor'+f,()=>sprAnchor(f)),X,Y+8*P,P);
   label(C,'落'+id,X,Y+5.5*P,s*0.24,'#ffd1ef','#5a1d48');}
@@ -787,7 +996,9 @@ function buildTerrain(){
   for(let y=0;y<S.rows;y++)for(let x=0;x<S.cols;x++){
     const i=y*S.cols+x,ch=S.terr[i],X=x*cell,Y=y*cell;
     const r=hash(i,1),v=ch===','?0:(r<0.12?2:r<0.2?3:r<0.6?0:1);
-    C.drawImage(ch===','?spr('sand'+(i%2),()=>sprSand(i%2)):spr('grass'+v,()=>sprGrass(v)),X,Y,cell,cell);
+    if(ch==='m'){const w=i%3;C.drawImage(spr('mud'+w,()=>sprMud(w)),X,Y,cell,cell);}
+    else if(ch==='f'){C.drawImage(spr('fast0',()=>sprFast(0)),X,Y,cell,cell);}
+    else C.drawImage(ch===','||ch==='1'||ch==='2'?spr('sand'+(i%2),()=>sprSand(i%2)):spr('grass'+v,()=>sprGrass(v)),X,Y,cell,cell);
     if(ch==='#'){shadow(C,X+cell/2,Y+cell*0.85,cell*0.45);C.drawImage(spr('rock',sprRock),X,Y,cell,cell);}
   }
   C.fillStyle='rgba(20,40,20,.10)';for(let x=1;x<S.cols;x++)C.fillRect(x*cell-P*0.5,0,P*0.5,H);for(let y=1;y<S.rows;y++)C.fillRect(0,y*cell-P*0.5,W,P*0.5);
@@ -804,7 +1015,10 @@ function drawEnemySprite(C,e,X,Y,s){
   const bottom=Y+img.height*P*0.45, flip=e.t!=='s'&&(e.face||1)<0;
   shadow(C,X,bottom-P*0.5,img.width*P*0.42);
   blit(C,img,X,bottom,P*sc,flip);
-  if(e.hitT>0)blit(C,silhouette(key,img,'#ffffff'),X,bottom,P*sc,flip,0.6);
+  if(e.stunT>0){blit(C,silhouette(key,img,'#c0f4ff'),X,bottom,P*sc,flip,0.65);C.fillStyle='#ffffff';C.fillRect(q(X+P*2),q(bottom-img.height*P-P*2),P,P);C.fillRect(q(X-P*3),q(bottom-img.height*P-P),P,P);}
+  else if(e.hitT>0)blit(C,silhouette(key,img,'#ffffff'),X,bottom,P*sc,flip,0.6);
+  if(e.poisonT>0){blit(C,silhouette(key,img,'#63c74d'),X,bottom,P*sc,flip,0.35);
+    if(Math.floor(NOW*5+e.id)%2===0){C.fillStyle='#a2e85b';C.fillRect(q(X+(hash(e.id,Math.floor(NOW*5))-0.5)*img.width*P),q(bottom-img.height*P*(0.4+0.6*hash(e.id,3))),P,P);}}
   else if(e.slowT>0){blit(C,silhouette(key,img,'#c0f4ff'),X,bottom,P*sc,flip,0.28);
     if(Math.floor(NOW*6+e.id)%3===0){C.fillStyle='#ffffff';C.fillRect(q(X+(hash(e.id,Math.floor(NOW*6))-0.5)*img.width*P),q(bottom-img.height*P*hash(e.id,7)),P,P);}}
 }
@@ -817,12 +1031,16 @@ function draw(){
   if(S.shake>0){ctx.translate(q((Math.random()-0.5)*cell*0.25*S.shake/0.35),q((Math.random()-0.5)*cell*0.25*S.shake/0.35));}
   if(!terrCache||terrCache.width!==Math.round(W*dpr))buildTerrain();
   ctx.drawImage(terrCache,0,0,W,H);
-  if(sel>=0&&S.towers.has(sel)){const t=S.towers.get(sel),st=towerStats(t);
+  if(sel>=0&&S.towers.has(sel)){const t=S.towers.get(sel),st=towerStats(t,S);
     if(st.range){ctx.fillStyle='rgba(255,255,255,.16)';ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=2;ctx.setLineDash([cell*0.12,cell*0.1]);
       ctx.beginPath();ctx.arc((cx(S,sel)+0.5)*cell,(cy(S,sel)+0.5)*cell,st.range*cell,0,7);ctx.fill();ctx.stroke();ctx.setLineDash([]);}
     ctx.strokeStyle='#fee761';ctx.lineWidth=cell/16*1.5;ctx.strokeRect(cx(S,sel)*cell+1,cy(S,sel)*cell+1,cell-2,cell-2);}
+  for(let i=0;i<S.terr.length;i++){const ch=S.terr[i];if(ch!=='1'&&ch!=='2'||!gateOpen(S,ch))continue;
+    blit(ctx,spr('swo'+ch,()=>sprSwOpen(ch)),(cx(S,i)+0.5)*cell,(cy(S,i)+1)*cell,cell/16);}
   drawRoute();
   const items=[];
+  for(let i=0;i<S.terr.length;i++){const ch=S.terr[i];if(ch!=='1'&&ch!=='2'||gateOpen(S,ch))continue;
+    items.push([cy(S,i)+0.5,()=>{const X=(cx(S,i)+0.5)*cell,Y=(cy(S,i)+0.5)*cell;shadow(ctx,X,Y+cell*0.4,cell*0.45);blit(ctx,spr('sws'+ch,()=>sprSwShut(ch)),X,Y+cell*0.5,cell/16);}]);}
   for(const s of S.spawns)items.push([cy(S,s)+0.5,()=>drawSpawn(ctx,(cx(S,s)+0.5)*cell,(cy(S,s)+0.5)*cell,cell)]);
   for(const e of S.exits)items.push([cy(S,e)+0.5,()=>drawExit(ctx,(cx(S,e)+0.5)*cell,(cy(S,e)+0.5)*cell,cell)]);
   for(const g of S.gates){
@@ -862,6 +1080,9 @@ function drawFx(){
   const P=cell/16;
   for(const f of S.fx){
     const X=f.x*cell,Y=f.y*cell,T=f.T||0.4,p=1-f.t/T;
+    if(f.k==='frostRing'){const R=f.r*cell*(0.3+p*0.7);ctx.fillStyle=`rgba(192,244,255,${(1-p)*0.22})`;ctx.beginPath();ctx.arc(X,Y,R,0,7);ctx.fill();pxCircle(X,Y,R,'#c0f4ff',20,P*1.2);continue;}
+    if(f.k==='legend'){for(let k=0;k<12;k++){const a=k*0.5236+p*2,r=cell*(0.2+p*0.9);blit(ctx,spr('spark'+(k%2?'y':'a'),()=>sprSpark(k%2?'y':'a')),X+Math.cos(a)*r,Y+Math.sin(a)*r+P*2.5,P*1.2,false,1-p);}continue;}
+    if(f.k==='switch')continue;
     if(f.k==='boom'){
       const R=f.r*cell*(0.25+p*0.85);
       ctx.fillStyle=`rgba(254,231,97,${(1-p)*0.35})`;ctx.beginPath();ctx.arc(X,Y,R,0,7);ctx.fill();
@@ -960,20 +1181,27 @@ function refreshUI(){
   refreshPanelState();
   $('hLv').textContent=(S.lv+1)+'. '+S.L.name;
   $('hLife').textContent=S.lives; $('hGold').textContent=S.gold;
-  $('hWave').textContent=S.wave+'/'+S.L.waves.length;
-  for(const b of $('tools').children){const k=b.dataset.k,D=TOWERS[k];
+  $('hWave').textContent=S.wave+'/'+(S.L.endless?'∞':S.L.waves.length);
+  const capped=!!limitReason(S);
+  for(const b of $('tools').children){const k=b.dataset.k,D=TOWERS[k],c=k==='gate'?D.cost:costOf(S,k);
     b.classList.toggle('sel',tool===k);
-    b.querySelector('.c').textContent=k==='gate'?`${D.cost}・剩${gatesLeft(S)}`:D.cost;
-    b.classList.toggle('dis',S.gold<D.cost||(k==='gate'&&gatesLeft(S)<=0));}
+    b.querySelector('.c').textContent=k==='gate'?`${D.cost}・剩${gatesLeft(S)}`:c;
+    b.classList.toggle('dis',S.gold<c||(k==='gate'&&gatesLeft(S)<=0)||(capped&&k!=='wall'&&k!=='gate'));}
+  const bs=$('bSwitch');
+  if(switchCells(S).length){bs.style.display='';bs.className='s'+S.sw;
+    bs.disabled=S.over||S.gold<SWITCH_COST||(S.waveActive&&S.swCd>0);
+    bs.textContent=S.waveActive&&S.swCd>0?`閘門冷卻 ${Math.ceil(S.swCd)}`:`切換閘門 ${SWITCH_COST}`;}
+  else bs.style.display='none';
   const bw=$('bWave');
   if(S.over){bw.disabled=true;bw.textContent=S.won?'過關！':'失敗';}
-  else if(canCallEarly(S)){bw.disabled=false;bw.textContent=`提早叫第 ${S.wave+1} 波 +${waveBonus(S.wave)+EARLY_BONUS}`;}
+  else if(canCallEarly(S)){bw.disabled=false;bw.textContent=`提早叫第 ${S.wave+1} 波 +${wb(S,S.wave)+EARLY_BONUS}`;}
   else if(S.waveActive){bw.disabled=true;bw.textContent=`第 ${S.wave} 波進行中…`;}
+  else if(S.cardOffer){bw.disabled=false;bw.textContent='選強化卡';}
   else{bw.disabled=false;bw.textContent=`開始第 ${S.wave+1} 波`;}
   $('bSpeed').textContent=speed+'x'; $('bPause').textContent=paused?'▶':'⏸';
 }
 function waveDesc(w){
-  const str=S.L.waves[w]; if(!str)return '';
+  const str=S.L.endless?endlessWave(w):S.L.waves[w]; if(!str)return '';
   return str.split(' ').map(p=>ENEMIES[p[0]].name+'×'+p.slice(1)).join('、');
 }
 function refreshInfo(){
@@ -981,7 +1209,9 @@ function refreshInfo(){
   if(msgT>0){el.innerHTML=`<span class="${/不能|不夠|堵|沒|用完|關起|走不/.test(msg)?'warn':''}">${msg}</span>`;return;}
   const loops=S.gates.length?`（含 ${S.gates.length} 扇回送門）`:'';
   let s=`行走距離 <b>${S.route.len}</b> 格${loops}`;
-  if(!S.waveActive&&!S.over&&S.wave<S.L.waves.length)s+=`　下一波：${waveDesc(S.wave)}`;
+  if(S.L.maxTowers)s+=`　攻擊塔 <b>${attackCount(S)}/${S.L.maxTowers}</b>`;
+  if(S.cards.length)s+=`　卡 ${S.cards.length} 張`;
+  if(!S.waveActive&&!S.over&&S.wave<totalWaves(S))s+=`　下一波：${waveDesc(S.wave)}`;
   el.innerHTML=s;
 }
 function hidePanel(){$('panel').style.display='none';}
@@ -993,19 +1223,33 @@ function showPanel(html,row){
   if(panelRow>=S.rows/2){p.style.top='8px';p.style.bottom='auto';}else{p.style.top='auto';p.style.bottom='8px';}
   panelAt=performance.now(); clearTimeout(sellTimer);
 }
+function towerTitle(t){const D=TOWERS[t.type];if(t.type==='wall')return D.name;
+  if(t.lvl===5)return `${BR[t.type].L} Lv5（${BR[t.type][t.br].name}）`;
+  if(t.lvl===4)return `${D.name} Lv4・${BR[t.type][t.br].name}`;
+  return `${D.name} Lv${t.lvl}`;}
 function openTowerPanel(i){
-  sel=i; selGate=null; const t=S.towers.get(i), D=TOWERS[t.type], st=towerStats(t);
+  sel=i; selGate=null; const t=S.towers.get(i), D=TOWERS[t.type], st=towerStats(t,S);
   let line='';
   if(t.type==='wall')line='只擋路。可以直接改建成攻擊塔，只補差價。';
   else if(t.type==='repel')line=`吹回 ${st.push} 格・範圍 ${st.range.toFixed(1)}・每 ${st.rate.toFixed(1)} 秒`;
+  else if(st.aura)line=`寒霧：範圍 ${st.range.toFixed(1)} 內全部減速 ${Math.round(st.slow*100)}%，每 ${st.rate.toFixed(1)} 秒各受 ${st.dmg} 傷害`;
   else line=`傷害 ${st.dmg}・範圍 ${st.range.toFixed(1)}・每 ${st.rate.toFixed(2)} 秒${st.slow?`・減速 ${Math.round(st.slow*100)}%`:''}${st.splash?'・範圍爆炸':''}`;
-  let btn='';
+  if(t.lvl>=4&&BR[t.type])line+=`<br>${BR[t.type][t.br].name}：${BR[t.type][t.br].desc}${t.lvl===5?'（傳說：傷害 ×2、射程 +0.5）':''}`;
+  const syn=st.syn&&st.syn.length?`<div class="syn">${st.syn.map(k=>SYN[k]).join('<br>')}</div>`:'';
+  let btn='', note='';
+  const capped=limitReason(S);
   if(t.type==='wall'){
-    for(const k of S.L.tools){if(k==='wall'||k==='gate')continue;const c=TOWERS[k].cost-t.spent;
-      btn+=`<button data-a="conv" data-k="${k}" data-cost="${c}" ${S.gold<c?'disabled':''}>改建${TOWERS[k].name} ${c}</button>`;}
+    for(const k of S.L.tools){if(k==='wall'||k==='gate')continue;const c=Math.max(0,costOf(S,k)-t.spent);
+      btn+=`<button data-a="conv" data-k="${k}" data-cost="${c}" ${S.gold<c||capped?'disabled':''}>改建${TOWERS[k].name} ${c}</button>`;}
+    if(capped)note=capped;
   }else if(t.lvl<MAXLV){const c=upCost(t);btn+=`<button data-a="up" data-cost="${c}" ${S.gold<c?'disabled':''}>升級 ${c}</button>`;}
+  else if(t.lvl===3&&BR[t.type]){const c=upCost(t);
+    for(const b of ['A','B'])btn+=`<button class="br" data-a="br" data-b="${b}" data-cost="${c}" ${S.gold<c?'disabled':''}>${BR[t.type][b].name} ${c}<small>${BR[t.type][b].desc}</small></button>`;}
+  else if(t.lvl===4){const j=mergePartner(S,i);
+    if(j>=0)btn+=`<button data-a="merge">合成${BR[t.type].L}（旁邊那座會變石牆）</button>`;
+    else note=`旁邊再放一座「${BR[t.type][t.br].name}」Lv4，就能合成傳說塔 ${BR[t.type].L}`;}
   const sell=`<div class="row sellrow"><button data-a="sell" data-v="${sellValue(S,t)}">賣出 +${sellValue(S,t)}</button></div>`;
-  showPanel(`<div class="t">${D.name}${t.type==='wall'?'':' Lv'+t.lvl}</div><div class="d">${D.desc}</div><div class="s">${line}${t.type!=='wall'&&t.lvl>=MAXLV?'・已滿級':''}</div>${btn?`<div class="row">${btn}</div>`:''}${sell}`, cy(S,i));
+  showPanel(`<div class="t">${towerTitle(t)}</div><div class="d">${D.desc}</div><div class="s">${line}${t.lvl===5?'・已滿級':''}</div>${syn}${note?`<div class="s">${note}</div>`:''}${btn?`<div class="row">${btn}</div>`:''}${sell}`, cy(S,i));
 }
 function openGatePanel(g){
   sel=-1; selGate=g;
@@ -1015,14 +1259,17 @@ function openGatePanel(g){
 $('panel').addEventListener('click',ev=>{
   const b=ev.target.closest('button'); if(!b)return; const a=b.dataset.a;
   if(a!=='close'&&performance.now()-panelAt<450)return; // 剛打開的面板先不接受按鍵，避免誤觸
-  if(a==='sell'||a==='delgate'){ // 賣出／拆掉要按第二次確認
-    b.dataset.a=a+'Ok'; b.classList.add('ok'); b.textContent=(a==='sell'?'確定賣出 +':'確定拆掉 +')+b.dataset.v+'？';
-    clearTimeout(sellTimer); sellTimer=setTimeout(()=>{if(b.isConnected){b.dataset.a=a;b.classList.remove('ok');b.textContent=(a==='sell'?'賣出 +':'拆掉 +')+b.dataset.v;}},3000);
+  if(a==='sell'||a==='delgate'||a==='merge'){ // 賣出／拆掉／合成要按第二次確認
+    const old=b.textContent; b.dataset.a=a+'Ok'; b.classList.add('ok');
+    b.textContent=a==='merge'?'確定合成？':(a==='sell'?'確定賣出 +':'確定拆掉 +')+b.dataset.v+'？';
+    clearTimeout(sellTimer); sellTimer=setTimeout(()=>{if(b.isConnected){b.dataset.a=a;b.classList.remove('ok');b.textContent=old;}},3000);
     return;
   }
   if(a==='close'){sel=-1;selGate=null;hidePanel();}
   else if(a==='up'){const r=act(S,['U',sel]); if(r)toast(r); openTowerPanel(sel);}
   else if(a==='conv'){const r=act(S,['C',sel,b.dataset.k]); if(r)toast(r); openTowerPanel(sel);}
+  else if(a==='br'){const r=act(S,['B',sel,b.dataset.b]); if(r)toast(r); else toast(`${towerTitle(S.towers.get(sel))}：${BR[S.towers.get(sel).type][b.dataset.b].desc}`); openTowerPanel(sel);}
+  else if(a==='mergeOk'){const r=act(S,['M',sel]); if(r)toast(r); else {toast('合成了傳說塔！');S.fx.push({k:'legend',x:cx(S,sel)+0.5,y:cy(S,sel)+0.5,t:0.8,T:0.8});} openTowerPanel(sel);}
   else if(a==='sellOk'){act(S,['X',sel]);sel=-1;hidePanel();}
   else if(a==='delgateOk'){act(S,['D',selGate.id]);selGate=null;hidePanel();}
   refreshUI();
@@ -1035,7 +1282,10 @@ cv.addEventListener('pointerdown',ev=>{
   if(S.towers.has(i)){selectToolQuiet();if(sel===i&&$('panel').style.display==='block'){sel=-1;hidePanel();}else openTowerPanel(i);refreshUI();return;}
   const g=S.gateAt.get(i)||S.anchorAt.get(i);
   if(g&&!(tool==='gate'&&S.pendingGate>=0)){selectToolQuiet();openGatePanel(g);refreshUI();return;}
-  if(!tool){sel=-1;selGate=null;hidePanel();return;}
+  if(!tool){sel=-1;selGate=null;hidePanel();
+    const ch=S.terr[i];if(ch==='1'||ch==='2')toast('這是切換閘門，按下方「切換閘門」讓藍、橘兩組互換開關');
+    else if(ch==='m')toast('泥地：怪走過會慢一半，不能蓋塔');else if(ch==='f')toast('加速帶：怪走過會快 1.6 倍，不能蓋塔');
+    refreshUI();return;}
   if(tool==='gate'){
     const res=act(S,['G',i]);
     if(res.err)toast(res.err);
@@ -1049,7 +1299,17 @@ cv.addEventListener('pointerdown',ev=>{
 });
 function selectToolQuiet(){if(tool==='gate'&&S.pendingGate>=0)act(S,['g']);tool=null;}
 
-$('bWave').onclick=()=>{const early=S.waveActive;if(!act(S,['W'])){if(!early){tool=null;hidePanel();sel=-1;}refreshUI();}};
+$('bWave').onclick=()=>{if(S.cardOffer){openCards();return;}const early=S.waveActive;if(!act(S,['W'])){if(!early){tool=null;hidePanel();sel=-1;}refreshUI();}};
+$('bSwitch').onclick=()=>{const r=act(S,['T']);toast(r||'閘門切換了，看看虛線，路線變了');refreshUI();};
+function openCards(){
+  if(!S.cardOffer)return; const box=$('cList'); box.innerHTML='';
+  $('cTitle').textContent=`撐過第 ${S.wave} 波！選一張強化卡`;
+  S.cardOffer.forEach((id,k)=>{const b=document.createElement('button');b.className='card';
+    const x=document.createElement('b');x.textContent=CARDS[id].name;const y=document.createElement('span');y.textContent=CARDS[id].desc;b.append(x,y);
+    b.onclick=()=>{const r=act(S,['K',k]);hide('ovCard');if(r)toast(r);else toast(`拿到「${CARDS[id].name}」：${CARDS[id].desc}`);if(sel>=0&&S.towers.has(sel))openTowerPanel(sel);refreshUI();};
+    box.appendChild(b);});
+  show('ovCard');
+}
 $('bSpeed').onclick=()=>{speed=speed===1?2:speed===2?3:1;refreshUI();};
 $('bPause').onclick=()=>{paused=!paused;refreshUI();};
 $('bMenu').onclick=()=>{paused=true;refreshUI();show('ovMenu');};
@@ -1072,10 +1332,11 @@ function openTitle(){
   DIFFS.forEach((d,k)=>{const b=document.createElement('button');b.textContent=d.name;if(k===diff)b.className='on';b.onclick=()=>{diff=k;save.diff=k;persist();openTitle();};dr.appendChild(b);});
   const list=$('lvList'); list.innerHTML='';
   LEVELS.forEach((L,i)=>{
-    const open=i===0||cleared(i-1), st=save.stars[diff+':'+i]||0;
+    const open=i===0||(L.endless?cleared(4):cleared(i-1)), st=save.stars[diff+':'+i]||0;
     const b=document.createElement('button'); b.className='lvbtn'+(open?'':' lock');
-    const bk=save.best[diff+':'+i];const best=bk?`最佳行走距離 ${bk} 格`:(open?'這個難度還沒過關':'先過前一關');
-    b.innerHTML=`<span class="n">${i+1}</span><span class="d">${L.name}<small>${best}</small></span><span class="st">${open?'★'.repeat(st)+'☆'.repeat(3-st):'🔒'}</span>`;
+    const bk=save.best[diff+':'+i];
+    const best=L.endless?(bk?`最多撐過 ${bk} 波`:(open?'抽卡強化，比能撐幾波':'先過第 5 關')):(bk?`最佳行走距離 ${bk} 格`:(open?'這個難度還沒過關':'先過前一關'));
+    b.innerHTML=`<span class="n">${L.endless?'∞':i+1}</span><span class="d">${L.name}<small>${best}</small></span><span class="st">${open?(L.endless?'':'★'.repeat(st)+'☆'.repeat(3-st)):'🔒'}</span>`;
     b.onclick=()=>{if(!open)return; hide('ovTitle'); startLevel(i);};
     list.appendChild(b);
   });
@@ -1086,9 +1347,9 @@ function startLevel(i){
   S=newGame(i,diff); tool=null; sel=-1; selGate=null; paused=false; speed=1; hidePanel();
   fitCanvas(); buildTools();
   const L=S.L;
-  $('iTitle').textContent=`第 ${i+1} 關・${L.name}（${DIFFS[diff].name}）`;
+  $('iTitle').textContent=L.endless?`${L.name}（${DIFFS[diff].name}）`:`第 ${i+1} 關・${L.name}（${DIFFS[diff].name}）`;
   $('iHint').textContent=L.hint;
-  $('iInfo').textContent=`起始金幣 ${L.gold}・${L.waves.length} 波・回送門 ${L.gates} 扇・可用：${L.tools.map(k=>TOWERS[k].name).join('、')}`;
+  $('iInfo').textContent=`起始金幣 ${L.gold}・${L.endless?'波次無限':L.waves.length+' 波'}・回送門 ${L.gates} 扇${L.maxTowers?`・攻擊塔最多 ${L.maxTowers} 座`:''}・可用：${L.tools.map(k=>TOWERS[k].name).join('、')}`;
   paused=true; show('ovIntro');
   if(!save.seenHelp)show('ovHelp');
 }
@@ -1097,10 +1358,12 @@ function checkEvents(){
     const ev=S.events.shift();
     if(ev.startsWith('waveEnd')){if(!S.over)toast(`第 ${S.wave} 波擋下來了，獎勵 +${ev.split(':')[1]}`);}
     else if(ev.startsWith('early'))toast(`提早叫波，獎勵先拿 +${ev.split(':')[1]}，時間分會比較高`);
+    else if(ev==='cards'){openCards();}
     else if(ev==='win'||ev==='lose')showResult();
   }
 }
 function showResult(){
+  if(S.L.endless){showEndless();return;}
   const st=starsFor(S);
   if(S.won){
     const k=S.diff+':'+S.lv; save.stars[k]=Math.max(save.stars[k]||0,st);
@@ -1109,7 +1372,7 @@ function showResult(){
   }
   $('rTitle').textContent=S.won?'過關！':'防線被突破了';
   $('rStars').textContent=S.won?'★'.repeat(st)+'☆'.repeat(3-st):'☆☆☆';
-  $('rText').innerHTML=S.won?`剩下 ${S.lives} 條命・最長行走距離 ${S.bestRoute} 格<br>${st<3?'少漏幾隻就能拿三星（漏 2 條命以內）':(S.diff<3?`完美防守，可以到選關畫面換「${DIFFS[S.diff+1].name}」挑戰`:'地獄難度完美防守！')}`
+  $('rText').innerHTML=S.won?`剩下 ${S.lives} 條命・最長行走距離 ${S.bestRoute} 格<br>${st<3?'少漏幾隻就能拿三星（漏 2 條命以內）':(S.diff<4?`完美防守，可以到選關畫面換「${DIFFS[S.diff+1].name}」挑戰`:'惡夢難度完美防守！')}`
     :`撐到第 ${S.wave} 波。試試把迷宮拉長、多用回送門讓怪多繞一圈。`;
   $('rNext').style.display=S.won&&S.lv+1<LEVELS.length?'':'none';
   const sc=scoreOf(S), L=S.L;
@@ -1122,6 +1385,20 @@ function showResult(){
     $('rScore').style.display=''; $('rUpload').style.display='flex';
     $('rName').value=save.name||''; $('rUp').disabled=false; $('rUpMsg').textContent='';
   }else{$('rScore').style.display='none';$('rUpload').style.display='none';$('rUpMsg').textContent='';}
+  setTimeout(()=>show('ovRes'),500);
+}
+function showEndless(){
+  const k=S.diff+':'+S.lv; save.best[k]=Math.max(save.best[k]||0,S.paid); persist();
+  const sc=scoreOf(S);
+  $('rTitle').textContent='無盡模式結束'; $('rStars').textContent='∞';
+  $('rText').innerHTML=`撐過 <b>${S.paid}</b> 波・最長行走距離 ${S.bestRoute} 格・拿了 ${S.cards.length} 張卡<br>這個難度最多撐過 ${save.best[k]} 波`;
+  $('rNext').style.display='none';
+  $('rScore').innerHTML=`<div class="row"><span>撐過 ${S.paid} 波 × 1000</span><span>${sc.wave}</span></div>`+
+    `<div class="row"><span>路徑 ${S.bestRoute} 格 × 20</span><span>${sc.path}</span></div>`+
+    `<div class="row"><span>打倒 ${S.killed} 隻 × 2</span><span>${sc.kill}</span></div>`+
+    `<div class="row tot"><span>總分</span><span>${sc.total}</span></div>`;
+  $('rScore').style.display=''; $('rUpload').style.display='flex';
+  $('rName').value=save.name||''; $('rUp').disabled=false; $('rUpMsg').textContent='';
   setTimeout(()=>show('ovRes'),500);
 }
 // ---------- 排行榜（Firebase Realtime Database，走 REST，不用另外載套件）----------
@@ -1146,7 +1423,7 @@ $('rUp').onclick=async()=>{
   save.name=c.name; persist();
   $('rUp').disabled=true; $('rUpMsg').textContent='上傳中…';
   try{
-    const body={n:c.name,s:sc.total,l:S.lives,r:S.bestRoute,t:sc.sec,c:S.spent,g:JSON.stringify(S.log),at:{'.sv':'timestamp'}};
+    const body={n:c.name,s:sc.total,l:S.lives,r:S.bestRoute,t:sc.sec,c:S.spent,w:S.paid,g:JSON.stringify(S.log),at:{'.sv':'timestamp'}};
     const res=await fetch(`${LB_URL}/${S.lv}_${S.diff}.json`,{method:'POST',body:JSON.stringify(body)});
     if(!res.ok){let why='';try{why=(await res.json()).error||'';}catch(_){} throw new Error(res.status+(why?' '+why:''));}
     const j=await res.json(); lastUpload=key; save.mine=save.mine||[]; save.mine.push(j.name); persist();
@@ -1160,7 +1437,7 @@ $('lbClose').onclick=()=>{hide('ovLB');};
 let lbToken=0;
 function openLB(lv,d){
   show('ovLB');
-  const lvr=$('lbLv');lvr.innerHTML='';LEVELS.forEach((L,i)=>{const b=document.createElement('button');b.textContent=i+1;if(i===lv)b.className='on';b.onclick=()=>openLB(i,d);lvr.appendChild(b);});
+  const lvr=$('lbLv');lvr.innerHTML='';LEVELS.forEach((L,i)=>{const b=document.createElement('button');b.textContent=L.endless?'∞':i+1;if(i===lv)b.className='on';b.onclick=()=>openLB(i,d);lvr.appendChild(b);});
   const dr=$('lbDiff');dr.innerHTML='';DIFFS.forEach((D,k)=>{const b=document.createElement('button');b.textContent=D.name;if(k===d)b.className='on';b.onclick=()=>openLB(lv,k);dr.appendChild(b);});
   const box=$('lbList'); box.textContent='讀取中…'; const tok=++lbToken;
   fetch(`${LB_URL}/${lv}_${d}.json?orderBy=%22$key%22&limitToLast=300`).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(data=>{
@@ -1170,16 +1447,16 @@ function openLB(lv,d){
     for(const [id,v] of Object.entries(data||{})){if(!v||typeof v.s!=='number'||typeof v.g!=='string'||v.g.length>=200000)continue;
       const o=firstByLog.get(v.g);if(!o||id<o.id)firstByLog.set(v.g,Object.assign({id},v));}
     const rows=[...firstByLog.values()].sort((a,b)=>b.s-a.s);
-    if(!rows.length){box.textContent=`第 ${lv+1} 關（${DIFFS[d].name}）還沒有人上榜，過關後就能留名字。`;return;}
+    if(!rows.length){box.textContent=`${LEVELS[lv].endless?'無盡模式':'第 '+(lv+1)+' 關'}（${DIFFS[d].name}）還沒有人上榜，${LEVELS[lv].endless?'玩完':'過關'}後就能留名字。`;return;}
     box.textContent='驗證成績中…';
     const ok=[]; let bad=0, k=0;
     const step=()=>{ // 一筆一筆重播，不會卡住畫面
       if(tok!==lbToken)return;
-      if(k>=rows.length||ok.length>=20){render();return;}
+      if(k>=rows.length||ok.length>=(LEVELS[lv].endless?10:20)){render();return;}
       const v=rows[k++]; let good=false;
       try{const R=replay(lv,d,JSON.parse(v.g)),rs=R&&scoreOf(R);good=!!rs&&rs.total===v.s&&R.lives===v.l&&R.bestRoute===v.r;}catch(e){good=false;}
       if(good)ok.push(v);else bad++;
-      box.textContent=`驗證成績中… ${k}/${Math.min(rows.length,40)}`;
+      box.textContent=`驗證成績中… ${k}/${Math.min(rows.length,LEVELS[lv].endless?10:20)}`;
       setTimeout(step,0);
     };
     const render=()=>{
@@ -1189,7 +1466,7 @@ function openLB(lv,d){
         const a=document.createElement('span');a.className='rk';a.textContent=i+1;
         const b=document.createElement('span');b.className='nm';b.textContent=nm;
         const c=document.createElement('span');c.className='sc';c.textContent=v.s;
-        const e=document.createElement('div');e.className='dt';e.textContent=`剩 ${v.l} 命・路 ${v.r} 格・${v.t} 秒・花 ${v.c}`;
+        const e=document.createElement('div');e.className='dt';e.textContent=LEVELS[lv].endless?`撐過 ${v.w} 波・路 ${v.r} 格・${v.t} 秒`:`剩 ${v.l} 命・路 ${v.r} 格・${v.t} 秒・花 ${v.c}`;
         const wrap=document.createElement('div');wrap.style.cssText='display:flex;flex-wrap:wrap;width:100%;gap:0 8px';
         const top=document.createElement('div');top.style.cssText='display:flex;gap:8px;width:100%;align-items:center';top.append(a,b,c);wrap.append(top,e);row.append(wrap);box.appendChild(row);});
       if(bad){const n=document.createElement('div');n.className='upmsg';n.textContent=`有 ${bad} 筆成績重播對不上，沒有列出來`;box.appendChild(n);}
