@@ -59,6 +59,7 @@
   .row .lbl{font-size:15px;color:var(--ink2);margin-bottom:6px}
   .seg{display:flex;flex-wrap:wrap;gap:6px}
   .seg button{flex:1 1 auto;min-width:64px;padding:0 10px;font-size:15px}
+  .seg.keys button{flex:1 1 0;min-width:0;padding:0}
   .hidden{display:none !important}
 </style>
 </head>
@@ -80,7 +81,7 @@
       <button data-v="two">雙手（右音高、左音量）</button><button data-v="one">單手（張手出聲、握拳停）</button></div></div>
     <div class="row"><div class="lbl">音階吸附（開了比較不會走音）</div><div class="seg" data-k="scale">
       <button data-v="free">自由滑音</button><button data-v="chrom">半音</button><button data-v="major">大調</button><button data-v="minor">小調</button><button data-v="penta">五聲音階</button></div></div>
-    <div class="row"><div class="lbl">調</div><div class="seg" data-k="key">
+    <div class="row"><div class="lbl">調</div><div class="seg keys" data-k="key">
       <button data-v="0">C</button><button data-v="2">D</button><button data-v="4">E</button><button data-v="5">F</button><button data-v="7">G</button><button data-v="9">A</button><button data-v="11">B</button></div></div>
     <div class="row"><div class="lbl">音域</div><div class="seg" data-k="range">
       <button data-v="48,72">低 C3–C5</button><button data-v="60,84">中 C4–C6</button><button data-v="48,84">寬 C3–C6</button></div></div>
@@ -119,8 +120,8 @@ const Core = (() => {
   const SCALES = { chrom:[0,1,2,3,4,5,6,7,8,9,10,11], major:[0,2,4,5,7,9,11], minor:[0,2,3,5,7,8,10], penta:[0,2,4,7,9] };
   const midiToHz = m => 440 * Math.pow(2, (m - 69) / 12);
   const noteName = m => { const r = Math.round(m); const pc = ((r % 12) + 12) % 12; return { name: NAMES[pc], oct: Math.floor(r / 12) - 1, solfa: SOLFA[pc] }; };
-  // 螢幕高度比例 y(0=頂,1=底) → MIDI（上高下低，線性半音，頂與底各留 10%）
-  const ZONE_TOP = 0.10, ZONE_BOT = 0.90;
+  // 螢幕高度比例 y(0=頂,1=底) → MIDI（上高下低，線性半音，頂端留給音名顯示、底端留給按鈕）
+  const ZONE_TOP = 0.15, ZONE_BOT = 0.88;
   const yToMidi = (y, lo, hi) => { let t = (ZONE_BOT - y) / (ZONE_BOT - ZONE_TOP); t = Math.max(0, Math.min(1, t)); return lo + t * (hi - lo); };
   const midiToY = (m, lo, hi) => ZONE_BOT - (m - lo) / (hi - lo) * (ZONE_BOT - ZONE_TOP);
   const inScale = (m, scale, key) => scale === 'free' || SCALES[scale].includes((((Math.round(m) - key) % 12) + 12) % 12);
@@ -263,7 +264,12 @@ const modelReady = loadModel().then(() => {
   setStatus('手勢模型已就緒，按上面的按鈕開始', 'ok');
   console.log('hand model delegate', delegate);
   if (new URLSearchParams(location.search).has('selftest')) selfTest();
-}).catch(e => { modelErr = e; setStatus('手勢模型載入失敗（' + (e && e.message || e) + '），請檢查網路後重新整理。觸控模式仍可用。', 'err'); });
+}).catch(e => {
+  modelErr = e;
+  const gl = document.createElement('canvas').getContext('webgl2') || document.createElement('canvas').getContext('webgl');
+  setStatus(gl ? '手勢模型載入失敗（' + (e && e.message || e) + '），請檢查網路後重新整理。觸控模式仍可用。'
+               : '這個瀏覽器沒有開圖形加速（WebGL），手勢追蹤跑不動。請換 Chrome 開，或在 Chrome 設定開啟「使用圖形加速」。觸控模式仍可用。', 'err');
+});
 function setStatus(t, cls) { const s = $('status'); s.textContent = t; s.className = cls || ''; }
 
 async function selfTest() {
