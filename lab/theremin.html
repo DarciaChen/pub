@@ -701,7 +701,7 @@ function loopGuitar(now) {
 }
 function hudGuitar(list, now) {
   $('note').innerHTML = list[chordIdx].name + (strumFlash && now - strumFlash.t < 400 ? `<small>${strumFlash.dir === 'down' ? '下刷 ↓' : '上刷 ↑'}</small>` : '');
-  const loading = smpLoading && smpRaw === null ? '　（吉他音色載入中）' : '';
+  const loading = smpLoading && smpRaw === null ? '　（吉他音色載入中）' : smpRaw && !Object.keys(smpRaw).length ? '　（吉他取樣沒載到，先用合成音）' : smpBuf.size ? `　（真吉他音色 ${smpBuf.size} 音）` : '';
   $('sub').innerHTML = (useCam ? '右手快揮＝刷弦，捏指＝撥那條弦' : '右邊點弦＝撥弦，快滑＝刷弦') + loading;
   if (useCam) {
     const t = $('track');
