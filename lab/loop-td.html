@@ -232,8 +232,8 @@ const ENEMIES={
   g:{name:'岩石魔像王', hp:520, spd:0.72, armor:4, bounty:30, life:5, r:0.44, color:'#a0785a', heavy:true}
 };
 const GAP={s:0.9,r:0.55,b:1.4,g:1.5};
-// 怪不要太耐打：每隻血少一點，但數量多一點、走快一點、排得密一點；擊倒獎勵總額不變
-const TUNE={hp:0.78, count:1.4, spd:1.1, gap:0.8};
+// 怪的調整參數：12-29 只調血量（一次只動一個變量，方便測）
+const TUNE={hp:0.78, count:1, spd:1, gap:1};
 
 // 地圖：. 可蓋  , 只能走  # 岩石  S 入口  E 出口
 const LEVELS=[
@@ -682,7 +682,7 @@ function update(S,dt){
     else if(S.wave>=S.L.waves.length){S.over=true;S.won=true;S.events.push('win');}
   }
 }
-const STEP=1/60, GAMEVER=4;
+const STEP=1/60, GAMEVER=5;
 // 所有會改變局面的操作都走這裡，並記下「第幾格時間做了什麼」，排行榜用來重播驗證
 function act(S,a){
   let r=null; const c=a[0];
