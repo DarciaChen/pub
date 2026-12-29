@@ -750,6 +750,7 @@ $('parade').innerHTML=Object.keys(MON).map(k=>monImg(k,40)).join('');
 $('modal').addEventListener('pointerdown',e=>{if(e.target.id==='modal'&&!$('mbox').querySelector('#dY')&&!$('mbox').querySelector('#hgo'))closeModal();});
 layout();requestAnimationFrame(draw);
 if(QS.has('watch'))startGame('watch');
+if(DEBUG){const d=document.createElement('div');d.style.cssText='position:fixed;top:0;right:0;z-index:99;background:#000;padding:2px';d.innerHTML='<input id="dbgxy" size=5 placeholder="x,y"><button id="dbgb" style="min-height:20px;padding:2px 6px">點</button>';document.body.appendChild(d);$('dbgb').onclick=()=>{const [x,y]=$('dbgxy').value.split(',').map(Number);onTap(x,y);};}
 </script>
 </body>
 </html>
