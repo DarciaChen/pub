@@ -34,6 +34,7 @@ button:disabled{opacity:.42}
 button.main{background:var(--accent);color:#2a2310;font-weight:800}
 button.warn{background:#a8443a}
 #actions button{flex:1}
+#actions.multi{flex-wrap:wrap}#actions.multi button{flex:1 1 30%}
 .sheet{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;background:var(--panel);border-radius:18px 18px 0 0;
  padding:12px 12px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -8px 24px rgba(0,0,0,.5);display:none;z-index:20;max-height:86%;overflow:auto;border-top:2px solid #46604f}
 .sheet.show{display:block}
@@ -541,7 +542,7 @@ function renderActions(){
  if(!humanTurn()||G.busy){a.innerHTML=`<button disabled>${isAI(G.turn)?'電腦思考中…':'請稍候…'}</button>`;return;}
  const P=G.P[G.turn];
  if(G.phase==='pick'){a.innerHTML=`<button class="main" onclick="openPick()">選 3 顆骰子擲</button><button onclick="openHelp()">說明</button>`;return;}
- if(G.phase==='place'||G.phase==='trap'||G.phase==='spell'){a.innerHTML='';return;}
+ if(G.phase==='place'||G.phase==='trap'||G.phase==='spell')return;
  const canG=!G.gambled&&CRS.some(k=>P.pool[k]>=2);
  a.innerHTML=`<button onclick="openGamble()" ${canG?'':'disabled'}>金骰</button><button onclick="startTrap()" ${P.pool.T>=2?'':'disabled'}>放陷阱</button><button class="main" onclick="endTurn()">結束回合</button>`;
 }
@@ -571,7 +572,7 @@ async function useSkill(){
  const m=G.sel;if(!m||!canSkill(m))return;
  if(m.m==='firefly'){reveal(m);selectMon(m);return;}
  if(m.m==='sheep'){G.busy=true;hidePanel();refresh();await shock(m);G.busy=false;afterAction();return;}
- if(m.m==='mushroom'){G.phase='spell';hidePanel();refresh();setMsg('點紫框的敵人放魔法（2 格內）。');showPanel(`<div class="sk">選一個紫框目標</div><div class="row"><button onclick="deselect()">取消</button></div>`);return;}
+ if(m.m==='mushroom'){G.phase='spell';hidePanel();refresh();setMsg('點<b>紫框</b>的敵人放魔法（2 格內）。');$('actions').innerHTML=`<button onclick="deselect()">取消魔法</button>`;return;}
  if(m.m==='treant'){const b=bestPlacement(m.o,[I3V],0);G.place={kind:'grow',mon:m,ni:0,vi:b.vi,ax:b.ax,ay:b.ay};G.phase='place';hidePanel();placeSheet();refresh();}
 }
 function afterAction(){
@@ -589,7 +590,7 @@ async function onTap(x,y){
  const m=monAt(x,y);
  if(!humanTurn()){if(m)showPanel(monInfo(m)+`<div class="row"><button onclick="hidePanel()">收起</button></div>`);return;}
  if(G.phase==='place'){G.place.ax=x;G.place.ay=y;placeSheet();return;}
- if(G.phase==='trap'){if(canTrapAt(G.turn,x,y)){setTrap(G.turn,x,y);G.phase='act';closeSheet();refresh();hint();}return;}
+ if(G.phase==='trap'){if(canTrapAt(G.turn,x,y)){setTrap(G.turn,x,y);G.phase='act';refresh();hint();}return;}
  if(G.phase==='spell'){const t=m&&HL&&HL.spell&&HL.spell.find(c=>c.x===x&&c.y===y)?m:null;
   if(t){const a=G.sel;G.phase='act';G.busy=true;hidePanel();refresh();HOOK.fx({t:'zap',x:a.x,y:a.y});await doAttack(a,t,true);G.busy=false;afterAction();}return;}
  if(G.phase!=='act'){if(m)showPanel(monInfo(m)+`<div class="row"><button onclick="hidePanel()">收起</button></div>`);return;}
@@ -660,23 +661,24 @@ function startPlace(dieId){
 }
 function placeSheet(){
  const pl=G.place;const rel=pl.kind==='grow'?I3V[pl.vi]:NETV[pl.ni][pl.vi];const ok=canPlace(G.turn,absCells(rel,pl.ax,pl.ay));
- const title=pl.kind==='grow'?'古樹巨人長出 3 格通道':`攤開 ${MON[G.P[G.turn].dice[pl.die].m].n} 的骰子`;
- openSheet(`<h3>${title}</h3><div class="sub">點棋盤換位置${pl.kind==='summon'?'（怪獸站在你點的那格）':''}。綠色可以放，紅色不行：要貼著自己的主人或自己的通道，不能壓到別的格子。</div>
- <div class="row">${pl.kind==='summon'?`<button id="pPrev">◀ 形狀</button><button id="pNext">形狀 ▶</button>`:''}<button id="pRot">轉向</button></div>
- <div class="row" style="margin-top:8px"><button class="main" id="pOK" ${ok?'':'disabled'}>${ok?'就放這裡':'這裡放不了'}</button><button id="pCancel">${pl.kind==='summon'?'不召喚了':'取消'}</button></div>
- ${pl.kind==='summon'?`<div class="sub" style="margin-top:6px">形狀 ${pl.ni+1}/${NETV.length}　方向 ${pl.vi+1}/${NETV[pl.ni].length}</div>`:''}`);
- const s=$('sheet');s.style.maxHeight='40%';
- if($('pPrev')){$('pPrev').onclick=()=>{pl.ni=(pl.ni+NETV.length-1)%NETV.length;pl.vi=0;placeSheet();refresh();};$('pNext').onclick=()=>{pl.ni=(pl.ni+1)%NETV.length;pl.vi=0;placeSheet();refresh();};}
- $('pRot').onclick=()=>{const n=pl.kind==='grow'?I3V.length:NETV[pl.ni].length;pl.vi=(pl.vi+1)%n;placeSheet();refresh();};
- $('pCancel').onclick=()=>{G.place=null;G.phase='act';s.style.maxHeight='';closeSheet();refresh();hint();};
+ closeSheet();
+ const title=pl.kind==='grow'?'古樹巨人長出 3 格通道':`攤開 <b>${MON[G.P[G.turn].dice[pl.die].m].n}</b> 的骰子`;
+ setMsg(`${title}：點棋盤換位置${pl.kind==='summon'?'（怪獸站在點的那格）':''}。綠色能放，紅色不行（要貼著自己的主人或通道）。`);
+ const a=$('actions');a.classList.add('multi');
+ a.innerHTML=(pl.kind==='summon'?`<button id="pPrev">◀ 形狀</button><button id="pNext">形狀 ▶</button>`:'')+`<button id="pRot">轉向</button>
+ <button class="main" id="pOK" ${ok?'':'disabled'}>${ok?'就放這裡':'這裡放不了'}</button><button id="pCancel">${pl.kind==='summon'?'不召喚了':'取消'}</button>`;
+ if($('pPrev')){$('pPrev').onclick=()=>{pl.ni=(pl.ni+NETV.length-1)%NETV.length;pl.vi=0;placeSheet();};$('pNext').onclick=()=>{pl.ni=(pl.ni+1)%NETV.length;pl.vi=0;placeSheet();};}
+ $('pRot').onclick=()=>{const n=pl.kind==='grow'?I3V.length:NETV[pl.ni].length;pl.vi=(pl.vi+1)%n;placeSheet();};
+ const done=()=>{G.place=null;G.phase='act';a.classList.remove('multi');refresh();hint();layout();};
+ $('pCancel').onclick=done;
  $('pOK').onclick=()=>{const cells=absCells(rel,pl.ax,pl.ay);if(!canPlace(G.turn,cells))return;
   if(pl.kind==='summon')summon(G.turn,pl.die,cells,pl.ax,pl.ay);else grow(pl.mon,cells);
-  G.place=null;G.phase='act';s.style.maxHeight='';closeSheet();refresh();hint();if(pl.kind==='grow'&&alive(pl.mon))selectMon(pl.mon);};
- refresh();
+  done();if(pl.kind==='grow'&&alive(pl.mon))selectMon(pl.mon);};
+ computeHL();layout();
 }
-function startTrap(){G.phase='trap';G.sel=null;hidePanel();refresh();setMsg('點橘框的自己通道放陷阱（花 2 陷阱）。對手踩到受 20。');
- openSheet(`<h3>放陷阱</h3><div class="sub">點棋盤上橘框的格子。</div><div class="row"><button id="tCancel">取消</button></div>`);$('sheet').style.maxHeight='30%';
- $('tCancel').onclick=()=>{G.phase='act';$('sheet').style.maxHeight='';closeSheet();refresh();hint();};}
+function startTrap(){G.phase='trap';G.sel=null;hidePanel();refresh();setMsg('點<b>橘框</b>的自己通道放陷阱（花 2 陷阱），對手踩到受 20。');
+ $('actions').innerHTML=`<button id="tCancel">取消放陷阱</button>`;
+ $('tCancel').onclick=()=>{G.phase='act';refresh();hint();};}
 function openGamble(){
  const P=G.P[G.turn];const ks=CRS.filter(k=>P.pool[k]>=2);
  openSheet(`<h3>賭一把金骰</h3><div class="sub">押 2 個紋章擲金骰：3 面翻倍（拿回 4 個）、2 面拿回 2 個、1 面全沒。每回合一次。</div>
