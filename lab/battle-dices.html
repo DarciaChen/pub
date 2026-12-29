@@ -63,7 +63,7 @@ button.warn{background:#a8443a}
 #panel .t img{width:32px;height:32px}
 #panel .st{font-size:14px;margin:4px 0;color:var(--ink)}
 #panel .sk{font-size:13px;color:var(--ink2);margin-bottom:8px;line-height:18px}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:40;padding:16px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
 .modal.show{display:flex}
 .modal .box{background:var(--panel);border:2px solid #33416a;border-radius:16px;padding:16px;max-width:440px;width:100%;max-height:90%;overflow:auto}
 .modal h2{font-size:20px;margin-bottom:8px}
@@ -623,6 +623,7 @@ async function simGame(l0,l1){
 "use strict";
 /* ========== BROWSER UI ========== */
 const QS=new URLSearchParams(location.search);var DEBUG=QS.has("debug");
+if(QS.has('autohost')||QS.has('errlog')){const eb=document.createElement('div');eb.id='errbox';eb.style.cssText='position:fixed;left:0;bottom:0;z-index:99;color:#f88;font:11px monospace;max-width:100%;white-space:pre-wrap';window.addEventListener('DOMContentLoaded',()=>document.body.appendChild(eb));const add=m=>{eb.textContent+=m+'\n';};window.addEventListener('error',e=>add('ERR '+e.message+' @'+e.lineno));window.addEventListener('unhandledrejection',e=>add('REJ '+(e.reason&&e.reason.message||e.reason)));}
 const $=id=>document.getElementById(id);
 const IMG={},CAN={};
 const ARTIMG={};
@@ -1053,7 +1054,7 @@ $('modal').addEventListener('pointerdown',e=>{if(e.target.id==='modal'&&!$('mbox
 layout();requestAnimationFrame(draw);
 loadArt().then(()=>{if(QS.has('watch'))startGame('watch');else if(QS.has('autohost'))createRoom();else if(QS.get('room'))joinRoom(QS.get('room'));});
 if(QS.has('duotest')){document.body.innerHTML='<div style="display:flex;gap:4px;height:100vh;background:#000"><iframe id="fa" style="flex:1;border:0" src="?autohost=1"></iframe><iframe id="fb" style="flex:1;border:0"></iframe></div>';
- window.addEventListener('message',e=>{if(e.data&&e.data.bdRoom)document.getElementById('fb').src='?room='+e.data.bdRoom;});}
+ window.addEventListener('message',e=>{if(e.data&&e.data.bdRoom)document.getElementById('fb').src='?errlog=1&room='+e.data.bdRoom;});}
 if(DEBUG){const d=document.createElement('div');d.style.cssText='position:fixed;top:0;right:0;z-index:99;background:#000;padding:2px';d.innerHTML='<input id="dbgxy" size=5 placeholder="x,y"><button id="dbgb" style="min-height:20px;padding:2px 6px">點</button>';document.body.appendChild(d);$('dbgb').onclick=()=>{const [x,y]=$('dbgxy').value.split(',').map(Number);onTap(x,y);};}
 </script>
 </body>
