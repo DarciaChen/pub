@@ -26,10 +26,10 @@
   #stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;position:relative}
   canvas{display:block;touch-action:none}
   #cv{image-rendering:pixelated;border-radius:6px;border:4px solid #5c2f2b;box-shadow:0 0 0 2px #4a3019,0 8px 20px rgba(0,0,0,.35)}
-  #tools{display:flex;gap:5px;padding:6px 0 4px;overflow-x:auto;scrollbar-width:none}
+  #tools{display:flex;gap:3px;padding:6px 0 4px;overflow-x:auto;scrollbar-width:none}
   #tools::-webkit-scrollbar{display:none}
-  .tool{flex:1 0 48px;min-width:48px;background:linear-gradient(180deg,#4d6a52,#34493a);border:2px solid transparent;border-radius:10px;
-    color:var(--ink);padding:4px 2px 3px;text-align:center;font-size:12px;line-height:1.15;cursor:pointer}
+  .tool{flex:1 1 0;min-width:36px;background:linear-gradient(180deg,#4d6a52,#34493a);border:2px solid transparent;border-radius:10px;
+    color:var(--ink);padding:4px 1px 3px;text-align:center;font-size:11px;line-height:1.15;cursor:pointer;white-space:nowrap}
   .tool canvas{margin:0 auto 1px;image-rendering:pixelated}
   .tool .c{color:var(--accent);font-weight:700}
   .tool.sel{border-color:var(--accent);background:var(--btn2)}
@@ -148,6 +148,9 @@
   <p><b>升級分支</b>：攻擊塔升到 Lv3 後，可以二選一走 Lv4 分支（例如弓手選「連射」或「穿甲」）。兩座<b>相鄰、同種、同分支</b>的 Lv4 可以合成一座 Lv5 傳說塔，另一座會變回石牆。</p>
   <p><b>組合加成</b>：以塔為中心的九宮格（周圍 8 格，斜角也算）。蘑菇砲或弓手周圍有雪晶塔，打減速中的怪傷害 ×1.5；弓手周圍有風車塔射程 +0.6；弓手周圍每多一座弓手射速 +10%（最多 +30%）；雪晶塔周圍有雪晶塔減速時間 ×1.5。合成傳說塔還是要上下左右緊鄰。</p>
   <p><b>敲石頭</b>：點地圖上的石頭，確認後花 10 金幣把它敲掉，那格變成可以蓋塔的空地。</p>
+  <p><b>號角塔</b>：35 金幣，不攻擊，讓周圍九宮格的塔傷害 +25%（Lv2 +40%、Lv3 +60%）。重疊時只算最強的一座。</p>
+  <p><b>吞噬花</b>：25 金幣，攻擊弱，但最後一擊打倒一隻怪就傷害 +2%，最多 +200%（打倒 100 隻）。打倒 25、50、100 隻時會長大。</p>
+  <p>號角塔和吞噬花都算在攻擊塔上限裡。</p>
   <p><b>金幣樹</b>：40 金幣，不攻擊、會擋路。每波結束多給 8 金幣，升 Lv2（40）變 14、升 Lv3（80）變 22。</p>
   <p><b>第 6 關起</b>：<b>切換閘門</b>（藍色和橘色兩組，按一下兩組互換開關，每次 5 金幣，波次中冷卻 3 秒）、<b>泥地</b>（怪慢一半）、<b>加速帶</b>（怪快 1.6 倍）、部分關卡限制攻擊塔數量。這些都不能蓋塔。</p>
   <p><b>無盡模式</b>：過了第 5 關就開放。波次沒有盡頭，每撐過 5 波抽 3 張卡選 1 張，比能撐到第幾波。</p>
@@ -212,10 +215,12 @@ const LIFE0=20;
 
 const TOWERS={
   wall:  {name:'石牆',  cost:2,  color:'#9b958a', attack:false, desc:'只擋路，最便宜'},
-  arrow: {name:'松鼠弓手',  cost:15, color:'#5d9c4f', attack:true, dmg:5,  range:2.3, rate:0.55, ps:12, desc:'單體、射速快'},
+  arrow: {name:'松鼠弓手', short:'弓手',  cost:15, color:'#5d9c4f', attack:true, dmg:5,  range:2.3, rate:0.55, ps:12, desc:'單體、射速快'},
   frost: {name:'雪晶塔',  cost:20, color:'#4f95cc', attack:true, dmg:2,  range:2.1, rate:1.0,  ps:10, slow:0.45, slowDur:1.6, desc:'讓怪變慢'},
   cannon:{name:'蘑菇砲',  cost:28, color:'#b5653a', attack:true, dmg:15, range:2.6, rate:1.7,  ps:6, splash:1.0, desc:'範圍傷害'},
   repel: {name:'風車塔',cost:30, color:'#9563c4', attack:false, push:2, range:1.6, rate:5.0, desc:'吹風把怪往回推'},
+  horn:  {name:'號角塔',cost:35, color:'#feae34', attack:false, buff:[0.25,0.4,0.6], desc:'不攻擊，周圍九宮格的塔傷害提高'},
+  grow:  {name:'吞噬花',cost:25, color:'#b55088', attack:true, dmg:4, range:2.2, rate:0.7, ps:11, desc:'每打倒一隻怪就變強一點'},
   money: {name:'金幣樹',cost:40, color:'#e0b02a', attack:false, income:[8,14,22], desc:'不攻擊，每波結束多給金幣，也能擋路'},
   pick:  {name:'鋤頭',  cost:10, color:'#8b9bb4', attack:false, desc:'敲掉一顆石頭，變成可以蓋塔的空地'},
   gate:  {name:'回送門',cost:35, color:'#d46fb3', desc:'門＋落點，送怪回去'}
@@ -227,7 +232,7 @@ const BR={
   cannon:{A:{name:'毒孢子',desc:'中彈的怪中毒 3 秒'},B:{name:'巨蘑菇',desc:'爆炸範圍 ×1.6、傷害 ×1.3'},L:'蘑菇王'},
   repel:{A:{name:'龍捲風',desc:'多推 2 格，冷卻長 30%'},B:{name:'逆風',desc:'範圍內一直減速 35%，推 1 格'},L:'風暴風車'}
 };
-const SYN={shatter:'碎冰：周圍九宮格有雪晶塔，打減速中的怪傷害 ×1.5',tail:'順風：周圍九宮格有風車塔，射程 +0.6',volley:'齊射：周圍九宮格每多一座弓手，射速 +10%（最多 +30%）',reso:'共鳴：周圍九宮格有雪晶塔，減速時間 ×1.5'};
+const SYN={horn:'號角：周圍九宮格有號角塔，傷害提高（取最強的一座）',shatter:'碎冰：周圍九宮格有雪晶塔，打減速中的怪傷害 ×1.5',tail:'順風：周圍九宮格有風車塔，射程 +0.6',volley:'齊射：周圍九宮格每多一座弓手，射速 +10%（最多 +30%）',reso:'共鳴：周圍九宮格有雪晶塔，減速時間 ×1.5'};
 function around(S,i){const x=i%S.cols,y=(i/S.cols)|0,r=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=S.cols||ny>=S.rows)continue;r.push(ny*S.cols+nx);}return r;} // 九宮格周圍 8 格
 function neighbors(S,i){const x=i%S.cols,y=(i/S.cols)|0,r=[];for(const [dx,dy] of DIRS){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=S.cols||ny>=S.rows)continue;r.push(ny*S.cols+nx);}return r;}
 
@@ -243,47 +248,47 @@ const TUNE={hp:0.78, count:1, spd:1, gap:1};
 
 // 地圖：. 可蓋  , 只能走  # 岩石  S 入口  E 出口
 const LEVELS=[
- {name:'第一座迷宮', par:250, budget:520, gold:90, gates:0, hp:0.85, tools:['wall','arrow','money'],
+ {name:'第一座迷宮', par:250, budget:520, gold:90, gates:0, hp:0.85, tools:['wall','arrow','horn','grow','money'],
   hint:'用石牆和松鼠弓手排出彎彎曲曲的路，怪走越遠、塔打越久。路不能完全堵死。',
   map:['#####S######','............','............','............','............','............','............','............','............','............','............','............','............','............','............','............','######E#####'],
   waves:['s6','s9','r8','s10 r6','s14','b3 s8']},
- {name:'回送門', par:590, budget:650, gold:85, gates:1, hp:1.15, tools:['wall','arrow','frost','money','gate'],
+ {name:'回送門', par:590, budget:650, gold:85, gates:1, hp:1.15, tools:['wall','arrow','frost','horn','grow','money','gate'],
   hint:'回送門：先點一格放「門」，再點另一格放「落點」。怪踩到門會被送回落點，把你的迷宮再走一次。',
   map:['###S########','............','............','............','............','............','............','............','............','............','............','............','............','............','............','............','########E###'],
   waves:['s8','r10','s12','b4','s10 r8','b5 s6','r16','b6 s10']},
- {name:'碎石灘', par:980, budget:1100, gold:115, gates:1, hp:1.35, tools:['wall','arrow','frost','cannon','repel','money','gate'],
+ {name:'碎石灘', par:980, budget:1100, gold:115, gates:1, hp:1.35, tools:['wall','arrow','frost','cannon','repel','horn','grow','money','gate'],
   hint:'新塔：蘑菇砲打一片，風車塔把附近的怪沿來路吹回去。善用岩石少花石牆。',
   map:['S...........','...#....#...','............','.#....#...#.','............','....#.......','........#...','.#..........','......#...#.','............','...#....#...','............','.#...#....#.','............','...#...#....','.........#..','...........E'],
   waves:['s10','r12','b5','s14 r6','b6','s12 b4','r20','b8 s8','s16 r12','b10 r10']},
- {name:'雙生入口', par:870, budget:1240, gold:120, gates:2, hp:1.45, tools:['wall','arrow','frost','cannon','repel','money','gate'],
+ {name:'雙生入口', par:870, budget:1240, gold:120, gates:2, hp:1.45, tools:['wall','arrow','frost','cannon','repel','horn','grow','money','gate'],
   hint:'兩個入口、兩扇回送門。試著讓兩邊的怪都繞進同一個迴圈。',
   map:['#S########S#','............','............','............','............','............','............','............','............','............','............','............','............','............','............','............','######E#####'],
   waves:['s12','r14','b6','s16 r8','b8','r24','b8 s12','s20 r16','b12','b10 r20']},
- {name:'終局迴廊', par:1330, budget:1690, gold:160, gates:2, hp:1.45, tools:['wall','arrow','frost','cannon','repel','money','gate'],
+ {name:'終局迴廊', par:1330, budget:1690, gold:160, gates:2, hp:1.45, tools:['wall','arrow','frost','cannon','repel','horn','grow','money','gate'],
   hint:'最後一關有岩石魔像王：很硬、推不太動、漏掉扣 5 條命。把所有技巧都用上。',
   map:['#####S######','............','............','............','.####..####.','............','............','............','..###..###..','............','............','............','.####..####.','............','............','............','######E#####'],
   waves:['s10','r12','b5','s14 r10','b7','g1','r24 s10','b10 s12','s20 r20','b14','r30 b6','g2 b8']},
- {name:'閘門初見', par:910, budget:1170, gold:130, gates:1, hp:1.5, tools:['wall','arrow','frost','cannon','repel','money','gate'],
+ {name:'閘門初見', par:910, budget:1170, gold:130, gates:1, hp:1.5, tools:['wall','arrow','frost','cannon','repel','horn','grow','money','gate'],
   hint:'切換閘門：按下方「切換閘門」會關一邊、開另一邊（每次 5 金幣，波次中冷卻 3 秒）。等怪走進一邊再切，牠們就得掉頭繞到另一邊。',
   map:['#####S######','............','............','.....##.....','.....##.....','.....##.....','.....##.....','.....##.....','.....##.....','.....##.....','.....##.....','.....##.....','.....##.....','##1######2##','............','............','######E#####'],
   waves:['s14','r16','b7','s18 r10','b9','r26','b10 s14','s24 r18','b14','g1 b10']},
- {name:'雙閘迴廊', par:1050, budget:1300, gold:140, gates:1, hp:1.95, tools:['wall','arrow','frost','cannon','repel','money','gate'],
+ {name:'雙閘迴廊', par:1050, budget:1300, gold:140, gates:1, hp:1.95, tools:['wall','arrow','frost','cannon','repel','horn','grow','money','gate'],
   hint:'三道閘門一起切換，整條蛇形路線會左右翻面。抓準時機切，讓怪在迴廊裡來回走。',
   map:['S...........','............','............','2#########1#','............','............','............','#1#########2','............','............','............','2#########1#','............','............','............','............','...........E'],
   waves:['s16','r18','b8','s20 r12','b10','g1','r30 s12','b12 s16','s26 r22','g2 b10']},
- {name:'限塔挑戰', par:980, budget:1300, gold:150, gates:2, hp:1.45, maxTowers:10, tools:['wall','arrow','frost','cannon','repel','money','gate'],
+ {name:'限塔挑戰', par:980, budget:1300, gold:150, gates:2, hp:1.45, maxTowers:10, tools:['wall','arrow','frost','cannon','repel','horn','grow','money','gate'],
   hint:'這關最多 10 座攻擊塔（石牆不限）。靠升級分支、相鄰加成和合成傳說塔，用最少的塔打出最多傷害。',
   map:['#####S######','............','..#..#..#..#','............','............','.#..#..#..#.','............','............','..#..#..#..#','............','............','.#..#..#..#.','............','............','..#..#..#..#','............','######E#####'],
   waves:['b6','s20','b9','r24','b12','g1 s10','b14','r30 b8','b18','g2 b12']},
- {name:'泥沼', par:1120, budget:1430, gold:150, gates:2, hp:2.0, tools:['wall','arrow','frost','cannon','repel','money','gate'],
+ {name:'泥沼', par:1120, budget:1430, gold:150, gates:2, hp:2.0, tools:['wall','arrow','frost','cannon','repel','horn','grow','money','gate'],
   hint:'泥地讓怪慢一半，加速帶讓怪快 1.6 倍，兩種格子都不能蓋塔。把迷宮繞進泥地、避開加速帶。',
   map:['#####S######','............','............','mmmm....ffff','mmmm....ffff','mmmm....ffff','............','....mmmm....','....mmmm....','....mmmm....','............','ffff....mmmm','ffff....mmmm','ffff....mmmm','............','............','######E#####'],
   waves:['s18','r22','b9','s22 r14','b12','g1','r32 s14','b14 s18','s28 r24','b18','r36 b10','g2 b12']},
- {name:'終極機關', par:1330, budget:1950, gold:180, gates:2, hp:1.75, maxTowers:14, tools:['wall','arrow','frost','cannon','repel','money','gate'],
+ {name:'終極機關', par:1330, budget:1950, gold:180, gates:2, hp:1.75, maxTowers:14, tools:['wall','arrow','frost','cannon','repel','horn','grow','money','gate'],
   hint:'兩個入口、切換閘門、泥地、攻擊塔上限 14 座全部一起來，最後還有三隻岩石魔像王。',
   map:['#S########S#','............','............','2##########1','............','....mmmm....','....mmmm....','............','1##########2','............','....mmmm....','....mmmm....','............','2##########1','............','............','######E#####'],
   waves:['s20','r24','b10','s24 r16','b14','g2','r36 s16','b16 s20','s30 r28','b20','r40 b14','g3 b16']},
- {name:'無盡模式', endless:true, par:0, budget:0, gold:150, gates:2, hp:1.1, tools:['wall','arrow','frost','cannon','repel','money','gate'],
+ {name:'無盡模式', endless:true, par:0, budget:0, gold:150, gates:2, hp:1.1, tools:['wall','arrow','frost','cannon','repel','horn','grow','money','gate'],
   hint:'波次沒有盡頭，每撐過 5 波可以從 3 張卡選 1 張強化。比的是能撐到第幾波。',
   map:['#####S######','............','............','..#......#..','............','.....##.....','............','#..........#','............','...#....#...','............','.....##.....','............','.#........#.','............','............','######E#####'],
   waves:[]}
@@ -462,6 +467,7 @@ function towerStats(t,S){
     if(t.type==='cannon'){if(b==='A')st.poison=true;else{st.splash*=1.6;st.dmg*=1.3;}}
     if(t.type==='repel'){if(b==='A'){st.push+=2;st.rate*=1.3;}else{st.push=1;st.slowAura=0.35;}}
   }
+  if(t.type==='grow'){st.growB=Math.min(2,0.02*(t.kills||0));st.dmg*=1+st.growB;}
   if(t.lvl>=5){st.dmg*=2;st.range+=0.5;st.rate*=0.85;st.slowDur*=1.3;}
   const M=S&&S.mod; if(M){st.dmg*=1+(M.dmg[t.type]||0);st.range+=M.range||0;if(t.type==='cannon')st.splash*=1+(M.splash||0);if(t.type==='frost')st.slow=Math.min(0.8,st.slow+(M.slow||0));}
   if(S){const nb=around(S,t.i).map(j=>S.towers.get(j)).filter(Boolean);
@@ -470,6 +476,7 @@ function towerStats(t,S){
     if(t.type==='arrow'&&has('repel')){st.range+=0.6;st.syn.push('tail');}
     if(t.type==='arrow'){const n=Math.min(3,nb.filter(u=>u.type==='arrow').length);if(n){st.rate/=1+0.1*n;st.syn.push('volley');}}
     if(t.type==='frost'&&has('frost')){st.slowDur*=1.5;st.syn.push('reso');}
+    if(st.dmg&&t.type!=='horn'){let hb=0;for(const u of nb)if(u.type==='horn')hb=Math.max(hb,TOWERS.horn.buff[u.lvl-1]);if(hb){st.dmg*=1+hb;st.hornB=hb;st.syn.push('horn');}}
   }
   st.dmg=Math.round(st.dmg);
   return st;
@@ -579,6 +586,7 @@ function damage(S,e,dmg,o){
   if(!e.alive)return;
   const E=ENEMIES[e.t];
   if(o&&o.raw)e.hp-=dmg; else {e.hp-=o&&o.pierce?Math.max(1,dmg):Math.max(1,dmg-E.armor); e.hitT=0.12;}
+  if(e.hp<=0&&o&&o.src>=0){const g=S.towers.get(o.src);if(g&&g.type==='grow'){g.kills=(g.kills||0)+1;if([25,50,100].includes(g.kills))S.fx.push({k:'legend',x:cx(S,g.i)+0.5,y:cy(S,g.i)+0.5,t:0.8,T:0.8});}}
   if(e.hp<=0){e.alive=false; S.bank=(S.bank||0)+(E.heavy?E.bounty:E.bounty/TUNE.count); const gg=Math.floor(S.bank+1e-9); S.bank-=gg; S.gold+=gg; S.killed++;
     const parts=[];for(let k=0;k<10;k++){const a=Math.random()*6.283,v=1+Math.random()*2.2;parts.push([Math.cos(a)*v,Math.sin(a)*v-1.5,0.06+Math.random()*0.07]);}
     S.fx.push({k:'pop',x:e.x,y:e.y,t:0.7,T:0.7,c:E.color,txt:gg?'+'+gg:'',parts,big:E.heavy});}
@@ -629,7 +637,7 @@ function stepEnemy(S,e,dt){
   }
 }
 function stepTower(S,t,dt){
-  if(t.type==='wall'||t.type==='money')return;
+  if(t.type==='wall'||t.type==='money'||t.type==='horn')return;
   const st=towerStats(t,S), x=cx(S,t.i)+0.5, y=cy(S,t.i)+0.5, r2=st.range*st.range;
   if(st.slowAura){for(const e of S.enemies)if(e.alive&&(e.x-x)**2+(e.y-y)**2<=r2){if(e.slowT<=0)e.slowF=0;e.slowT=Math.max(e.slowT,0.15);e.slowF=Math.max(e.slowF,st.slowAura);}}
   if(t.cd>0){t.cd-=dt;return;}
@@ -651,7 +659,7 @@ function stepTower(S,t,dt){
   t.aim=Math.atan2(best.y-y,best.x-x); t.cd=st.rate; t.fireT=0.15;
   t.n=(t.n||0)+1;
   S.shots.push({type:t.type,x,y,x0:x,y0:y,d0:Math.sqrt((best.x-x)**2+(best.y-y)**2)||1,e:best,tx:best.x,ty:best.y,spd:st.ps,dmg:st.dmg,splash:st.splash,slow:st.slow,slowDur:st.slowDur,
-    pierce:st.pierce,shatter:st.shatter,poison:st.poison,freeze:st.freeze&&t.n%3===0?st.freeze:0,lvl:t.lvl});
+    pierce:st.pierce,shatter:st.shatter,poison:st.poison,freeze:st.freeze&&t.n%3===0?st.freeze:0,lvl:t.lvl,src:t.i});
 }
 function stepShot(S,s,dt){
   if(s.e&&s.e.alive){s.tx=s.e.x;s.ty=s.e.y;}
@@ -665,7 +673,7 @@ function stepShot(S,s,dt){
   }else if(s.e&&s.e.alive){
     if(s.slow){if(s.e.slowT<=0)s.e.slowF=0;s.e.slowT=s.slowDur;s.e.slowF=Math.max(s.e.slowF,s.slow);}
     if(s.freeze)s.e.stunT=ENEMIES[s.e.t].heavy?s.freeze/2:s.freeze;
-    damage(S,s.e,s.shatter&&s.e.slowT>0?s.dmg*1.5:s.dmg,{pierce:s.pierce});
+    damage(S,s.e,s.shatter&&s.e.slowT>0?s.dmg*1.5:s.dmg,{pierce:s.pierce,src:s.type==='grow'?s.src:-1});
     S.fx.push({k:s.slow?'frostHit':'hit',x:s.tx,y:s.ty,t:0.2,T:0.2});
   }
   return false;
@@ -696,7 +704,7 @@ function update(S,dt){
     else if(S.wave>=S.L.waves.length){S.over=true;S.won=true;S.events.push('win');}
   }
 }
-const STEP=1/60, GAMEVER=7;
+const STEP=1/60, GAMEVER=8;
 // 所有會改變局面的操作都走這裡，並記下「第幾格時間做了什麼」，排行榜用來重播驗證
 function act(S,a){
   let r=null; const c=a[0];
@@ -894,6 +902,25 @@ function sprRepel(lv,f){const p=PX(16,24);base(p);
   for(const [ax,ay] of arms){for(let k=1;k<=6;k++){const c=k>=5?'R':'W';put(p,hx+ax*k,hy+ay*k,c);put(p,hx+ax*k+(ay?1:0)*(ax?0:1),hy+ay*k+(ax?1:0)*(ay?0:1),c);if(ax&&ay)put(p,hx+ax*k+1,hy+ay*k,c);}}
   put(p,hx,hy,'y');
   return outline(p);}
+// 號角塔：木台上一支銅號角＋小旗
+function sprHorn(lv,f){const p=PX(16,24);base(p);
+  rect(p,4,15,8,6,'t');rect(p,5,16,6,1,'B',false);
+  line(p,8,15,8,4,'b');
+  shape(p,(x,y)=>{if(y<7||y>12)return false;const w=(x-3)*0.45;return x>=3&&x<=13&&Math.abs(y-9.5)<=1+w*0.6?(13-x)*0.04:false;},'a');
+  put(p,13,8,'y');put(p,13,11,'O');
+  const fc=lv>=3?'R':lv>=2?'v':'U';rect(p,9,1+f%2,5,3,fc,false);put(p,9,1+f%2,'w');
+  return outline(p);}
+// 吞噬花：成長越多花越大、葉子越多
+function sprGrow(stage,f){const p=PX(16,24);base(p);
+  rect(p,7,13,2,8,'h');
+  if(stage>=1){ellipse(p,4.5,17,2.6,1.3,'G');}
+  if(stage>=2){ellipse(p,11.5,15,2.6,1.3,'G');}
+  const r=3.3+stage*0.7, open=f%2?1:0;
+  ellipse(p,8,9,r,r*0.85,'P');
+  rect(p,8-r+1.5,9-open,r*2-3,1.2+open,'k',false);
+  for(let k=0;k<3;k++){put(p,6+k*2,9-open-1,'w');put(p,6+k*2,10+open,'w');}
+  if(stage>=3){put(p,8,9-r,'y');put(p,5,9-r+1,'y');put(p,11,9-r+1,'y');}
+  return outline(p);}
 // 金幣樹：小樹＋掛著金幣，等級越高金幣越多
 function sprMoney(lv,f){const p=PX(16,24);base(p);
   rect(p,7,13,2,8,'t');put(p,6,20,'t');put(p,9,20,'t');
@@ -1005,6 +1032,8 @@ function towerImg(type,lvl,t,face){
     return spr('repel'+lvl+f,()=>sprRepel(lvl,f));}
   if(type==='gate'){const f=Math.floor(NOW*8)%6;return spr('gate'+f,()=>sprGate(f));}
   if(type==='pick')return spr('pick',sprPick);
+  if(type==='horn'){const f=Math.floor(NOW*2)%2;return spr('horn'+lvl+f,()=>sprHorn(lvl,f));}
+  if(type==='grow'){const k=t?(t.kills||0):0,sg=k>=100?3:k>=50?2:k>=25?1:0,f=t&&t.fireT>0?1:0;return spr('grow'+sg+f,()=>sprGrow(sg,f));}
   if(type==='money'){const f=Math.floor(NOW*2)%3;return spr('money'+lvl+f,()=>sprMoney(lvl,f));}
 }
 function drawTowerIcon(C,type,x,y,s,lvl,aim,t){ // x,y = 格子中心；s = 格子大小
@@ -1109,6 +1138,7 @@ function drawShots(){
       const rem=Math.hypot(s.tx-s.x,s.ty-s.y),p=Math.max(0,Math.min(1,1-rem/s.d0)),h=Math.sin(Math.PI*p)*cell*0.7;
       shadow(ctx,X,Y,P*3);blit(ctx,spr('spore',sprSpore),X,Y-h+P*3.5,P);
     }else if(s.type==='frost'){blit(ctx,spr('ice',sprIce),X,Y+P*2.5,P);}
+    else if(s.type==='grow'){blit(ctx,spr('sparkP',()=>sprSpark('P')),X,Y+P*2.5,P);}
     else blit(ctx,spr('acorn',sprAcorn),X,Y+P*3,P);
   }
 }
@@ -1197,7 +1227,7 @@ function buildTools(){
     c.width=s*dp;c.height=s*dp;c.style.width=s+'px';c.style.height=s+'px';
     const cc=c.getContext('2d');cc.scale(dp,dp);cc.imageSmoothingEnabled=false;drawTowerIcon(cc,k,s/2,s-1-8*1.25,20,1);
     b.appendChild(c);
-    const n=document.createElement('div');n.textContent=D.name;b.appendChild(n);
+    const n=document.createElement('div');n.textContent=D.short||D.name;b.appendChild(n);
     const p=document.createElement('div');p.className='c';b.appendChild(p);
     b.onclick=()=>{selectTool(tool===k?null:k);};
     box.appendChild(b);
@@ -1268,10 +1298,12 @@ function openTowerPanel(i){
   sel=i; selGate=null; const t=S.towers.get(i), D=TOWERS[t.type], st=towerStats(t,S);
   let line='';
   if(t.type==='wall')line='只擋路。可以直接改建成攻擊塔，只補差價。';
+  else if(t.type==='horn')line=`周圍九宮格的塔傷害 +${Math.round(TOWERS.horn.buff[t.lvl-1]*100)}%${t.lvl<MAXLV?`（升級後 +${Math.round(TOWERS.horn.buff[t.lvl]*100)}%）`:''}。好幾座號角塔重疊時取最強的一座`;
   else if(t.type==='money')line=`每波結束 +${TOWERS.money.income[t.lvl-1]} 金幣${t.lvl<MAXLV?`（升級後 +${TOWERS.money.income[t.lvl]}）`:''}`;
   else if(t.type==='repel')line=`吹回 ${st.push} 格・範圍 ${st.range.toFixed(1)}・每 ${st.rate.toFixed(1)} 秒`;
   else if(st.aura)line=`寒霧：範圍 ${st.range.toFixed(1)} 內全部減速 ${Math.round(st.slow*100)}%，每 ${st.rate.toFixed(1)} 秒各受 ${st.dmg} 傷害`;
   else line=`傷害 ${st.dmg}・範圍 ${st.range.toFixed(1)}・每 ${st.rate.toFixed(2)} 秒${st.slow?`・減速 ${Math.round(st.slow*100)}%`:''}${st.splash?'・範圍爆炸':''}`;
+  if(t.type==='grow')line+=`<br>已打倒 ${t.kills||0} 隻，傷害 +${Math.round(Math.min(2,0.02*(t.kills||0))*100)}%（每隻 +2%，最多 +200%）`;
   if(t.lvl>=4&&BR[t.type])line+=`<br>${BR[t.type][t.br].name}：${BR[t.type][t.br].desc}${t.lvl===5?'（傳說：傷害 ×2、射程 +0.5）':''}`;
   const syn=st.syn&&st.syn.length?`<div class="syn">${st.syn.map(k=>SYN[k]).join('<br>')}</div>`:'';
   let btn='', note='';
