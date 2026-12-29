@@ -590,7 +590,7 @@ cv.addEventListener('pointerdown',e=>{
 async function onTap(x,y){
  const m=monAt(x,y);
  if(!humanTurn()){if(m)showPanel(monInfo(m)+`<div class="row"><button onclick="hidePanel()">收起</button></div>`);return;}
- if(G.phase==='place'){G.place.ax=x;G.place.ay=y;placeSheet();return;}
+ if(G.phase==='place'){G.place.ax=x;G.place.ay=y;snapPlace(G.place,'tap');placeSheet();return;}
  if(G.phase==='trap'){if(canTrapAt(G.turn,x,y)){setTrap(G.turn,x,y);G.phase='act';refresh();hint();}return;}
  if(G.phase==='spell'){const t=m&&HL&&HL.spell&&HL.spell.find(c=>c.x===x&&c.y===y)?m:null;
   if(t){const a=G.sel;G.phase='act';G.busy=true;hidePanel();refresh();HOOK.fx({t:'zap',x:a.x,y:a.y});await doAttack(a,t,true);G.busy=false;afterAction();}return;}
@@ -660,6 +660,16 @@ function startPlace(dieId){
  if(!b){alertBox('沒有地方可以鋪','這顆骰子找不到可以攤開的位置，這次召喚不了。');G.phase='act';G.busy=false;closeSheet();refresh();return;}
  G.place={kind:'summon',die:dieId,ni:b.ni,vi:b.vi,ax:b.ax,ay:b.ay};G.phase='place';G.busy=false;placeSheet();refresh();
 }
+function plVars(pl){return pl.kind==='grow'?I3V:NETV[pl.ni];}
+function plOK(pl,vi,ax,ay){return canPlace(G.turn,absCells(plVars(pl)[vi],ax,ay));}
+function snapPlace(pl,mode){ // mode: 'tap' | 'rot' | 'shape'
+ const vs=plVars(pl);
+ if(plOK(pl,pl.vi,pl.ax,pl.ay))return;
+ if(mode!=='rot')for(let v=0;v<vs.length;v++)if(plOK(pl,v,pl.ax,pl.ay)){pl.vi=v;return;}
+ if(mode==='tap')return;
+ const cand=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)cand.push([man(x,y,pl.ax,pl.ay),x,y]);cand.sort((a,b)=>a[0]-b[0]);
+ for(const [,x,y] of cand){const order=mode==='rot'?[pl.vi]:vs.map((_,i)=>i);for(const v of order)if(plOK(pl,v,x,y)){pl.vi=v;pl.ax=x;pl.ay=y;return;}}
+}
 function placeSheet(){
  const pl=G.place;const rel=pl.kind==='grow'?I3V[pl.vi]:NETV[pl.ni][pl.vi];const ok=canPlace(G.turn,absCells(rel,pl.ax,pl.ay));
  closeSheet();
@@ -668,8 +678,8 @@ function placeSheet(){
  const a=$('actions');a.classList.add('multi');
  a.innerHTML=(pl.kind==='summon'?`<button id="pPrev">◀ 形狀</button><button id="pNext">形狀 ▶</button>`:'')+`<button id="pRot">轉向</button>
  <button class="main" id="pOK" ${ok?'':'disabled'}>${ok?'就放這裡':'這裡放不了'}</button><button id="pCancel">${pl.kind==='summon'?'不召喚了':'取消'}</button>`;
- if($('pPrev')){$('pPrev').onclick=()=>{pl.ni=(pl.ni+NETV.length-1)%NETV.length;pl.vi=0;placeSheet();};$('pNext').onclick=()=>{pl.ni=(pl.ni+1)%NETV.length;pl.vi=0;placeSheet();};}
- $('pRot').onclick=()=>{const n=pl.kind==='grow'?I3V.length:NETV[pl.ni].length;pl.vi=(pl.vi+1)%n;placeSheet();};
+ if($('pPrev')){$('pPrev').onclick=()=>{pl.ni=(pl.ni+NETV.length-1)%NETV.length;pl.vi=0;snapPlace(pl,'shape');placeSheet();};$('pNext').onclick=()=>{pl.ni=(pl.ni+1)%NETV.length;pl.vi=0;snapPlace(pl,'shape');placeSheet();};}
+ $('pRot').onclick=()=>{const n=plVars(pl).length;pl.vi=(pl.vi+1)%n;snapPlace(pl,'rot');placeSheet();};
  const done=()=>{G.place=null;G.phase='act';a.classList.remove('multi');refresh();hint();layout();};
  $('pCancel').onclick=done;
  $('pOK').onclick=()=>{const cells=absCells(rel,pl.ax,pl.ay);if(!canPlace(G.turn,cells))return;
