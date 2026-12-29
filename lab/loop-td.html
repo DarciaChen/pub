@@ -119,7 +119,6 @@
   <div id="tools"></div>
   <div id="actions">
     <button class="main" id="bWave">開始第 1 波</button>
-    <button id="bSwitch" style="display:none">切換閘門</button>
     <button id="bSpeed">1x</button>
     <button id="bPause">⏸</button>
   </div>
@@ -149,10 +148,10 @@
   <p><b>組合加成</b>：以塔為中心的九宮格（周圍 8 格，斜角也算）。蘑菇砲或弓手周圍有雪晶塔，打減速中的怪傷害 ×1.5；弓手周圍有風車塔射程 +0.6；弓手周圍每多一座弓手射速 +10%（最多 +30%）；雪晶塔周圍有雪晶塔減速時間 ×1.5。合成傳說塔還是要上下左右緊鄰。</p>
   <p><b>敲石頭</b>：點地圖上的石頭，確認後花 10 金幣把它敲掉，那格變成可以蓋塔的空地。</p>
   <p><b>號角塔</b>：35 金幣，不攻擊，讓周圍九宮格的塔傷害 +25%（Lv2 +40%、Lv3 +60%）。重疊時只算最強的一座。</p>
-  <p><b>吞噬花</b>：25 金幣，攻擊弱，但最後一擊打倒一隻怪就傷害 +2%，最多 +200%（打倒 100 隻）。打倒 25、50、100 隻時會長大。</p>
+  <p><b>吞噬花</b>：25 金幣，最後一擊打倒一隻怪就傷害 +2%，沒有上限。打得越多，花長得越大。</p>
   <p>號角塔和吞噬花都算在攻擊塔上限裡。</p>
   <p><b>金幣樹</b>：40 金幣，不攻擊、會擋路。每波結束多給 8 金幣，升 Lv2（40）變 14、升 Lv3（80）變 22。</p>
-  <p><b>第 6 關起</b>：<b>切換閘門</b>（藍色和橘色兩組，按一下兩組互換開關，每次 5 金幣，波次中冷卻 3 秒）、<b>泥地</b>（怪慢一半）、<b>加速帶</b>（怪快 1.6 倍）、部分關卡限制攻擊塔數量。這些都不能蓋塔。</p>
+  <p><b>第 6 關起</b>：<b>切換閘門</b>（藍色和橘色兩組，點閘門格子確認後兩組互換開關，每次 5 金幣，波次中冷卻 3 秒）、<b>泥地</b>（怪慢一半）、<b>加速帶</b>（怪快 1.6 倍）、部分關卡限制攻擊塔數量。這些都不能蓋塔。</p>
   <p><b>無盡模式</b>：過了第 5 關就開放。波次沒有盡頭，每撐過 5 波抽 3 張卡選 1 張，比能撐到第幾波。</p>
   <div class="btnrow"><button id="bHelpOk" class="main">知道了</button></div>
 </div></div>
@@ -217,7 +216,7 @@ const TOWERS={
   wall:  {name:'石牆',  cost:2,  color:'#9b958a', attack:false, desc:'只擋路，最便宜'},
   arrow: {name:'松鼠弓手', short:'弓手',  cost:15, color:'#5d9c4f', attack:true, dmg:5,  range:2.3, rate:0.55, ps:12, desc:'單體、射速快'},
   frost: {name:'雪晶塔',  cost:20, color:'#4f95cc', attack:true, dmg:2,  range:2.1, rate:1.0,  ps:10, slow:0.45, slowDur:1.6, desc:'讓怪變慢'},
-  cannon:{name:'蘑菇砲',  cost:28, color:'#b5653a', attack:true, dmg:15, range:2.6, rate:1.7,  ps:6, splash:1.0, desc:'範圍傷害'},
+  cannon:{name:'蘑菇砲',  cost:28, color:'#b5653a', attack:true, dmg:15, range:2.6, rate:1.7,  ps:6, splash:1.0, desc:'炸開來，落點那格和前後左右都受傷'},
   repel: {name:'風車塔',cost:30, color:'#9563c4', attack:false, push:2, range:1.6, rate:5.0, desc:'吹風把怪往回推'},
   horn:  {name:'號角塔',cost:35, color:'#feae34', attack:false, buff:[0.25,0.4,0.6], desc:'不攻擊，周圍九宮格的塔傷害提高'},
   grow:  {name:'吞噬花',cost:25, color:'#b55088', attack:true, dmg:7, range:2.2, rate:0.7, ps:11, desc:'每打倒一隻怪就變強一點'},
@@ -229,7 +228,7 @@ const MAXLV=3; // 一般升級到 3，之後選分支到 4，兩座同分支相�
 const BR={
   arrow:{A:{name:'連射手',desc:'射速加倍'},B:{name:'穿甲手',desc:'無視護甲，傷害 ×1.6'},L:'神射松鼠'},
   frost:{A:{name:'冰封',desc:'每 3 發凍住怪 0.8 秒'},B:{name:'寒霧',desc:'不射擊，範圍內全部減速並受傷'},L:'永凍冰晶'},
-  cannon:{A:{name:'毒孢子',desc:'中彈的怪中毒 3 秒'},B:{name:'巨蘑菇',desc:'爆炸範圍 ×1.6、傷害 ×1.3'},L:'蘑菇王'},
+  cannon:{A:{name:'毒孢子',desc:'中彈的怪中毒 3 秒'},B:{name:'巨蘑菇',desc:'爆炸範圍多一圈（菱形）、傷害 ×1.3'},L:'蘑菇王'},
   repel:{A:{name:'龍捲風',desc:'多推 2 格，冷卻長 30%'},B:{name:'逆風',desc:'範圍內一直減速 35%，推 1 格'},L:'風暴風車'}
 };
 const SYN={horn:'號角：周圍九宮格有號角塔，傷害提高（取最強的一座）',shatter:'碎冰：周圍九宮格有雪晶塔，打減速中的怪傷害 ×1.5',tail:'順風：周圍九宮格有風車塔，射程 +0.6',volley:'齊射：周圍九宮格每多一座弓手，射速 +10%（最多 +30%）',reso:'共鳴：周圍九宮格有雪晶塔，減速時間 ×1.5'};
@@ -269,7 +268,7 @@ const LEVELS=[
   map:['#####S######','............','............','............','.####..####.','............','............','............','..###..###..','............','............','............','.####..####.','............','............','............','######E#####'],
   waves:['s10','r12','b5','s14 r10','b7','g1','r24 s10','b10 s12','s20 r20','b14','r30 b6','g2 b8']},
  {name:'閘門初見', par:910, budget:1170, gold:130, gates:1, hp:1.5, tools:['wall','arrow','frost','cannon','repel','horn','grow','money','gate'],
-  hint:'切換閘門：按下方「切換閘門」會關一邊、開另一邊（每次 5 金幣，波次中冷卻 3 秒）。等怪走進一邊再切，牠們就得掉頭繞到另一邊。',
+  hint:'切換閘門：點任一個閘門格子、確認花費，就會關一邊、開另一邊（每次 5 金幣，波次中冷卻 3 秒）。等怪走進一邊再切，牠們就得掉頭繞到另一邊。',
   map:['#####S######','............','............','.....##.....','.....##.....','.....##.....','.....##.....','.....##.....','.....##.....','.....##.....','.....##.....','.....##.....','.....##.....','##1######2##','............','............','######E#####'],
   waves:['s14','r16','b7','s18 r10','b9','r26','b10 s14','s24 r18','b14','g1 b10']},
  {name:'雙閘迴廊', par:1050, budget:1300, gold:140, gates:1, hp:1.95, tools:['wall','arrow','frost','cannon','repel','horn','grow','money','gate'],
@@ -467,7 +466,7 @@ function towerStats(t,S){
     if(t.type==='cannon'){if(b==='A')st.poison=true;else{st.splash*=1.6;st.dmg*=1.3;}}
     if(t.type==='repel'){if(b==='A'){st.push+=2;st.rate*=1.3;}else{st.push=1;st.slowAura=0.35;}}
   }
-  if(t.type==='grow'){st.growB=Math.min(2,0.02*(t.kills||0));st.dmg*=1+st.growB;}
+  if(t.type==='grow'){st.growB=0.02*(t.kills||0);st.dmg*=1+st.growB;} // 不設上限
   if(t.lvl>=5){st.dmg*=2;st.range+=0.5;st.rate*=0.85;st.slowDur*=1.3;}
   const M=S&&S.mod; if(M){st.dmg*=1+(M.dmg[t.type]||0);st.range+=M.range||0;if(t.type==='cannon')st.splash*=1+(M.splash||0);if(t.type==='frost')st.slow=Math.min(0.8,st.slow+(M.slow||0));}
   if(S){const nb=around(S,t.i).map(j=>S.towers.get(j)).filter(Boolean);
@@ -666,10 +665,12 @@ function stepShot(S,s,dt){
   const dx=s.tx-s.x, dy=s.ty-s.y, d=Math.sqrt(dx*dx+dy*dy), mv=s.spd*dt;
   if(d>mv){s.x+=dx/d*mv;s.y+=dy/d*mv;return true;}
   if(s.splash){
-    for(const e of S.enemies)if(e.alive&&(e.x-s.tx)**2+(e.y-s.ty)**2<=s.splash*s.splash){
+    // 爆炸範圍：落點那格＋前後左右（十字），巨蘑菇再往外一圈（菱形）
+    const bx=Math.floor(s.tx),by=Math.floor(s.ty),rr=Math.max(1,Math.round(s.splash));
+    for(const e of S.enemies)if(e.alive&&Math.abs(Math.floor(e.x)-bx)+Math.abs(Math.floor(e.y)-by)<=rr){
       damage(S,e,s.shatter&&e.slowT>0?s.dmg*1.5:s.dmg);
       if(s.poison&&e.alive){e.poisonT=3;e.poisonDps=Math.max(e.poisonDps||0,s.dmg*0.3);}}
-    S.fx.push({k:'boom',x:s.tx,y:s.ty,t:0.4,T:0.4,r:s.splash});
+    S.fx.push({k:'blast',x:bx,y:by,t:0.4,T:0.4,rr});
   }else if(s.e&&s.e.alive){
     if(s.slow){if(s.e.slowT<=0)s.e.slowF=0;s.e.slowT=s.slowDur;s.e.slowF=Math.max(s.e.slowF,s.slow);}
     if(s.freeze)s.e.stunT=ENEMIES[s.e.t].heavy?s.freeze/2:s.freeze;
@@ -704,7 +705,7 @@ function update(S,dt){
     else if(S.wave>=S.L.waves.length){S.over=true;S.won=true;S.events.push('win');}
   }
 }
-const STEP=1/60, GAMEVER=10;
+const STEP=1/60, GAMEVER=11;
 // 所有會改變局面的操作都走這裡，並記下「第幾格時間做了什麼」，排行榜用來重播驗證
 function act(S,a){
   let r=null; const c=a[0];
@@ -761,14 +762,18 @@ function cleared(i){return Object.keys(save.stars).some(k=>(k===String(i)||k.end
 function persist(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save));}catch(e){}}
 
 function toast(t){msg=t;msgT=2.2;}
+const MARGIN={x:0.25,t:0.75,b:0.2}; let OX=0, OY=0;
 function fitCanvas(){
   if(!S)return;
   const st=$('stage'), w=st.clientWidth, h=st.clientHeight;
   dpr=Math.min(3,window.devicePixelRatio||1);
   // 讓每格是 8 的倍數個實體像素，像素圖才不會糊（格子變小後 16 的倍數會縮太多）
-  const dev=Math.max(16,Math.floor(Math.min(w/S.cols,h/S.rows)*dpr/8)*8); cell=dev/dpr;
-  cv.style.width=cell*S.cols+'px'; cv.style.height=cell*S.rows+'px';
-  cv.width=cell*S.cols*dpr; cv.height=cell*S.rows*dpr; terrCache=null;
+  // 四周留邊，最上排的塔、怪、血條才不會被切掉
+  const dev=Math.max(16,Math.floor(Math.min(w/(S.cols+2*MARGIN.x),h/(S.rows+MARGIN.t+MARGIN.b))*dpr/8)*8); cell=dev/dpr;
+  OX=Math.round(MARGIN.x*dev)/dpr; OY=Math.round(MARGIN.t*dev)/dpr;
+  const CW=cell*S.cols+2*OX, CH=cell*S.rows+OY+Math.round(MARGIN.b*dev)/dpr;
+  cv.style.width=CW+'px'; cv.style.height=CH+'px';
+  cv.width=Math.round(CW*dpr); cv.height=Math.round(CH*dpr); terrCache=null;
 }
 window.addEventListener('resize',()=>{fitCanvas();});
 
@@ -853,7 +858,13 @@ function sprGolem(f){const p=PX(24,24);const sw=f?1:0;
   return outline(p);}
 
 // ---------- 塔（16 寬 × 24 高，下面 16 格在格子裡）----------
-function base(p){ellipse(p,8,21.3,7.4,2.4,'S');}
+function base(p,lv=1,y=21.3){
+  ellipse(p,8,y+0.3,7.4,2.4,'s',false); ellipse(p,8,y-0.4,7,2,'S',false);
+  for(let x=3;x<=13;x++)put(p,x,Math.round(y-2.2),'W'); put(p,4,Math.round(y-1.6),'w');
+  if(lv>=2)for(const x of [3,8,13])put(p,x,Math.round(y+0.8),lv>=3?'y':'w');
+  if(lv>=3){for(let x=2;x<=14;x++)put(p,x,Math.round(y+1.4),'a');}
+  put(p,1,Math.round(y-0.5),'G');put(p,0,Math.round(y-1),'L');put(p,15,Math.round(y-0.2),'G');
+}
 function sprWall(){const p=PX(16,24);
   rect(p,0.5,10,15,12.5,'x');rect(p,0.5,6.5,15,4,'n');
   for(const y of [14,18])line(p,1,y,14,y,'t');
@@ -872,30 +883,30 @@ function sprSquirrel(){
   line(sq,14,3,15,5,'t');line(sq,15,5,15,10,'t');line(sq,15,10,14,12,'t');line(sq,14,4,14,11,'W');
   return sq;}
 function sprArrow(lv,aimR){const p=PX(16,26);
-  ellipse(p,8,23.3,7.4,2.4,'S');
-  rect(p,3,15,10,7.5,'t');for(const y of [18,20])line(p,4,y,11,y,'b');
+  base(p,lv,23.3);
+  rect(p,3,15,10,7.5,'t');for(const y of [18,20])line(p,4,y,11,y,'b');for(const [x,y] of [[3,15],[12,15],[3,22],[12,22]])put(p,x,y,lv>=3?'y':'S');line(p,5,16,5,21,'B');
   rect(p,2,13,12,2.5,lv>=3?'y':'B');for(const x of [2,6.7,11.4])rect(p,x,11.5,2.2,1.5,lv>=3?'y':'B',false);
   outline(p);
   if(lv>=2){const f=PX(5,9);line(f,0,0,0,8,'b');rect(f,1,0,3,2.5,'U',false);outline(f);compose(p,f,0,0);}
   compose(p,sprSquirrel(),0,0);
   return aimR?p:mirror(p);}
-function sprFrost(lv,f){const p=PX(16,24);base(p);
+function sprFrost(lv,f){const p=PX(16,24);base(p,lv);
   const sh=(cx,top,w2,bot)=>shape(p,(x,y)=>{if(y>bot||y<top)return false;const half=y<top+w2?(y-top):w2;if(Math.abs(x-cx)>half)return false;return (cx-x)/w2*0.9+(y<top+w2?0.4:0);},'c');
   if(lv>=2){sh(3.5,9,1.5,19);}if(lv>=3){sh(12.5,10,1.5,19);}
   sh(8,1,3.5,19);
-  for(let y=3;y<19;y++)put(p,6,y,'C');
+  for(let y=3;y<19;y++)put(p,6,y,'C');for(let y=5;y<19;y++)put(p,10,y,'U');for(let y=2;y<8;y++)put(p,8,y+1,y%2?'C':'c');
   put(p,7,11,'k');put(p,9,11,'k');put(p,8,13,'u');
   ellipse(p,8,19.5,5,1.4,'W',false);
   const sp=[[2,4],[13,3],[14,9],[1,10]][f%4];put(p,sp[0],sp[1],'w');
   return outline(p);}
-function sprCannon(lv,aimR){const p=PX(16,24);base(p);
-  rect(p,4.5,12,7,8,'e');rect(p,10,13,5.5,3.5,'d');put(p,15,14,'k');put(p,15,15,'k');
+function sprCannon(lv,aimR){const p=PX(16,24);base(p,lv);
+  rect(p,4.5,12,7,8,'e');for(let y=12;y<20;y++)put(p,11,y,'n');rect(p,10,13,5.5,3.5,'d');put(p,15,14,'k');put(p,15,15,'k');for(let y=13;y<17;y++)put(p,lv>=3?14:12,y,lv>=3?'y':lv>=2?'W':'s');
   put(p,6,15,'k');put(p,9,15,'k');put(p,6,14,'w');put(p,9,14,'w');
   shape(p,(x,y)=>{const dx=(x-8)/7.5,dy=(y-11)/7;if(y>11.8||dx*dx+dy*dy>1)return false;return (-dx-dy)*0.8;},lv>=3?'v':'R');
   for(const [x,y] of [[4,8],[8,6],[11,8],[6,10],[12,10]]){put(p,x,y,'w');}put(p,9,6,'w');put(p,4,9,'w');
   let q=outline(p);return aimR?q:mirror(q);}
-function sprRepel(lv,f){const p=PX(16,24);base(p);
-  rect(p,4,13,8,7.5,'e');rect(p,7,16,2,4.5,'t',false);
+function sprRepel(lv,f){const p=PX(16,24);base(p,lv);
+  rect(p,4,13,8,7.5,'e');rect(p,7,16,2,4.5,'t',false);put(p,8,18,'y');rect(p,4.6,14.5,1.8,1.8,'U',false);put(p,4,14,'b');put(p,10,14,'b');rect(p,9.6,14.5,1.8,1.8,'U',false);
   shape(p,(x,y)=>{if(y<8||y>13)return false;return Math.abs(x-8)<=(y-7.5)*1.3?((8-x)*0.15+0.1):false;},lv>=3?'v':'U');
   const hx=8,hy=6;
   const arms=f%2?[[1,1],[-1,-1],[1,-1],[-1,1]]:[[1,0],[-1,0],[0,1],[0,-1]];
@@ -903,16 +914,20 @@ function sprRepel(lv,f){const p=PX(16,24);base(p);
   put(p,hx,hy,'y');
   return outline(p);}
 // 號角塔：木台上一支銅號角＋小旗
-function sprHorn(lv,f){const p=PX(16,24);base(p);
-  rect(p,4,15,8,6,'t');rect(p,5,16,6,1,'B',false);
-  line(p,8,15,8,4,'b');
-  shape(p,(x,y)=>{if(y<7||y>12)return false;const w=(x-3)*0.45;return x>=3&&x<=13&&Math.abs(y-9.5)<=1+w*0.6?(13-x)*0.04:false;},'a');
-  put(p,13,8,'y');put(p,13,11,'O');
+function sprHorn(lv,f){const p=PX(16,24);base(p,lv);
+  rect(p,3.5,15,9,5.5,'R');for(let x=4;x<12;x+=2){put(p,x,16,'w');put(p,x+1,17,'w');put(p,x,18,'w');}
+  rect(p,3.5,14.2,9,1,'e',false);rect(p,3.5,20,9,0.8,'e',false);
+  line(p,7,14,7,4,'b');
+  line(p,3,9,9,9,'a');line(p,3,10,9,10,'O');put(p,2,9,'y');put(p,2,10,'y');
+  shape(p,(x,y)=>{if(x<9||x>14)return false;const h=1+(x-9)*0.7;return Math.abs(y-9.5)<=h?(14-x)*0.05+(9.5-y)*0.08:false;},'a');
+  for(let y=6;y<=13;y++)put(p,14,y,'y');
   const fc=lv>=3?'R':lv>=2?'v':'U';rect(p,9,1+f%2,5,3,fc,false);put(p,9,1+f%2,'w');
   return outline(p);}
 // 吞噬花：成長越多花越大、葉子越多
 function sprGrow(stage,f){const p=PX(16,24);base(p);
-  rect(p,7,13,2,8,'h');
+  rect(p,5,17,6,4,'B');rect(p,4.5,16,7,1.5,'t',false);put(p,6,18,'n');
+  rect(p,7,11,2,6,'h');put(p,7,12,'G');
+  ellipse(p,5.5,14,2,1,'G');ellipse(p,10.5,13,2,1,'G');
   if(stage>=1){ellipse(p,4.5,17,2.6,1.3,'G');}
   if(stage>=2){ellipse(p,11.5,15,2.6,1.3,'G');}
   const r=3.3+stage*0.7, open=f%2?1:0;
@@ -922,7 +937,7 @@ function sprGrow(stage,f){const p=PX(16,24);base(p);
   if(stage>=3){put(p,8,9-r,'y');put(p,5,9-r+1,'y');put(p,11,9-r+1,'y');}
   return outline(p);}
 // 金幣樹：小樹＋掛著金幣，等級越高金幣越多
-function sprMoney(lv,f){const p=PX(16,24);base(p);
+function sprMoney(lv,f){const p=PX(16,24);base(p,lv);
   rect(p,7,13,2,8,'t');put(p,6,20,'t');put(p,9,20,'t');
   ellipse(p,8,9,6.2,5.4,'h');ellipse(p,6,7,2.6,2.2,'G');ellipse(p,10.5,8,2.4,2,'G');
   const spots=[[5,10],[10,6],[8,11],[11,10],[4,7],[8,5]].slice(0,lv*2);
@@ -1041,10 +1056,16 @@ function drawTowerIcon(C,type,x,y,s,lvl,aim,t){ // x,y = 格子中心；s = 格�
   const img=towerImg(type,lvl,t,face);
   if(type==='gate'){blit(C,img,x,y+8*P,P);return;}
   let ox=0;if(t&&t.fireT>0&&type==='cannon')ox=-face*P;
-  blit(C,img,x+ox,y+8*P,P);
+  if(type==='grow'&&t){const k=t.kills||0,g=1+Math.min(0.5,Math.log2(1+k/15)*0.18);t.gs=(t.gs||1)+(g-(t.gs||1))*0.08;
+    const pop=t.lastK!==k?1:0;if(pop){t.popT=0.25;t.lastK=k;}const ps=t.popT>0?(t.popT-=0.016,1+t.popT*0.4):1;
+    blit(C,img,x,y+8*P,P*t.gs*ps);}
+  else blit(C,img,x+ox,y+8*P,P);
   if(lvl>1&&type!=='wall'){const col=lvl>=4&&t?(t.br==='A'?'#2ce8f5':'#f6757a'):'#fee761';
     for(let k=0;k<lvl;k++){C.fillStyle='#25162b';C.fillRect(q(x-7.5*P+k*3*P),q(y+5.5*P),2.4*P,2.4*P);C.fillStyle=k>=3?col:'#fee761';C.fillRect(q(x-7.1*P+k*3*P),q(y+5.9*P),1.6*P,1.6*P);}}
-  if(lvl===5){const img2=spr('crown',sprCrown);blit(C,img2,x,y-img.height*P+8*P+P*1.5+Math.round(Math.sin(NOW*3))*P,P);}
+  if(lvl===5){const a=0.45+0.2*Math.sin(NOW*4+x),gy=y-P*4;const g=C.createRadialGradient(x,gy,P*2,x,gy,P*14);g.addColorStop(0,`rgba(254,231,97,${a})`);g.addColorStop(0.6,`rgba(254,174,52,${a*0.45})`);g.addColorStop(1,'rgba(254,174,52,0)');
+    C.save();C.globalCompositeOperation='lighter';C.fillStyle=g;C.beginPath();C.arc(x,gy,P*14,0,7);C.fill();C.restore();
+    for(let k=0;k<5;k++){const ang=NOW*2+k*1.2566+x,r=P*(6+2*Math.sin(NOW*3+k));C.fillStyle='#fee761';C.fillRect(q(x+Math.cos(ang)*r),q(y-P*3+Math.sin(ang)*r*0.6),P,P);}
+    const img2=spr('crown',sprCrown);blit(C,img2,x,y-img.height*P+8*P+P*1.5+Math.round(Math.sin(NOW*3))*P,P);}
 }
 function drawAnchor(C,X,Y,s,id){const P=s/16,f=Math.floor(NOW*3)%2;blit(C,spr('anchor'+f,()=>sprAnchor(f)),X,Y+8*P,P);
   label(C,'落'+id,X,Y+5.5*P,s*0.24,'#ffd1ef','#5a1d48');}
@@ -1088,7 +1109,8 @@ function draw(){
   NOW=S.time+performance.now()/4000;
   ctx.setTransform(dpr,0,0,dpr,0,0); ctx.imageSmoothingEnabled=false;
   const W=S.cols*cell, H=S.rows*cell;
-  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#2d4a32'; ctx.fillRect(0,0,cv.width/dpr,cv.height/dpr);
+  ctx.setTransform(dpr,0,0,dpr,OX*dpr,OY*dpr);
   if(S.shake>0){ctx.translate(q((Math.random()-0.5)*cell*0.25*S.shake/0.35),q((Math.random()-0.5)*cell*0.25*S.shake/0.35));}
   if(!terrCache||terrCache.width!==Math.round(W*dpr))buildTerrain();
   ctx.drawImage(terrCache,0,0,W,H);
@@ -1098,6 +1120,7 @@ function draw(){
     ctx.strokeStyle='#fee761';ctx.lineWidth=cell/16*1.5;ctx.strokeRect(cx(S,sel)*cell+1,cy(S,sel)*cell+1,cell-2,cell-2);}
   for(let i=0;i<S.terr.length;i++){const ch=S.terr[i];if(ch!=='1'&&ch!=='2'||!gateOpen(S,ch))continue;
     blit(ctx,spr('swo'+ch,()=>sprSwOpen(ch)),(cx(S,i)+0.5)*cell,(cy(S,i)+1)*cell,cell/16);}
+  if(selSw>=0){ctx.strokeStyle='#fee761';ctx.lineWidth=cell/16*1.5;for(const c of switchCells(S))ctx.strokeRect(cx(S,c)*cell+1,cy(S,c)*cell+1,cell-2,cell-2);}
   if(selRock>=0){ctx.strokeStyle='#fee761';ctx.lineWidth=cell/16*1.5;ctx.strokeRect(cx(S,selRock)*cell+1,cy(S,selRock)*cell+1,cell-2,cell-2);}
   drawRoute();
   const items=[];
@@ -1125,7 +1148,7 @@ function draw(){
     ctx.strokeStyle=ok?'#63c74d':'#e43b44';ctx.lineWidth=Math.max(2,cell/10);ctx.strokeRect(X+1,Y+1,cell-2,cell-2);}
 }
 function drawEnemyHud(e,X,Y){
-  const P=cell/16,E=ENEMIES[e.t],R=E.r*cell,top=Math.max(P*1.5,Y-R-P*3.5); // 最上排的怪血條不要畫出畫面外
+  const P=cell/16,E=ENEMIES[e.t],R=E.r*cell,top=Math.max(P*1.5-OY,Y-R-P*3.5); // 最上排的怪血條畫在上方留邊裡，不要畫出畫面外
   if(e.loops>0)label(ctx,'↺'+e.loops,X+R+P*2,top+P,cell*0.22,'#ff9be0','#3a1030');
   if(e.hp<e.maxHp){const w=Math.round(Math.max(R*2,cell*0.55)/P)*P,x=q(X-w/2);ctx.fillStyle='#25162b';ctx.fillRect(x-P,q(top)-P,w+2*P,P*3);
     const p=e.hp/e.maxHp;ctx.fillStyle='#3a4466';ctx.fillRect(x,q(top),w,P);ctx.fillStyle=p>0.5?'#63c74d':p>0.25?'#feae34':'#e43b44';ctx.fillRect(x,q(top),Math.max(P,Math.round(w*p/P)*P),P);}
@@ -1147,6 +1170,12 @@ function drawFx(){
   const P=cell/16;
   for(const f of S.fx){
     const X=f.x*cell,Y=f.y*cell,T=f.T||0.4,p=1-f.t/T;
+    if(f.k==='blast'){ // 十字形爆炸：照到的格子閃一下
+      for(let dy=-f.rr;dy<=f.rr;dy++)for(let dx=-f.rr;dx<=f.rr;dx++){if(Math.abs(dx)+Math.abs(dy)>f.rr)continue;
+        const gx=(f.x+dx)*cell,gy=(f.y+dy)*cell,a=(1-p)*(dx||dy?0.45:0.65);
+        ctx.fillStyle=`rgba(247,118,34,${a})`;ctx.fillRect(gx+P,gy+P,cell-2*P,cell-2*P);
+        ctx.fillStyle=`rgba(254,231,97,${a})`;ctx.fillRect(gx+3*P,gy+3*P,cell-6*P,cell-6*P);}
+      pxCircle((f.x+0.5)*cell,(f.y+0.5)*cell,cell*(0.3+p*0.5),p<0.5?'#ffffff':'#fee761',12,P*1.4);continue;}
     if(f.k==='frostRing'){const R=f.r*cell*(0.3+p*0.7);ctx.fillStyle=`rgba(192,244,255,${(1-p)*0.22})`;ctx.beginPath();ctx.arc(X,Y,R,0,7);ctx.fill();pxCircle(X,Y,R,'#c0f4ff',20,P*1.2);continue;}
     if(f.k==='legend'){for(let k=0;k<12;k++){const a=k*0.5236+p*2,r=cell*(0.2+p*0.9);blit(ctx,spr('spark'+(k%2?'y':'a'),()=>sprSpark(k%2?'y':'a')),X+Math.cos(a)*r,Y+Math.sin(a)*r+P*2.5,P*1.2,false,1-p);}continue;}
     if(f.k==='switch')continue;
@@ -1254,11 +1283,6 @@ function refreshUI(){
     b.classList.toggle('sel',tool===k);
     b.querySelector('.c').textContent=k==='gate'?`${D.cost}・剩${gatesLeft(S)}`:c;
     b.classList.toggle('dis',S.gold<c||(k==='gate'&&gatesLeft(S)<=0)||(capped&&k!=='wall'&&k!=='gate'));}
-  const bs=$('bSwitch');
-  if(switchCells(S).length){bs.style.display='';bs.className='s'+S.sw;
-    bs.disabled=S.over||S.gold<SWITCH_COST||(S.waveActive&&S.swCd>0);
-    bs.textContent=S.waveActive&&S.swCd>0?`閘門冷卻 ${Math.ceil(S.swCd)}`:`切換閘門 ${SWITCH_COST}`;}
-  else bs.style.display='none';
   const bw=$('bWave');
   if(S.over){bw.disabled=true;bw.textContent=S.won?'過關！':'失敗';}
   else if(canCallEarly(S)){bw.disabled=false;bw.textContent=`提早叫第 ${S.wave+1} 波 +${wb(S,S.wave)+EARLY_BONUS}`;}
@@ -1281,7 +1305,7 @@ function refreshInfo(){
   if(!S.waveActive&&!S.over&&S.wave<totalWaves(S))s+=`　下一波：${waveDesc(S.wave)}`;
   el.innerHTML=s;
 }
-function hidePanel(){$('panel').style.display='none';selRock=-1;}
+function hidePanel(){$('panel').style.display='none';selRock=-1;selSw=-1;}
 let panelAt=0, panelRow=0, sellTimer=0;
 function showPanel(html,row){
   const p=$('panel');p.innerHTML='<button class="x" data-a="close">×</button>'+html;p.style.display='block';
@@ -1303,7 +1327,7 @@ function openTowerPanel(i){
   else if(t.type==='repel')line=`吹回 ${st.push} 格・範圍 ${st.range.toFixed(1)}・每 ${st.rate.toFixed(1)} 秒`;
   else if(st.aura)line=`寒霧：範圍 ${st.range.toFixed(1)} 內全部減速 ${Math.round(st.slow*100)}%，每 ${st.rate.toFixed(1)} 秒各受 ${st.dmg} 傷害`;
   else line=`傷害 ${st.dmg}・範圍 ${st.range.toFixed(1)}・每 ${st.rate.toFixed(2)} 秒${st.slow?`・減速 ${Math.round(st.slow*100)}%`:''}${st.splash?'・範圍爆炸':''}`;
-  if(t.type==='grow')line+=`<br>已打倒 ${t.kills||0} 隻，傷害 +${Math.round(Math.min(2,0.02*(t.kills||0))*100)}%（每隻 +2%，最多 +200%）`;
+  if(t.type==='grow')line+=`<br>已打倒 ${t.kills||0} 隻，傷害 +${Math.round(0.02*(t.kills||0)*100)}%（每隻 +2%，沒有上限）`;
   if(t.lvl>=4&&BR[t.type])line+=`<br>${BR[t.type][t.br].name}：${BR[t.type][t.br].desc}${t.lvl===5?'（傳說：傷害 ×2、射程 +0.5）':''}`;
   const syn=st.syn&&st.syn.length?`<div class="syn">${st.syn.map(k=>SYN[k]).join('<br>')}</div>`:'';
   let btn='', note='';
@@ -1321,7 +1345,7 @@ function openTowerPanel(i){
   const sell=`<div class="row sellrow"><button data-a="sell" data-v="${sellValue(S,t)}">賣出 +${sellValue(S,t)}</button></div>`;
   showPanel(`<div class="t">${towerTitle(t)}</div><div class="d">${D.desc}</div><div class="s">${line}${t.lvl===5?'・已滿級':''}</div>${syn}${note?`<div class="s">${note}</div>`:''}${btn?`<div class="row">${btn}</div>`:''}${sell}`, cy(S,i));
 }
-let selRock=-1;
+let selRock=-1, selSw=-1;
 function openRockPanel(i){
   sel=-1; selGate=null; selRock=i; const c=TOWERS.pick.cost;
   showPanel(`<div class="t">石頭</div><div class="s">要花 ${c} 金幣把它敲掉嗎？敲掉後這格會變成可以蓋塔的空地。</div><div class="row"><button data-a="dig" data-cost="${c}" ${S.gold<c?'disabled':''}>敲掉 ${c}</button><button data-a="close">先不要</button></div>`, cy(S,i));
@@ -1340,7 +1364,8 @@ $('panel').addEventListener('click',ev=>{
     clearTimeout(sellTimer); sellTimer=setTimeout(()=>{if(b.isConnected){b.dataset.a=a;b.classList.remove('ok');b.textContent=old;}},3000);
     return;
   }
-  if(a==='close'){sel=-1;selGate=null;selRock=-1;hidePanel();}
+  if(a==='close'){sel=-1;selGate=null;hidePanel();}
+  else if(a==='sw'){selSw=-1;hidePanel();const r=act(S,['T']);toast(r||'閘門切換了，看看虛線，路線變了');}
   else if(a==='dig'){const i=selRock,r=act(S,['R',i]);selRock=-1;hidePanel();if(r)toast(r);else{terrCache=null;toast('石頭敲掉了，這格可以蓋塔了');S.fx.push({k:'boom',x:cx(S,i)+0.5,y:cy(S,i)+0.5,r:0.5,t:0.35,T:0.35});}}
   else if(a==='up'){const r=act(S,['U',sel]); if(r)toast(r); openTowerPanel(sel);}
   else if(a==='conv'){const r=act(S,['C',sel,b.dataset.k]); if(r)toast(r); openTowerPanel(sel);}
@@ -1352,7 +1377,7 @@ $('panel').addEventListener('click',ev=>{
 });
 // 拿著建造工具時：按下先出現預覽，手指可以滑動對準，放開才蓋
 let drag=null;
-function cellAt(ev){const r=cv.getBoundingClientRect(),x=Math.floor((ev.clientX-r.left)/cell),y=Math.floor((ev.clientY-r.top)/cell);
+function cellAt(ev){const r=cv.getBoundingClientRect(),x=Math.floor((ev.clientX-r.left-OX)/cell),y=Math.floor((ev.clientY-r.top-OY)/cell);
   return x<0||y<0||x>=S.cols||y>=S.rows?-1:y*S.cols+x;}
 cv.addEventListener('pointermove',ev=>{if(!drag)return;ev.preventDefault();const i=cellAt(ev);if(i>=0)drag.i=i;});
 cv.addEventListener('pointercancel',()=>{drag=null;});
@@ -1360,14 +1385,14 @@ cv.addEventListener('pointerup',ev=>{if(!drag)return;ev.preventDefault();const i
 cv.addEventListener('pointerdown',ev=>{
   if(!S||S.over)return; ev.preventDefault();
   const i=cellAt(ev); if(i<0)return;
+  if(S.terr[i]==='1'||S.terr[i]==='2'){selectToolQuiet();openSwitchPanel(i);refreshUI();return;}
   if(tool){drag={i};try{cv.setPointerCapture(ev.pointerId);}catch(e){}return;}
   if(S.towers.has(i)){selectToolQuiet();if(sel===i&&$('panel').style.display==='block'){sel=-1;hidePanel();}else openTowerPanel(i);refreshUI();return;}
   const g=S.gateAt.get(i)||S.anchorAt.get(i);
   if(g&&!(tool==='gate'&&S.pendingGate>=0)){selectToolQuiet();openGatePanel(g);refreshUI();return;}
   if(!tool&&S.terr[i]==='#'){openRockPanel(i);refreshUI();return;}
   if(!tool){sel=-1;selGate=null;hidePanel();
-    const ch=S.terr[i];if(ch==='1'||ch==='2')toast('這是切換閘門，按下方「切換閘門」讓藍、橘兩組互換開關');
-    else if(ch==='m')toast('泥地：怪走過會慢一半，不能蓋塔');else if(ch==='f')toast('加速帶：怪走過會快 1.6 倍，不能蓋塔');
+    const ch=S.terr[i];if(ch==='m')toast('泥地：怪走過會慢一半，不能蓋塔');else if(ch==='f')toast('加速帶：怪走過會快 1.6 倍，不能蓋塔');
     refreshUI();return;}
 });
 function useTool(i){
@@ -1380,6 +1405,7 @@ function useTool(i){
     else if(res.stage==='g')toast('門放好了，再點一格當「落點」（點門本身取消）');
     else if(res.stage==='cancel')toast('取消了');
     else{toast('回送門完成！看看虛線，怪會繞回落點再走一次');if(gatesLeft(S)<=0)tool=null;}
+  }else if(S.terr[i]==='1'||S.terr[i]==='2'){selectToolQuiet();openSwitchPanel(i);
   }else if(S.terr[i]==='#'){selectToolQuiet();openRockPanel(i);
   }else{
     const err=act(S,['P',tool,i]); if(err)toast(err);
@@ -1389,7 +1415,11 @@ function useTool(i){
 function selectToolQuiet(){if(tool==='gate'&&S.pendingGate>=0)act(S,['g']);tool=null;}
 
 $('bWave').onclick=()=>{if(S.cardOffer){openCards();return;}const early=S.waveActive;if(!act(S,['W'])){if(!early){tool=null;hidePanel();sel=-1;}refreshUI();}};
-$('bSwitch').onclick=()=>{const r=act(S,['T']);toast(r||'閘門切換了，看看虛線，路線變了');refreshUI();};
+function openSwitchPanel(i){
+  sel=-1; selGate=null; selRock=-1; selSw=i;
+  const cd=S.waveActive&&S.swCd>0, open=gateOpen(S,S.terr[i]);
+  showPanel(`<div class="t">切換閘門</div><div class="s">藍、橘兩組閘門會一起互換開關。這一格現在是<b>${open?'開著':'關著'}</b>。要花 ${SWITCH_COST} 金幣切換嗎？${cd?`<br>冷卻中，還要 ${Math.ceil(S.swCd)} 秒`:''}</div><div class="row"><button data-a="sw" data-cost="${SWITCH_COST}" ${S.gold<SWITCH_COST||cd?'disabled':''}>切換 ${SWITCH_COST}</button><button data-a="close">先不要</button></div>`, cy(S,i));
+}
 function openCards(){
   if(!S.cardOffer)return; const box=$('cList'); box.innerHTML='';
   $('cTitle').textContent=`撐過第 ${S.wave} 波！選一張強化卡`;
