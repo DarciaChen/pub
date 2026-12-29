@@ -43,7 +43,7 @@ button.warn{background:#a8443a}
 .die{background:#2c3d32;border:3px solid #2c3d32;border-radius:12px;padding:4px 2px;text-align:center;cursor:pointer;position:relative}
 .die.sel{border-color:var(--accent);background:#3d5444}
 .die.used{opacity:.25;pointer-events:none}
-.die img{width:32px;height:32px;display:block;margin:0 auto}
+.die img{width:40px;height:40px;display:block;margin:0 auto}
 .die .nm{font-size:11px;line-height:13px;white-space:nowrap;overflow:hidden}
 .die .lv{font-size:11px;color:var(--accent);line-height:12px}
 .die .fc{display:flex;justify-content:center;gap:0;margin-top:2px}
@@ -75,11 +75,11 @@ button.warn{background:#a8443a}
 .mi .x{font-size:13px;line-height:18px}
 .mi .x b{font-size:15px}
 #start{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
- background:radial-gradient(ellipse at 50% 30%,#3e7a52,#1a3224 70%);padding:20px}
+ background:radial-gradient(ellipse at 50% 18%,#9fd486,#4f9460 45%,#1f3d2a 95%);padding:20px}
 #start h1{font-size:40px;letter-spacing:1px;color:#fff;text-shadow:0 3px 0 #1d1b26,0 0 18px rgba(246,205,74,.5)}
 #start .tag{font-size:15px;color:var(--ink2);margin-top:-8px}
-#start .parade{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;max-width:360px}
-#start .parade img{width:40px;height:40px}
+#start .parade{display:flex;gap:2px;flex-wrap:wrap;justify-content:center;max-width:380px;filter:drop-shadow(0 4px 4px rgba(0,0,0,.25))}
+#start .parade img{width:56px;height:56px}
 #start button{width:240px;font-size:17px}
 </style>
 </head>
@@ -629,7 +629,7 @@ function openPick(){
  const need=Math.min(3,diceLeft(P));
  const cards=P.dice.slice().sort((a,b)=>MON[a.m].lv-MON[b.m].lv).map(d=>{const md=MON[d.m];
   const fc=[...md.f].map(k=>`<img class="px" src="${spriteURL('c_'+k)}">`).join('');
-  return `<div class="die L${md.lv} ${d.used?'used':''}" data-id="${d.id}">${monImg(d.m,32)}<div class="nm">${md.n}</div><div class="lv">${'★'.repeat(md.lv)}</div><div class="fc">${fc}</div></div>`;}).join('');
+  return `<div class="die L${md.lv} ${d.used?'used':''}" data-id="${d.id}">${monImg(d.m,40)}<div class="nm">${md.n}</div><div class="lv">${'★'.repeat(md.lv)}</div><div class="fc">${fc}</div></div>`;}).join('');
  openSheet(`<h3>選 ${need} 顆骰子</h3><div class="sub">底下小圖是這顆骰子的 6 個面，黃星越多越好召喚。同等級的召喚要 2 顆以上才能召喚。</div><div class="dgrid">${cards}</div>
  <div class="row"><button class="main" id="bRoll" disabled>擲骰（0/${need}）</button><button onclick="closeSheet()">先看棋盤</button></div>`);
  document.querySelectorAll('.die').forEach(el=>el.onclick=()=>{const id=+el.dataset.id;const i=PICK.indexOf(id);
@@ -751,7 +751,7 @@ function gameOver(){
 function startGame(mode){newGame(mode);$('start').style.display='none';layout();refresh();beginTurn();}
 function backToStart(){G=null;closeSheet();hidePanel();closeModal();$('start').style.display='flex';}
 $('bAI').onclick=()=>startGame('ai');$('bHot').onclick=()=>startGame('hot');$('bHelp').onclick=openHelp;
-$('parade').innerHTML=Object.keys(MON).map(k=>monImg(k,40)).join('');
+$('parade').innerHTML=Object.keys(MON).map(k=>monImg(k,56)).join('');
 $('modal').addEventListener('pointerdown',e=>{if(e.target.id==='modal'&&!$('mbox').querySelector('#dY')&&!$('mbox').querySelector('#hgo'))closeModal();});
 layout();requestAnimationFrame(draw);
 loadArt().then(()=>{if(QS.has('watch'))startGame('watch');});
