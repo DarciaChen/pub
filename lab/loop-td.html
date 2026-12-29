@@ -350,7 +350,7 @@ function parseWave(str){
 
 // ---------- 狀態 ----------
 const SCORE={life:300,path:40,time:2,thrift:1};
-const DIFFS=[{name:'簡單',hp:0.75},{name:'普通',hp:1.0},{name:'困難',hp:1.15},{name:'地獄',hp:1.3},{name:'惡夢',hp:1.6}];
+const DIFFS=[{name:'簡單',hp:0.75},{name:'普通',hp:1.0},{name:'困難',hp:1.15},{name:'地獄',hp:1.3},{name:'惡夢',hp:2.6}];
 function newGame(lv,diff=1){
   const L=LEVELS[lv], rows=L.map.length, cols=L.map[0].length;
   const S={lv,diff,L,cols,rows,terr:[],spawns:[],exits:[],exitSet:new Set(),
@@ -705,7 +705,7 @@ function update(S,dt){
     else if(S.wave>=S.L.waves.length){S.over=true;S.won=true;S.events.push('win');}
   }
 }
-const STEP=1/60, GAMEVER=11;
+const STEP=1/60, GAMEVER=12;
 // 所有會改變局面的操作都走這裡，並記下「第幾格時間做了什麼」，排行榜用來重播驗證
 function act(S,a){
   let r=null; const c=a[0];
