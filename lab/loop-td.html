@@ -232,6 +232,8 @@ const ENEMIES={
   g:{name:'岩石魔像王', hp:520, spd:0.72, armor:4, bounty:30, life:5, r:0.44, color:'#a0785a', heavy:true}
 };
 const GAP={s:0.9,r:0.55,b:1.4,g:1.5};
+// 怪不要太耐打：每隻血少一點，但數量多一點、走快一點、排得密一點；擊倒獎勵總額不變
+const TUNE={hp:0.78, count:1.4, spd:1.1, gap:0.8};
 
 // 地圖：. 可蓋  , 只能走  # 岩石  S 入口  E 出口
 const LEVELS=[
@@ -328,7 +330,8 @@ function parseWave(str){
   const q=[];
   for(const part of str.split(' ')){
     const t=part[0], n=parseInt(part.slice(1),10);
-    for(let i=0;i<n;i++) q.push({t, d:GAP[t]});
+    const m=t==='g'?n:Math.round(n*TUNE.count); // 魔像王數量不變
+    for(let i=0;i<m;i++) q.push({t, d:GAP[t]*TUNE.gap});
     q.push({t:null, d:1.2}); // 組與組之間停一下
   }
   q.pop();
@@ -537,7 +540,7 @@ function removeGate(S,gt){
   const v=S.waveActive?Math.floor(gt.spent*0.7):gt.spent; S.gold+=v; S.spent-=v;
   S.gates=S.gates.filter(g=>g!==gt); S.gateAt.delete(gt.g); S.anchorAt.delete(gt.a); recalc(S);
 }
-function waveHpMul(S,w){return S.L.hp*DIFFS[S.diff].hp*(1+0.17*w+0.03*w*w)*(S.L.endless?Math.pow(1.03,w):1);}
+function waveHpMul(S,w){return TUNE.hp*S.L.hp*DIFFS[S.diff].hp*(1+0.17*w+0.03*w*w)*(S.L.endless?Math.pow(1.03,w):1);}
 function totalWaves(S){return S.L.endless?Infinity:S.L.waves.length;}
 function canCallEarly(S){return S.waveActive&&!S.queue.length&&!S.over&&S.wave<totalWaves(S)&&!S.cardOffer&&!(S.L.endless&&S.wave%5===0);}
 function wb(S,w){return Math.round(waveBonus(w)*(1+(S.mod?S.mod.bonus:0)));}
@@ -562,9 +565,9 @@ function damage(S,e,dmg,o){
   if(!e.alive)return;
   const E=ENEMIES[e.t];
   if(o&&o.raw)e.hp-=dmg; else {e.hp-=o&&o.pierce?Math.max(1,dmg):Math.max(1,dmg-E.armor); e.hitT=0.12;}
-  if(e.hp<=0){e.alive=false; S.gold+=E.bounty; S.killed++;
+  if(e.hp<=0){e.alive=false; S.bank=(S.bank||0)+(E.heavy?E.bounty:E.bounty/TUNE.count); const gg=Math.floor(S.bank+1e-9); S.bank-=gg; S.gold+=gg; S.killed++;
     const parts=[];for(let k=0;k<10;k++){const a=Math.random()*6.283,v=1+Math.random()*2.2;parts.push([Math.cos(a)*v,Math.sin(a)*v-1.5,0.06+Math.random()*0.07]);}
-    S.fx.push({k:'pop',x:e.x,y:e.y,t:0.7,T:0.7,c:E.color,txt:'+'+E.bounty,parts,big:E.heavy});}
+    S.fx.push({k:'pop',x:e.x,y:e.y,t:0.7,T:0.7,c:E.color,txt:gg?'+'+gg:'',parts,big:E.heavy});}
 }
 const MAXPUSH=3; // 每隻怪最多被推回幾次，避免無限卡死
 function pushEnemy(S,e,k){
@@ -602,7 +605,7 @@ function stepEnemy(S,e,dt){
   if(e.kb>0){e.kb-=dt;return;}
   if(e.stunT>0){e.stunT-=dt;return;}
   const tc=S.terr[(Math.floor(e.y)*S.cols+Math.floor(e.x))]||'.';
-  let rem=ENEMIES[e.t].spd*(S.mod?1+S.mod.espd:1)*(TERR_SPD[tc]||1)*(e.slowT>0?1-e.slowF:1)*dt, guard=0;
+  let rem=ENEMIES[e.t].spd*TUNE.spd*(S.mod?1+S.mod.espd:1)*(TERR_SPD[tc]||1)*(e.slowT>0?1-e.slowF:1)*dt, guard=0;
   while(rem>1e-6 && e.alive && guard++<8){
     if(e.tgt<0){e.tgt=nextStep(S,e.cur,S.dist); if(e.tgt<0)return;}
     const tx=cx(S,e.tgt)+0.5, ty=cy(S,e.tgt)+0.5, dx=tx-e.x, dy=ty-e.y, dd=Math.sqrt(dx*dx+dy*dy);
@@ -679,7 +682,7 @@ function update(S,dt){
     else if(S.wave>=S.L.waves.length){S.over=true;S.won=true;S.events.push('win');}
   }
 }
-const STEP=1/60, GAMEVER=3;
+const STEP=1/60, GAMEVER=4;
 // 所有會改變局面的操作都走這裡，並記下「第幾格時間做了什麼」，排行榜用來重播驗證
 function act(S,a){
   let r=null; const c=a[0];
@@ -1100,8 +1103,8 @@ function drawFx(){
       for(const v of f.parts){const ax=X+v[0]*p*cell*0.9,ay=Y+(v[1]*p+2.2*p*p)*cell*0.9,sz=Math.max(P,Math.round((f.big?2.5:1.6)*(1-p*0.5))*P);
         ctx.globalAlpha=Math.min(1,(1-p)*2);ctx.fillStyle=f.c;ctx.fillRect(q(ax),q(ay),sz,sz);ctx.fillStyle='#25162b';ctx.fillRect(q(ax),q(ay+sz),sz,P*0.6);}
       ctx.globalAlpha=Math.min(1,(1-p)*2.5);
-      const ty=Y-p*cell*0.9,cf=Math.floor(p*12)%4;blit(ctx,spr('coin'+cf,()=>sprCoin(cf)),X-P*3,ty+P*3.5,P);
-      label(ctx,f.txt,X+P*3.5,ty,cell*0.28,'#fee761','#5c2f2b');ctx.globalAlpha=1;
+      const ty=Y-p*cell*0.9,cf=Math.floor(p*12)%4;if(f.txt)blit(ctx,spr('coin'+cf,()=>sprCoin(cf)),X-P*3,ty+P*3.5,P);
+      if(f.txt)label(ctx,f.txt,X+P*3.5,ty,cell*0.28,'#fee761','#5c2f2b');ctx.globalAlpha=1;
     }else if(f.k==='leak'){
       ctx.globalAlpha=Math.min(1,(1-p)*2);const ty=Y-p*cell;
       blit(ctx,spr('heart',sprHeart),X-P*3,ty+P*3,P*1.3);label(ctx,f.txt,X+P*4,ty,cell*0.34,'#ff7a6b','#3a0a10');ctx.globalAlpha=1;

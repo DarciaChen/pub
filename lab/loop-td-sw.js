@@ -1,5 +1,5 @@
 // Loop TD 離線快取：先連網拿最新版，沒網路就用上次存的
-const CACHE='looptd-v4';
+const CACHE='looptd-v5';
 const FILES=['./loop-td.html'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(self.clients.claim());});
