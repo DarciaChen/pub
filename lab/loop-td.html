@@ -220,7 +220,7 @@ const TOWERS={
   cannon:{name:'蘑菇砲',  cost:28, color:'#b5653a', attack:true, dmg:15, range:2.6, rate:1.7,  ps:6, splash:1.0, desc:'範圍傷害'},
   repel: {name:'風車塔',cost:30, color:'#9563c4', attack:false, push:2, range:1.6, rate:5.0, desc:'吹風把怪往回推'},
   horn:  {name:'號角塔',cost:35, color:'#feae34', attack:false, buff:[0.25,0.4,0.6], desc:'不攻擊，周圍九宮格的塔傷害提高'},
-  grow:  {name:'吞噬花',cost:25, color:'#b55088', attack:true, dmg:4, range:2.2, rate:0.7, ps:11, desc:'每打倒一隻怪就變強一點'},
+  grow:  {name:'吞噬花',cost:25, color:'#b55088', attack:true, dmg:7, range:2.2, rate:0.7, ps:11, desc:'每打倒一隻怪就變強一點'},
   money: {name:'金幣樹',cost:40, color:'#e0b02a', attack:false, income:[8,14,22], desc:'不攻擊，每波結束多給金幣，也能擋路'},
   pick:  {name:'鋤頭',  cost:10, color:'#8b9bb4', attack:false, desc:'敲掉一顆石頭，變成可以蓋塔的空地'},
   gate:  {name:'回送門',cost:35, color:'#d46fb3', desc:'門＋落點，送怪回去'}
@@ -704,7 +704,7 @@ function update(S,dt){
     else if(S.wave>=S.L.waves.length){S.over=true;S.won=true;S.events.push('win');}
   }
 }
-const STEP=1/60, GAMEVER=9;
+const STEP=1/60, GAMEVER=10;
 // 所有會改變局面的操作都走這裡，並記下「第幾格時間做了什麼」，排行榜用來重播驗證
 function act(S,a){
   let r=null; const c=a[0];
