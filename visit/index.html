@@ -80,7 +80,7 @@ dialog::backdrop{background:#0009}
   <section id="v-today"></section>
   <section id="v-all" hidden>
     <div class="panel">
-      <div class="row"><input id="q" type="search" placeholder="搜尋客戶、地址、鄉鎮區" aria-label="搜尋"></div>
+      <div class="row"><input id="q" type="search" placeholder="搜尋客戶、地址、鄉鎮區" aria-label="搜尋" style="flex:1 1 200px"><button class="pri" id="newcust" type="button">＋ 新增客戶</button></div>
       <div class="row" style="margin-top:8px">
         <select id="fblk" aria-label="行政區"></select>
         <select id="fdue" aria-label="篩選">
@@ -103,9 +103,10 @@ dialog::backdrop{background:#0009}
       <p class="kv">持續往來的客戶照今年 1–9 月業績和下單月數分三級：A 級（20 萬以上或 6 個月以上有下單）30 天，B 級（5 萬以上或 3 個月以上）60 天，C 級 90 天。</p>
       <p class="kv">回填時填了「下次預定」就照那天排。沒見到人或改天再去，沒填日期就一週後再排。選「不再排程」就不會再出現在自動排程。</p>
       <p class="kv">結果選「已拜訪」的回填，會同時新增一筆到舊的客戶拜訪紀錄系統（拜訪紀錄分頁）。那家客戶在舊系統還沒有資料時，會先在客戶清單新增一列。舊系統既有的資料不會被改動。</p>
+      <p class="kv">在「找客戶」按「＋ 新增客戶」，會存進試算表「客戶主檔」（編號 NEW 開頭），也在舊系統「客戶清單」新增一列。舊系統已經有同名客戶就直接對上，名稱很像的會先問你是不是同一家。</p>
       <p class="mute">優先、回訪週期、排程狀態都可以直接在試算表「客戶主檔」改，改完按「重新讀取試算表」就會套用。</p>
     </div>
-    <div class="panel"><div class="row"><button id="reload">重新讀取試算表</button><button id="resetcfg">重新貼設定碼</button></div><p class="mute" style="margin-top:10px">部署版本：<span id="ver">2026-12-22 23:53 UTC</span></p></div>
+    <div class="panel"><div class="row"><button id="reload">重新讀取試算表</button><button id="resetcfg">重新貼設定碼</button></div><p class="mute" style="margin-top:10px">部署版本：<span id="ver">2026-12-29 UTC</span></p></div>
   </section>
 </main>
 
@@ -144,6 +145,46 @@ dialog::backdrop{background:#0009}
       <p class="mute" id="f-err" role="alert"></p>
     </div>
     <div class="sticky"><button type="button" id="f-cancel">取消</button><button type="submit" class="pri" id="f-save">送出</button></div>
+  </form>
+</dialog>
+<dialog id="dlgc" aria-labelledby="c-head">
+  <form id="cform" method="dialog">
+    <div class="dlg">
+      <p class="name" id="c-head">新增客戶</p>
+      <p class="mute">存進試算表「客戶主檔」，也會在舊的客戶拜訪系統「客戶清單」新增一列。舊系統已經有同名客戶就直接對上，不會重複。</p>
+      <label for="c-name">客戶名稱（必填）</label><input id="c-name" autocomplete="off">
+      <label for="c-addr">地址</label><input id="c-addr" placeholder="填了會自動帶出縣市、鄉鎮區" autocomplete="off">
+      <div class="row">
+        <div style="flex:1 1 140px"><label for="c-city">縣市</label><select id="c-city"><option value="">請選</option><option>雲林縣</option><option>嘉義縣</option><option>嘉義市</option><option>台南市</option><option value="其他">其他縣市</option></select></div>
+        <div style="flex:1 1 140px"><label for="c-dist">鄉鎮區</label><select id="c-dist"><option value="">先選縣市</option></select></div>
+      </div>
+      <div class="row">
+        <div style="flex:1 1 140px"><label for="c-who">聯絡人</label><input id="c-who" autocomplete="off"></div>
+        <div style="flex:1 1 140px"><label for="c-ttl">職稱</label><input id="c-ttl" autocomplete="off"></div>
+      </div>
+      <div class="row">
+        <div style="flex:1 1 140px"><label for="c-mobile">手機</label><input id="c-mobile" type="tel" inputmode="tel" autocomplete="off"></div>
+        <div style="flex:1 1 140px"><label for="c-phone">公司電話</label><input id="c-phone" type="tel" inputmode="tel" autocomplete="off"></div>
+      </div>
+      <label for="c-ind">產業別</label><input id="c-ind" placeholder="例如：包裝機、塑膠射出、食品" autocomplete="off">
+      <label>業務態樣</label>
+      <div class="row">
+        <label class="row" style="color:var(--ink);font-size:15px;margin:0"><input id="c-ctrl" type="checkbox" style="width:22px;min-height:22px"> 控制</label>
+        <label class="row" style="color:var(--ink);font-size:15px;margin:0"><input id="c-equip" type="checkbox" style="width:22px;min-height:22px"> 設備</label>
+        <label class="row" style="color:var(--ink);font-size:15px;margin:0"><input id="c-sys" type="checkbox" style="width:22px;min-height:22px"> 系統</label>
+      </div>
+      <label for="c-site">當前需求＆現場概況</label><textarea id="c-site" placeholder="現有品牌、PLC 品牌型號、通訊協議、量測點數與精度、特殊環境"></textarea>
+      <label for="c-items">常購品項</label><input id="c-items" autocomplete="off">
+      <div class="row">
+        <div style="flex:1 1 140px"><label for="c-pr">優先</label><select id="c-pr"><option>高</option><option selected>中</option><option>低</option></select></div>
+        <div style="flex:1 1 140px"><label for="c-cyc">回訪週期</label><select id="c-cyc"><option value="30">30 天</option><option value="60" selected>60 天</option><option value="90">90 天</option><option value="120">120 天</option></select></div>
+      </div>
+      <label class="row" style="color:var(--ink);font-size:15px;margin-top:12px"><input id="c-fill" type="checkbox" checked style="width:22px;min-height:22px"> 存好後馬上回填這次拜訪</label>
+      <label class="row" style="color:var(--ink);font-size:15px"><input id="c-today" type="checkbox" style="width:22px;min-height:22px"> 加入今天的行程</label>
+      <div id="c-cands"></div>
+      <p class="mute" id="c-err" role="alert"></p>
+    </div>
+    <div class="sticky"><button type="button" id="c-cancel">取消</button><button type="submit" class="pri" id="c-save">新增客戶</button></div>
   </form>
 </dialog>
 <div id="toast" role="status"></div>
@@ -269,7 +310,7 @@ if(typeof module!=='undefined')module.exports=L;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SRV='Google Sheets';
-let API=null,CS=[],RECS=[],PLANS=[],planIds=null,planBlk='',draft=null,draftBlk='',cur=null,selAreas=[],selAreasEmpty=false;
+let API=null,MV=[],CS=[],RECS=[],PLANS=[],planIds=null,planBlk='',draft=null,draftBlk='',cur=null,selAreas=[],selAreasEmpty=false;
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 $('nstop').value=String(LS.get('nstop',6));
 $('nstop').onchange=()=>{LS.set('nstop',+$('nstop').value);draft=null;renderToday()};
@@ -285,7 +326,7 @@ async function api(action,body){
   try{r=await fetch(c.url,{method:'POST',body:JSON.stringify(Object.assign({action,k:c.k},body||{})),redirect:'follow'})}
   catch(e){const er=new Error('網路連不上');er.offline=true;throw er}
   let j; try{j=await r.json()}catch(e){throw new Error('伺服器回應看不懂（'+r.status+'）')}
-  if(!j.ok){const er=new Error(j.error==='auth'?'設定碼不對或已更換，請到設定重新貼上':(j.error||'失敗'));er.auth=j.error==='auth';throw er}
+  if(!j.ok){const er=new Error(j.error==='auth'?'設定碼不對或已更換，請到設定重新貼上':(j.error||'失敗'));er.auth=j.error==='auth';er.res=j;throw er}
   return j;
 }
 // 沒網路時先存在手機，有網路再送
@@ -313,7 +354,7 @@ async function load(){
 function applyData(mv,rv,pv){
     RECS=L.rowsToObjs(rv); PLANS=L.rowsToObjs(pv);
     OB.list().forEach(x=>{if(x.action==='save'&&!RECS.some(r=>r['紀錄ID']===x.body.rec['紀錄ID']))RECS.push(Object.assign({'舊系統紀錄ID':'待送出'},x.body.rec))});
-    CS=L.compute(L.rowsToObjs(mv),RECS);
+    MV=(mv||[]).map(r=>r.slice());CS=L.compute(L.rowsToObjs(MV),RECS);
     const t=L.today();
     const tp=PLANS.filter(p=>L.parseDate(p['日期'])===t).pop();
     planIds=tp?String(tp['客戶ID清單（照順序）']||'').split(/[,，\s]+/).filter(Boolean):null;
@@ -456,8 +497,10 @@ function renderAll(){
   let l=CS.filter(c=>(!b||L.areaKey(c)===b)&&(!due||c.score>0)&&(!q||(c.name+c.addr+c.loc.d+c.id+(c.m['聯絡人']||'')).includes(q)));
   l=b?l.sort((x,y)=>x.loc.ord-y.loc.ord||y.score-x.score):l.sort((x,y)=>y.score-x.score);
   const shown=l.slice(0,60);
-  $('alllist').innerHTML='<p class="mute">'+l.length+' 家'+(l.length>60?'，先顯示前 60 家，可以用搜尋或行政區縮小':'')+'</p>'+shown.map(c=>card(c,null,'all')).join('');
+  $('alllist').innerHTML='<p class="mute">'+l.length+' 家'+(l.length>60?'，先顯示前 60 家，可以用搜尋或行政區縮小':'')+'</p>'+shown.map(c=>card(c,null,'all')).join('')+
+    (q&&!CS.some(c=>c.name===q)?'<div class="panel"><p class="kv">找不到想要的客戶？</p><button id="newq" type="button">＋ 新增客戶「'+esc(q)+'」</button></div>':'');
   bindCards($('alllist'));
+  if($('newq'))$('newq').onclick=()=>openNewCust(q);
 }
 function syncTag(r){if((r['結果']||'已拜訪')!=='已拜訪')return '';const s=String(r['舊系統紀錄ID']||'');if(/^V\d+/.test(s))return '<span class="tag done">已同步 '+esc(s)+'</span>';if(s==='待送出')return '<span class="tag">待送出</span>';return '<button data-sync="'+esc(r['紀錄ID'])+'" style="min-height:32px">重新同步</button>'}
 function renderLog(){
@@ -486,7 +529,7 @@ function openForm(id){
   $('f-sub').textContent=(cur.loc.cty||'')+' '+(cur.loc.d||'')+' · '+cur.cat;
   setRes(d?(d['結果']||'已拜訪'):'已拜訪');
   $('f-date').value=L.today();
-  $('f-purpose').value=/持續往來/.test(cur.cat)?'定期拜訪':(/拜訪待辦/.test(cur.cat)?'報價跟進':'定期拜訪');
+  $('f-purpose').value=/持續往來/.test(cur.cat)?'定期拜訪':(/拜訪待辦/.test(cur.cat)?'報價跟進':(/自己新增/.test(cur.cat)&&!cur.recs.length?'新客開發':'定期拜訪'));
   $('f-who').value=d?d['見到誰']:(cur.m['聯絡人']||'');
   for(const [k,f] of [['f-sum','洽談內容摘要'],['f-site','現場資訊/需求'],['f-next','後續行動'],['f-note','備註']])$(k).value=d?(d[f]||''):'';
   $('f-react').value=d?(d['客戶反應']||''):'';
@@ -513,11 +556,67 @@ $('form').onsubmit=async e=>{
     o['舊系統紀錄ID']=synced;
     RECS.push(o);
     const c=LS.get('cache',null);if(c&&!queued){c.records.push(['紀錄ID','寫入時間','拜訪日期','客戶ID','客戶名稱','縣市','鄉鎮區','結果','拜訪目的','見到誰','洽談內容摘要','客戶反應','現場資訊/需求','後續行動','下次預定','需追蹤','備註','舊系統紀錄ID'].map(k=>o[k]||''));LS.set('cache',c)}
-    const master=CS.map(c=>c.m);CS=L.compute(master,RECS);
+    CS=L.compute(L.rowsToObjs(MV),RECS);
     $('dlg').close(); toast(queued?'沒網路，這筆先存在手機，連上會自動送出':syncErr?'已寫入，但沒同步到客戶拜訪系統，可到「拜訪紀錄」重試':('已寫入：'+o['客戶名稱']+'（'+res+'）'+(synced?'，已同步 '+synced:'')));
     renderToday(); if(!$('v-all').hidden)renderAll();
   }catch(err){$('f-err').textContent=errText(err)+' 內容還在，可以再按一次。';b.disabled=false;b.textContent='送出'}
 };
+
+// ---- 新增客戶 ----
+function fillDist(sel){const c=$('c-city').value;const ds=c&&L.CL[c]?L.CL[c].flatMap(x=>x[1]):[];$('c-dist').innerHTML='<option value="">'+(ds.length?'請選':(c?'—':'先選縣市'))+'</option>'+ds.map(d=>'<option>'+esc(d)+'</option>').join('');if(sel&&ds.includes(sel))$('c-dist').value=sel}
+$('c-city').onchange=()=>fillDist();
+$('c-addr').onchange=()=>{const lc=L.locate('','',$('c-addr').value);if(lc.cty){$('c-city').value=lc.cty;fillDist(lc.d)}};
+$('newcust').onclick=()=>openNewCust($('q').value.trim());
+$('c-cancel').onclick=()=>$('dlgc').close();
+function openNewCust(name){
+  for(const k of ['c-name','c-addr','c-who','c-ttl','c-mobile','c-phone','c-ind','c-site','c-items'])$(k).value='';
+  for(const k of ['c-ctrl','c-equip','c-sys','c-today'])$(k).checked=false;
+  $('c-fill').checked=true;$('c-pr').value='中';$('c-cyc').value='60';$('c-city').value='';fillDist();
+  $('c-name').value=name||'';$('c-cands').innerHTML='';$('c-err').textContent='';
+  $('c-save').disabled=false;$('c-save').textContent='新增客戶';
+  try{$('dlgc').showModal()}catch(e){$('dlgc').setAttribute('open','')}
+}
+async function afterPick(id){
+  $('dlgc').close();
+  if($('c-today').checked)await addToday(id);
+  if($('c-fill').checked)openForm(id);
+  else{show('all');$('q').value=(byId(id)||{}).name||'';renderAll()}
+}
+function custOf(){
+  const city=$('c-city').value==='其他'?'':$('c-city').value;
+  return {name:$('c-name').value.trim(),city,district:$('c-dist').value,address:$('c-addr').value.trim(),contact:$('c-who').value.trim(),title:$('c-ttl').value.trim(),
+    mobile:$('c-mobile').value.trim(),phone:$('c-phone').value.trim(),industry:$('c-ind').value.trim(),ctrl:$('c-ctrl').checked,equip:$('c-equip').checked,sys:$('c-sys').checked,
+    site:$('c-site').value.trim(),items:$('c-items').value.trim(),pr:$('c-pr').value,cyc:+$('c-cyc').value};
+}
+async function submitCust(opt){
+  const cust=custOf();
+  if(!cust.name){$('c-err').textContent='請填客戶名稱。';$('c-name').focus();return}
+  const b=$('c-save');b.disabled=true;b.textContent='新增中…';$('c-err').textContent='';
+  try{
+    const j=await api('addCustomer',Object.assign({cust},opt||{}));
+    if(MV.length&&j.row)MV.push(j.row);
+    const c=LS.get('cache',null);if(c&&c.master&&j.row){c.master.push(j.row);LS.set('cache',c)}
+    CS=L.compute(L.rowsToObjs(MV),RECS);fillBlk();
+    toast('已新增客戶：'+j.name+(j.syncErr?'（舊系統沒寫入，回填時會再補）':j.linked?'，已對上舊系統 '+j.oldId:'，舊系統新增 '+j.oldId));
+    renderToday();if(!$('v-all').hidden)renderAll();
+    await afterPick(j.id);
+  }catch(e){
+    b.disabled=false;b.textContent='新增客戶';
+    const r=e&&e.res;
+    if(r&&r.exists){
+      $('c-cands').innerHTML='<div class="panel err" style="margin-top:10px"><p class="kv">客戶主檔已經有「'+esc(r.name)+'」，不用再新增。</p><button type="button" class="pri" data-pick="'+esc(r.id)+'">用這家</button></div>';
+    }else if(r&&r.needsConfirm){
+      $('c-cands').innerHTML='<div class="panel err" style="margin-top:10px"><p class="name" style="font-size:16px">有名稱很像的客戶，是同一家嗎？</p>'+
+        r.candidates.map(x=>'<div class="row sp item" style="border-top:1px solid var(--line);padding:8px 0"><span><b>'+esc(x.name)+'</b> <span class="mute">'+esc(x.where)+(x.d?' · '+esc(x.d):'')+'</span></span><button type="button" '+(x.where==='舊系統'?'data-link':'data-pick')+'="'+esc(x.id)+'">就是這家</button></div>').join('')+
+        '<button type="button" id="c-new" style="margin-top:8px">都不是，新增「'+esc(cust.name)+'」</button></div>';
+      $('c-new').onclick=()=>submitCust({force:true});
+    }else{$('c-err').textContent=e&&e.offline?'新增客戶要有網路，連上再按一次，填的內容還在。':errText(e)+' 填的內容還在，可以再按一次。';return}
+    $('c-cands').querySelectorAll('[data-pick]').forEach(x=>x.onclick=()=>afterPick(x.dataset.pick));
+    $('c-cands').querySelectorAll('[data-link]').forEach(x=>x.onclick=()=>submitCust({force:true,linkOld:x.dataset.link}));
+    try{$('c-cands').scrollIntoView({block:'nearest'})}catch(_){}
+  }
+}
+$('cform').onsubmit=e=>{e.preventDefault();submitCust({})};
 
 function setup(msg){
   sub('第一次使用：貼上設定碼');
