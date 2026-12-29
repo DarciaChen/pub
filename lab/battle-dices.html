@@ -59,6 +59,7 @@ button.warn{background:#a8443a}
 .rd.hit{box-shadow:0 0 0 4px var(--accent)}
 #panel{position:absolute;left:6px;right:6px;bottom:6px;background:rgba(22,32,26,.96);border:2px solid #4c6654;border-radius:14px;padding:10px 12px;display:none;z-index:5}
 #panel.show{display:block}
+#panel.top{top:6px;bottom:auto}
 #panel .t{display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px}
 #panel .t img{width:32px;height:32px}
 #panel .st{font-size:14px;margin:4px 0;color:var(--ink)}
@@ -296,7 +297,7 @@ function setTrap(p,x,y){G.P[p].pool.T-=2;G.trap[y][x]=p;HOOK.log((isAI(p)&&G.mod
 function gamble(p,k){
  const P=G.P[p];P.pool[k]-=2;G.gambled=true;const r=Math.floor(R()*6);
  let res,got;if(r<3){res='翻倍';got=4;}else if(r<5){res='拿回';got=2;}else{res='全沒';got=0;}
- addCrest(P,k,got);HOOK.log('金骰：押 2 '+CRN[k]+' → '+res);return {r,res,got};
+ addCrest(P,k,got);if(isAI(p))HOOK.log('金骰：押 2 '+CRN[k]+' → '+res);return {r,res,got};
 }
 function tiebreak(){
  const [a,b]=G.P;let w=-1,why='';
@@ -555,7 +556,7 @@ function hint(){
 }
 
 /* ---- panel (monster info / confirm) ---- */
-function showPanel(html){const p=$('panel');p.innerHTML=html;p.classList.add('show');}
+function showPanel(html,y){const p=$('panel');p.innerHTML=html;if(y===undefined)y=G&&G.sel?G.sel.y:H;p.classList.toggle('top',y>=H/2);p.classList.add('show');}
 function hidePanel(){$('panel').classList.remove('show');}
 function monInfo(m){
  const d=MON[m.m];const fc=[...d.f].map(k=>k==='S'?`<img class="px" src="${spriteURL('c_S',2)}" style="width:14px;height:14px">`:`<img class="px" src="${spriteURL('c_'+k,2)}" style="width:14px;height:14px">`).join('');
@@ -589,12 +590,12 @@ cv.addEventListener('pointerdown',e=>{
 });
 async function onTap(x,y){
  const m=monAt(x,y);
- if(!humanTurn()){if(m)showPanel(monInfo(m)+`<div class="row"><button onclick="hidePanel()">收起</button></div>`);return;}
+ if(!humanTurn()){if(m)showPanel(monInfo(m)+`<div class="row"><button onclick="hidePanel()">收起</button></div>`,m.y);return;}
  if(G.phase==='place'){G.place.ax=x;G.place.ay=y;snapPlace(G.place,'tap');placeSheet();return;}
  if(G.phase==='trap'){if(canTrapAt(G.turn,x,y)){setTrap(G.turn,x,y);G.phase='act';refresh();hint();}return;}
  if(G.phase==='spell'){const t=m&&HL&&HL.spell&&HL.spell.find(c=>c.x===x&&c.y===y)?m:null;
   if(t){const a=G.sel;G.phase='act';G.busy=true;hidePanel();refresh();HOOK.fx({t:'zap',x:a.x,y:a.y});await doAttack(a,t,true);G.busy=false;afterAction();}return;}
- if(G.phase!=='act'){if(m)showPanel(monInfo(m)+`<div class="row"><button onclick="hidePanel()">收起</button></div>`);return;}
+ if(G.phase!=='act'){if(m)showPanel(monInfo(m)+`<div class="row"><button onclick="hidePanel()">收起</button></div>`,m.y);return;}
  const s=G.sel;
  if(s&&alive(s)&&HL){
   const mv=HL.move&&HL.move.find(c=>c.x===x&&c.y===y);
@@ -603,7 +604,7 @@ async function onTap(x,y){
   if(m&&HL.atk&&HL.atk.find(c=>c.x===x&&c.y===y)){confirmAttack(s,m);return;}
  }
  if(m&&m.o===G.turn){selectMon(m);return;}
- if(m){showPanel(monInfo(m)+`<div class="row"><button onclick="hidePanel()">收起</button></div>`);return;}
+ if(m){showPanel(monInfo(m)+`<div class="row"><button onclick="hidePanel()">收起</button></div>`,m.y);return;}
  deselect();
 }
 function confirmAttack(a,t){
@@ -700,7 +701,7 @@ function openGamble(){
   const g=gamble(G.turn,b.dataset.k);const faces=['翻倍','翻倍','翻倍','拿回','拿回','全沒'];const t0=performance.now();
   await new Promise(res=>{const st=()=>{const k=performance.now()-t0;$('gd').innerHTML=`<div style="font-size:22px">${k<800?faces[Math.floor(Math.random()*6)]:g.res}</div>`;if(k<800)requestAnimationFrame(st);else res();};st();});
   $('gout').innerHTML=g.got===4?'<b>翻倍！</b>拿回 4 個。':g.got===2?'平手，拿回 2 個。':'可惜，2 個都沒了。';
-  $('gClose').disabled=false;$('gClose').textContent='好';refresh();});
+  $('gClose').disabled=false;$('gClose').textContent='好';refresh();setMsg('金骰：押 2 '+CRN[b.dataset.k]+' → '+g.res);});
 }
 
 /* ---- modals ---- */
