@@ -157,6 +157,7 @@ function mkP(i){return {i,dm:{x:5,y:i?0:H-1},hp:3,pool:{M:0,A:0,D:0,X:0,T:0},dic
 function newGame(mode){
  G={mode,turn:0,n:0,phase:'pick',tiles:grid(-1),sticky:grid(-1),trap:grid(-1),mons:[],uid:1,over:null,revealed:[false,false],P:[mkP(0),mkP(1)],rolled:null,gambled:false,sel:null,place:null,busy:false};
  for(const P of G.P)G.tiles[P.dm.y][P.dm.x]=-2;
+ if(typeof DEBUG!=='undefined'&&DEBUG)for(const k of CRS)G.P[0].pool[k]=6;
 }
 function isAI(p){return G.mode==='sim'||G.mode==='watch'||(G.mode==='ai'&&p===1);}
 function monAt(x,y){return G.mons.find(m=>m.x===x&&m.y===y&&m.hp>0)||null;}
@@ -190,7 +191,7 @@ function bestPlacement(p,varsets,noise){
 }
 function rollDice(p,ids){
  const P=G.P[p];const res=[];
- for(const id of ids){const d=P.dice[id];const f=(typeof DEBUG!=='undefined'&&DEBUG&&!isAI(p))?'S':MON[d.m].f[Math.floor(R()*6)];res.push({id,face:f});}
+ for(const id of ids){const d=P.dice[id];const f=(typeof DEBUG!=='undefined'&&DEBUG&&!isAI(p)&&res.length<2)?'S':MON[d.m].f[Math.floor(R()*6)];res.push({id,face:f});}
  const cnt={};for(const r of res)if(r.face==='S'){const lv=MON[P.dice[r.id].m].lv;cnt[lv]=(cnt[lv]||0)+1;}
  const elig=res.filter(r=>r.face==='S'&&cnt[MON[P.dice[r.id].m].lv]>=2).map(r=>r.id);
  const gain={};for(const r of res)if(r.face!=='S'){addCrest(P,r.face,1);gain[r.face]=(gain[r.face]||0)+1;}
