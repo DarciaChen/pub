@@ -60,8 +60,7 @@
   .card span{font-size:14px;color:var(--ink)}
   #bSwitch{padding:10px 8px;font-size:14px}
   #bSwitch.s1{background:#7b4a8c}
-  #bPick{padding:10px 8px;font-size:14px;border:2px solid transparent}
-  #bPick.sel{border-color:var(--accent);background:var(--btn2)}
+
   #panel .x{position:absolute;right:8px;top:6px;background:none;font-size:20px;padding:4px 8px}
   #ovHelp{z-index:10}
   .ov{position:fixed;inset:0;background:rgba(14,20,16,.94);display:none;align-items:center;justify-content:center;z-index:9;padding:16px}
@@ -121,7 +120,6 @@
   <div id="actions">
     <button class="main" id="bWave">開始第 1 波</button>
     <button id="bSwitch" style="display:none">切換閘門</button>
-    <button id="bPick">⛏ 10</button>
     <button id="bSpeed">1x</button>
     <button id="bPause">⏸</button>
   </div>
@@ -149,7 +147,7 @@
   <p>怪站著的格子也能蓋：擋到的怪會退回牠上一格，只要牠還走得到出口就行。</p>
   <p><b>升級分支</b>：攻擊塔升到 Lv3 後，可以二選一走 Lv4 分支（例如弓手選「連射」或「穿甲」）。兩座<b>相鄰、同種、同分支</b>的 Lv4 可以合成一座 Lv5 傳說塔，另一座會變回石牆。</p>
   <p><b>組合加成</b>：以塔為中心的九宮格（周圍 8 格，斜角也算）。蘑菇砲或弓手周圍有雪晶塔，打減速中的怪傷害 ×1.5；弓手周圍有風車塔射程 +0.6；弓手周圍每多一座弓手射速 +10%（最多 +30%）；雪晶塔周圍有雪晶塔減速時間 ×1.5。合成傳說塔還是要上下左右緊鄰。</p>
-  <p><b>鋤頭</b>（下方 ⛏ 按鈕）：10 金幣敲掉一顆地圖上的石頭，那格變成可以蓋塔的空地。</p>
+  <p><b>敲石頭</b>：點地圖上的石頭，確認後花 10 金幣把它敲掉，那格變成可以蓋塔的空地。</p>
   <p><b>金幣樹</b>：40 金幣，不攻擊、會擋路。每波結束多給 8 金幣，升 Lv2（40）變 14、升 Lv3（80）變 22。</p>
   <p><b>第 6 關起</b>：<b>切換閘門</b>（藍色和橘色兩組，按一下兩組互換開關，每次 5 金幣，波次中冷卻 3 秒）、<b>泥地</b>（怪慢一半）、<b>加速帶</b>（怪快 1.6 倍）、部分關卡限制攻擊塔數量。這些都不能蓋塔。</p>
   <p><b>無盡模式</b>：過了第 5 關就開放。波次沒有盡頭，每撐過 5 波抽 3 張卡選 1 張，比能撐到第幾波。</p>
@@ -1071,6 +1069,7 @@ function draw(){
     ctx.strokeStyle='#fee761';ctx.lineWidth=cell/16*1.5;ctx.strokeRect(cx(S,sel)*cell+1,cy(S,sel)*cell+1,cell-2,cell-2);}
   for(let i=0;i<S.terr.length;i++){const ch=S.terr[i];if(ch!=='1'&&ch!=='2'||!gateOpen(S,ch))continue;
     blit(ctx,spr('swo'+ch,()=>sprSwOpen(ch)),(cx(S,i)+0.5)*cell,(cy(S,i)+1)*cell,cell/16);}
+  if(selRock>=0){ctx.strokeStyle='#fee761';ctx.lineWidth=cell/16*1.5;ctx.strokeRect(cx(S,selRock)*cell+1,cy(S,selRock)*cell+1,cell-2,cell-2);}
   drawRoute();
   const items=[];
   for(let i=0;i<S.terr.length;i++){const ch=S.terr[i];if(ch!=='1'&&ch!=='2'||gateOpen(S,ch))continue;
@@ -1225,7 +1224,6 @@ function refreshUI(){
     b.classList.toggle('sel',tool===k);
     b.querySelector('.c').textContent=k==='gate'?`${D.cost}・剩${gatesLeft(S)}`:c;
     b.classList.toggle('dis',S.gold<c||(k==='gate'&&gatesLeft(S)<=0)||(capped&&k!=='wall'&&k!=='gate'));}
-  const bp=$('bPick'); bp.textContent='⛏ '+TOWERS.pick.cost; bp.classList.toggle('sel',tool==='pick'); bp.disabled=S.over||(S.gold<TOWERS.pick.cost&&tool!=='pick');
   const bs=$('bSwitch');
   if(switchCells(S).length){bs.style.display='';bs.className='s'+S.sw;
     bs.disabled=S.over||S.gold<SWITCH_COST||(S.waveActive&&S.swCd>0);
@@ -1253,7 +1251,7 @@ function refreshInfo(){
   if(!S.waveActive&&!S.over&&S.wave<totalWaves(S))s+=`　下一波：${waveDesc(S.wave)}`;
   el.innerHTML=s;
 }
-function hidePanel(){$('panel').style.display='none';}
+function hidePanel(){$('panel').style.display='none';selRock=-1;}
 let panelAt=0, panelRow=0, sellTimer=0;
 function showPanel(html,row){
   const p=$('panel');p.innerHTML='<button class="x" data-a="close">×</button>'+html;p.style.display='block';
@@ -1291,6 +1289,11 @@ function openTowerPanel(i){
   const sell=`<div class="row sellrow"><button data-a="sell" data-v="${sellValue(S,t)}">賣出 +${sellValue(S,t)}</button></div>`;
   showPanel(`<div class="t">${towerTitle(t)}</div><div class="d">${D.desc}</div><div class="s">${line}${t.lvl===5?'・已滿級':''}</div>${syn}${note?`<div class="s">${note}</div>`:''}${btn?`<div class="row">${btn}</div>`:''}${sell}`, cy(S,i));
 }
+let selRock=-1;
+function openRockPanel(i){
+  sel=-1; selGate=null; selRock=i; const c=TOWERS.pick.cost;
+  showPanel(`<div class="t">石頭</div><div class="s">要花 ${c} 金幣把它敲掉嗎？敲掉後這格會變成可以蓋塔的空地。</div><div class="row"><button data-a="dig" data-cost="${c}" ${S.gold<c?'disabled':''}>敲掉 ${c}</button><button data-a="close">先不要</button></div>`, cy(S,i));
+}
 function openGatePanel(g){
   sel=-1; selGate=g;
   const v=S.waveActive?Math.floor(g.spent*0.7):g.spent;
@@ -1305,7 +1308,8 @@ $('panel').addEventListener('click',ev=>{
     clearTimeout(sellTimer); sellTimer=setTimeout(()=>{if(b.isConnected){b.dataset.a=a;b.classList.remove('ok');b.textContent=old;}},3000);
     return;
   }
-  if(a==='close'){sel=-1;selGate=null;hidePanel();}
+  if(a==='close'){sel=-1;selGate=null;selRock=-1;hidePanel();}
+  else if(a==='dig'){const i=selRock,r=act(S,['R',i]);selRock=-1;hidePanel();if(r)toast(r);else{terrCache=null;toast('石頭敲掉了，這格可以蓋塔了');S.fx.push({k:'boom',x:cx(S,i)+0.5,y:cy(S,i)+0.5,r:0.5,t:0.35,T:0.35});}}
   else if(a==='up'){const r=act(S,['U',sel]); if(r)toast(r); openTowerPanel(sel);}
   else if(a==='conv'){const r=act(S,['C',sel,b.dataset.k]); if(r)toast(r); openTowerPanel(sel);}
   else if(a==='br'){const r=act(S,['B',sel,b.dataset.b]); if(r)toast(r); else toast(`${towerTitle(S.towers.get(sel))}：${BR[S.towers.get(sel).type][b.dataset.b].desc}`); openTowerPanel(sel);}
@@ -1328,6 +1332,7 @@ cv.addEventListener('pointerdown',ev=>{
   if(S.towers.has(i)){selectToolQuiet();if(sel===i&&$('panel').style.display==='block'){sel=-1;hidePanel();}else openTowerPanel(i);refreshUI();return;}
   const g=S.gateAt.get(i)||S.anchorAt.get(i);
   if(g&&!(tool==='gate'&&S.pendingGate>=0)){selectToolQuiet();openGatePanel(g);refreshUI();return;}
+  if(!tool&&S.terr[i]==='#'){openRockPanel(i);refreshUI();return;}
   if(!tool){sel=-1;selGate=null;hidePanel();
     const ch=S.terr[i];if(ch==='1'||ch==='2')toast('這是切換閘門，按下方「切換閘門」讓藍、橘兩組互換開關');
     else if(ch==='m')toast('泥地：怪走過會慢一半，不能蓋塔');else if(ch==='f')toast('加速帶：怪走過會快 1.6 倍，不能蓋塔');
@@ -1343,8 +1348,7 @@ function useTool(i){
     else if(res.stage==='g')toast('門放好了，再點一格當「落點」（點門本身取消）');
     else if(res.stage==='cancel')toast('取消了');
     else{toast('回送門完成！看看虛線，怪會繞回落點再走一次');if(gatesLeft(S)<=0)tool=null;}
-  }else if(tool==='pick'){
-    const err=act(S,['R',i]); if(err)toast(err); else {terrCache=null; S.fx.push({k:'boom',x:cx(S,i)+0.5,y:cy(S,i)+0.5,r:0.5,t:0.35,T:0.35});}
+  }else if(S.terr[i]==='#'){selectToolQuiet();openRockPanel(i);
   }else{
     const err=act(S,['P',tool,i]); if(err)toast(err);
   }
@@ -1353,7 +1357,6 @@ function useTool(i){
 function selectToolQuiet(){if(tool==='gate'&&S.pendingGate>=0)act(S,['g']);tool=null;}
 
 $('bWave').onclick=()=>{if(S.cardOffer){openCards();return;}const early=S.waveActive;if(!act(S,['W'])){if(!early){tool=null;hidePanel();sel=-1;}refreshUI();}};
-$('bPick').onclick=()=>{selectTool(tool==='pick'?null:'pick');};
 $('bSwitch').onclick=()=>{const r=act(S,['T']);toast(r||'閘門切換了，看看虛線，路線變了');refreshUI();};
 function openCards(){
   if(!S.cardOffer)return; const box=$('cList'); box.innerHTML='';
