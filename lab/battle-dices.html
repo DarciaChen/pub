@@ -477,12 +477,12 @@ function draw(ts){
  if(!G){requestAnimationFrame(draw);return;}
  ctx.setTransform(1,0,0,1,0,0);if(BG)ctx.drawImage(BG,0,0);ctx.setTransform(DPR,0,0,DPR,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
  for(let y=0;y<H;y++)for(let x=0;x<W;x++)drawCell(x,y);
- const u=CELL/16,sp=CELL*1.06,off=(CELL-sp)/2;
+ const u=CELL/16,sp=CELL*1.12,off=(CELL-sp)/2;
  // DMs
  for(const P of G.P){const X=P.dm.x*CELL,Y=P.dm.y*CELL;
   const rg=ctx.createRadialGradient(X+CELL/2,Y+CELL/2,0,X+CELL/2,Y+CELL/2,CELL*.75);rg.addColorStop(0,P.i?'rgba(255,190,120,.55)':'rgba(140,200,255,.55)');rg.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=rg;ctx.fillRect(X-CELL*.3,Y-CELL*.3,CELL*1.6,CELL*1.6);
-  dimg('dm'+P.i,X-CELL*.1,Y-CELL*.15+Math.sin(ts/600+P.i)*u*.6,CELL*1.2,CELL*1.2);
-  for(let h=0;h<3;h++){const hx=X+CELL/2+(h-1)*CELL*.3,hy=P.i?Y+CELL*.98:Y-CELL*.02;heart(hx,hy,CELL*.13,h<P.hp);}
+  dimg('dm'+P.i,X,Y+Math.sin(ts/600+P.i)*u*.4-u*.4,CELL,CELL);
+  for(let h=0;h<3;h++){const hx=X+CELL/2+(h-1)*CELL*.27,hy=Y+CELL*.86;heart(hx,hy,CELL*.11,h<P.hp);}
  }
  // highlights under
  if(HL){
