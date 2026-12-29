@@ -98,6 +98,7 @@ button.warn{background:#a8443a}
   <div class="tag">霓虹地城 · 擲骰召喚、鋪路、打倒對方主人</div>
   <div class="parade" id="parade"></div>
   <button class="main" id="bAI">對電腦</button>
+  <button id="bNet">線上對戰（房號）</button>
   <button id="bHot">雙人同機</button>
   <button id="bHelp">玩法說明</button>
 </div>
@@ -155,7 +156,7 @@ function grid(v){return Array.from({length:H},()=>Array(W).fill(v));}
 function inB(x,y){return x>=0&&y>=0&&x<W&&y<H;}
 function mkP(i){return {i,dm:{x:5,y:i?0:H-1},hp:3,pool:{M:0,A:0,D:0,X:0,T:0},dice:DECK.map((m,k)=>({id:k,m,used:false})),summons:0,lvSum:0};}
 function newGame(mode){
- G={mode,turn:0,n:0,phase:'pick',tiles:grid(-1),sticky:grid(-1),trap:grid(-1),mons:[],uid:1,over:null,revealed:[false,false],P:[mkP(0),mkP(1)],rolled:null,gambled:false,sel:null,place:null,busy:false};
+ G={mode,turn:0,n:0,phase:'pick',tiles:grid(-1),sticky:grid(-1),trap:grid(-1),mons:[],uid:1,over:null,revealed:[false,false],P:[mkP(0),mkP(1)],rolled:null,gambled:false,sel:null,place:null,busy:false,ailv:['normal','normal']};
  for(const P of G.P)G.tiles[P.dm.y][P.dm.x]=-2;
  if(typeof DEBUG!=='undefined'&&DEBUG)for(const k of CRS)G.P[0].pool[k]=6;
 }
@@ -189,6 +190,10 @@ function bestPlacement(p,varsets,noise){
  }
  return best;
 }
+function defPlacement(p,th){let best=null,bs=-1e9;
+ for(let ni=0;ni<NETV.length;ni++)for(const rel of NETV[ni])for(let ay=0;ay<H;ay++)for(let ax=0;ax<W;ax++){if(G.tiles[ay][ax]!==-1)continue;const cells=absCells(rel,ax,ay);if(!canPlace(p,cells))continue;
+  const d=Math.min(...th.map(k=>man(ax,ay,k.x,k.y)));if(d>3)continue;const s=-d*10-man(ax,ay,G.P[p].dm.x,G.P[p].dm.y)+R();if(s>bs){bs=s;best={ax,ay,cells};}}
+ return best;}
 function rollDice(p,ids){
  const P=G.P[p];const res=[];
  for(const id of ids){const d=P.dice[id];const f=(typeof DEBUG!=='undefined'&&DEBUG&&!isAI(p)&&res.length<2)?'S':MON[d.m].f[Math.floor(R()*6)];res.push({id,face:f});}
@@ -203,7 +208,7 @@ function summon(p,dieId,cells,ax,ay){
  const md=MON[d.m];
  const m={uid:G.uid++,m:d.m,o:p,x:ax,y:ay,hp:md.hp,moved:false,attacked:false,skill:false};
  G.mons.push(m);P.summons++;P.lvSum+=md.lv;
- HOOK.fx({t:'summon',x:ax,y:ay});HOOK.log((p?'上方':'下方')+'召喚了 '+md.n);
+ HOOK.fx({t:'summon',x:ax,y:ay});HOOK.log((p?'橘隊':'藍隊')+'召喚了 '+md.n);
  return m;
 }
 function stepUnits(m){const d=MON[m.m];if(d.fly||d.slow)return 4;if(m.m==='fox')return 1;return 2;}
@@ -252,10 +257,13 @@ function canAttack(a,t){return man(a.x,a.y,t.x,t.y)===1;}
 function adjDM(m,p){const dm=G.P[p].dm;return man(m.x,m.y,dm.x,dm.y)===1;}
 async function decideDefend(def,dmg,att){
  const P=G.P[def.o];if(P.pool.D<1)return false;
- if(isAI(def.o))return aiDefend(def,dmg);
+ if(SEARCH||isAI(def.o))return aiDefend(def,dmg);
  return await HOOK.askDefend(def,dmg,att);
 }
-function aiDefend(def,dmg){const dv=MON[def.m].def;if(dv<=0)return false;if(dmg>=def.hp)return true;return R()<0.6;}
+function smart(p){return G.ailv&&G.ailv[p]==='normal';}
+function aiDefend(def,dmg){const dv=MON[def.m].def;if(dv<=0)return false;if(dmg>=def.hp)return true;
+ if(smart(def.o)){const P=G.P[def.o];const saved=Math.min(dv,dmg);if(dmg-dv<=0)return true;if(saved>=10&&(dmg-saved>=def.hp||P.pool.D>=2||MON[def.m].lv>=3))return true;return false;}
+ return R()<0.6;}
 async function doAttack(a,t,spell){
  const P=G.P[a.o],ad=MON[a.m],td=MON[t.m];
  if(spell){P.pool.X-=2;}else P.pool.A-=1;
@@ -315,7 +323,28 @@ function endTurnState(){G.turn^=1;G.n++;if(G.n>=TURN_CAP&&!G.over)tiebreak();}
 
 /* ---------- AI ---------- */
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+const LVVAL={1:1,2:1.8,3:2.8,4:4};
+function sCount(m){return [...MON[m].f].filter(c=>c==='S').length;}
+function summonEV(ds){let ev=0;const n=ds.length;for(let mask=0;mask<(1<<n);mask++){let pr=1;const cnt={};
+ for(let i=0;i<n;i++){const ps=sCount(ds[i].m)/6;if(mask>>i&1){pr*=ps;const l=MON[ds[i].m].lv;cnt[l]=(cnt[l]||0)+1;}else pr*=1-ps;}
+ let v=0;for(const l in cnt)if(cnt[l]>=2)v=Math.max(v,LVVAL[l]);ev+=pr*v;}return ev;}
+function faceVal(P,c){const q=P.pool;
+ if(c==='M')return q.M<3?0.6:q.M<6?0.35:q.M<9?0.12:0;
+ if(c==='A')return q.A<2?0.45:q.A<4?0.25:q.A<7?0.1:0;
+ if(c==='D')return q.D<2?0.15:q.D<5?0.06:0;
+ if(c==='X')return G.mons.some(m=>m.o===P.i&&MON[m.m].skc)&&q.X<4?0.12:0.03;
+ if(c==='T')return q.T<2?0.08:0.02;return 0;}
+function crestEV(p,ds){const P=G.P[p];let v=0;for(const d of ds)for(const c of MON[d.m].f){if(c==='S')continue;v+=faceVal(P,c)/6;}return v;}
+function aiPickSmart(p){
+ const P=G.P[p];const avail=P.dice.filter(d=>!d.used);if(avail.length<=3)return avail.map(d=>d.id);
+ const mine=G.mons.filter(m=>m.o===p).length;const wS=mine>=5?0.6:1;
+ let best=null,bs=-1;
+ for(let i=0;i<avail.length;i++)for(let j=i+1;j<avail.length;j++)for(let k=j+1;k<avail.length;k++){const ds=[avail[i],avail[j],avail[k]];
+  const v=summonEV(ds)*wS+crestEV(p,ds)+R()*0.02;if(v>bs){bs=v;best=ds;}}
+ return best.map(d=>d.id);
+}
 function aiPickDice(p){
+ if(smart(p))return aiPickSmart(p);
  const P=G.P[p];const avail=P.dice.filter(d=>!d.used);
  if(avail.length<=3)return avail.map(d=>d.id);
  const by={};for(const d of avail){const l=MON[d.m].lv;(by[l]=by[l]||[]).push(d);}
@@ -334,6 +363,7 @@ function graphDist(p){ // distance (steps) from enemy DM of player p, over tiles
  return dist;
 }
 function cellScore(p,x,y,gd){const ed=G.P[1-p].dm;const v=gd[y][x];return isFinite(v)?v:40+man(x,y,ed.x,ed.y)*2;}
+function myThreats(p){const gd=graphDist(1-p);return G.mons.filter(k=>k.o!==p&&k.hp>0).map(k=>({k,d:gd[k.y][k.x]})).filter(o=>o.d<=4).map(o=>o.k);}
 function bestTarget(m){
  const P=G.P[m.o],ad=MON[m.m];let best=null,bs=-1e9;
  for(const [dx,dy] of D4){const t=monAt(m.x+dx,m.y+dy);if(!t||t.o===m.o)continue;
@@ -359,10 +389,15 @@ async function aiMon(m){
  if(t){await doAttack(m,t);return;}
  if(!m.moved&&P.pool.M>0){
   const gd=graphDist(p);const r=reach(m,P.pool.M);const here=cellScore(p,m.x,m.y,gd);
-  const threats=G.mons.filter(k=>k.o!==p&&man(k.x,k.y,P.dm.x,P.dm.y)<=3);
+  const sm=smart(p);const threats=sm?myThreats(p):G.mons.filter(k=>k.o!==p&&man(k.x,k.y,P.dm.x,P.dm.y)<=3);
+  const myd=sm?graphDist(1-p):null;
   let best=null,bs=0;
   for(const c of r.cells){
    let s=(here-cellScore(p,c.x,c.y,gd))*10-c.cost*2;
+   if(sm){
+    if(threats.length){if(myd[c.y][c.x]===0)s+=260;const dd=Math.min(...threats.map(th=>man(c.x,c.y,th.x,th.y)));if(dd===1&&P.pool.A>0)s+=200;s-=c.cost*1;}
+    const ad=MON[m.m];for(const [dx,dy] of D4){const e=monAt(c.x+dx,c.y+dy);if(e&&e.o!==p){const ed=MON[e.m];if(ed.atk-ad.def>=m.hp&&MON[m.m].lv<=2&&!threats.includes(e))s-=60;}}
+   }
    if(P.pool.A>0&&man(c.x,c.y,G.P[1-p].dm.x,G.P[1-p].dm.y)===1)s+=1000;
    for(const th of threats)if(man(c.x,c.y,th.x,th.y)===1&&P.pool.A>0)s+=300;
    if(s>bs){bs=s;best=c;}
@@ -374,29 +409,211 @@ async function aiMon(m){
  t=bestTarget(m);if(t)await doAttack(m,t);
 }
 async function aiTurn(){
+ if(smart(G.turn))return ai2Turn();
  const p=G.turn,P=G.P[p];
  if(G.phase==='pick'){
   const ids=aiPickDice(p);const r=rollDice(p,ids);await HOOK.showRoll(p,r,true);
   if(r.elig.length){
    const d=r.elig.map(id=>P.dice[id]).sort((a,b)=>MON[b.m].lv-MON[a.m].lv)[0];
-   const b=bestPlacement(p,NETV,3);if(b){summon(p,d.id,b.cells,b.ax,b.ay);HOOK.refresh();await HOOK.sleep(500);}
+   let b=null;if(smart(p)){const th=myThreats(p);if(th.length)b=defPlacement(p,th);}
+   if(!b)b=bestPlacement(p,NETV,smart(p)?1:3);if(b){summon(p,d.id,b.cells,b.ax,b.ay);HOOK.refresh();await HOOK.sleep(500);}
   }
   G.phase='act';
  }
  HOOK.refresh();
- if(!G.gambled){const ks=['M','A'].filter(k=>P.pool[k]>=2&&P.pool[k]<=7);if(ks.length&&R()<0.45){const k=ks.sort((a,b)=>P.pool[b]-P.pool[a])[0];const g=gamble(p,k);HOOK.fx({t:'gold',r:g.r,res:g.res,k});await HOOK.sleep(700);}}
- if(P.pool.T>=2&&R()<0.6){
+ if(!G.gambled&&smart(p)){const k=P.pool.M>=2&&P.pool.M<=8&&P.pool.M<=P.pool.A+3?'M':(P.pool.A>=2&&P.pool.A<=8?'A':(P.pool.M>=2&&P.pool.M<=8?'M':null));if(k){const g=gamble(p,k);HOOK.fx({t:'gold',r:g.r,res:g.res,k});await HOOK.sleep(700);}}
+ if(!G.gambled&&!smart(p)){const ks=['M','A'].filter(k=>P.pool[k]>=2&&P.pool[k]<=7);if(ks.length&&R()<0.45){const k=ks.sort((a,b)=>P.pool[b]-P.pool[a])[0];const g=gamble(p,k);HOOK.fx({t:'gold',r:g.r,res:g.res,k});await HOOK.sleep(700);}}
+ if(P.pool.T>=2&&(smart(p)||R()<0.6)){
   let best=null,bs=1e9;const foes=G.mons.filter(k=>k.o!==p);
   for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(canTrapAt(p,x,y)){let d=foes.length?Math.min(...foes.map(k=>man(k.x,k.y,x,y))):man(x,y,P.dm.x,P.dm.y)+5;d+=R()*2;if(d<bs){bs=d;best=[x,y];}}
   if(best)setTrap(p,best[0],best[1]);
  }
  const gd=graphDist(p);
- const mons=G.mons.filter(m=>m.o===p).sort((a,b)=>cellScore(p,a.x,a.y,gd)-cellScore(p,b.x,b.y,gd));
+ let mons=G.mons.filter(m=>m.o===p).sort((a,b)=>cellScore(p,a.x,a.y,gd)-cellScore(p,b.x,b.y,gd));
+ if(smart(p)){const th=myThreats(p);if(th.length){const dt=m=>Math.min(...th.map(k=>man(m.x,m.y,k.x,k.y)));mons=mons.sort((a,b)=>{const ra=cellScore(p,a.x,a.y,gd)<=2?-1:0,rb=cellScore(p,b.x,b.y,gd)<=2?-1:0;return ra-rb||dt(a)-dt(b);});}}
  for(const m of mons){if(G.over)return;await aiMon(m);await HOOK.sleep(150);}
 }
+
+/* ---------- AI v2：懂勝利條件（攻擊紋章留著打主人、守自己主人的入口） ---------- */
+const CFG={guardDist:0,stay:0,wF:0,wE:0,search:0,searchSide:-1,nr:3,depth:3,defW:1};
+function frontier(p){const dm=G.P[p].dm;let n=0;for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(G.tiles[y][x]!==-1)continue;for(const [dx,dy] of D4){const nx=x+dx,ny=y+dy;if(inB(nx,ny)&&(G.tiles[ny][nx]===p||(nx===dm.x&&ny===dm.y))){n++;break;}}}return n;}
+function openings(p){const dm=G.P[p].dm;const out=[];for(const [dx,dy] of D4){const x=dm.x+dx,y=dm.y+dy;if(inB(x,y)&&G.tiles[y][x]>=0)out.push([x,y]);}return out;}
+function dmThreats(p){ // enemy monsters that are next to p's master now, or can get there next turn
+ const E=G.P[1-p];const ops=openings(p);const out=[];
+ for(const k of G.mons){if(k.o===p||k.hp<=0)continue;
+  if(adjDM(k,p)){out.push({k,now:true,cost:0});continue;}
+  const r=reach(k,Math.min(CAP,E.pool.M+2));let best=Infinity;
+  for(const [x,y] of ops)if(isFinite(r.dist[y][x]))best=Math.min(best,Math.ceil(r.dist[y][x]/2));
+  if(isFinite(best))out.push({k,now:false,cost:best});}
+ return out;
+}
+function placement2(p,varsets){
+ const ed=G.P[1-p].dm,md0=G.P[p].dm;let best=null,bs=-1e9;
+ for(let ni=0;ni<varsets.length;ni++)for(let vi=0;vi<varsets[ni].length;vi++){const rel=varsets[ni][vi];
+  for(let ay=0;ay<H;ay++)for(let ax=0;ax<W;ax++){if(G.tiles[ay][ax]!==-1)continue;const cells=absCells(rel,ax,ay);if(!canPlace(p,cells))continue;
+   let md=99,home=0,front=0;for(const [x,y] of cells){const d=man(x,y,ed.x,ed.y);md=Math.min(md,d);if(d===1)front++;if(man(x,y,md0.x,md0.y)===1)home++;}
+   let s=-md*10-man(ax,ay,ed.x,ed.y)*3-home*12+front*6-Math.abs(ax-5)*0.4+R()*0.5;
+   if(CFG.wF||CFG.wE){for(const [x,y] of cells)G.tiles[y][x]=p;s+=CFG.wF*frontier(p)-CFG.wE*frontier(1-p);for(const [x,y] of cells)G.tiles[y][x]=-1;}
+   if(s>bs){bs=s;best={ni,vi,ax,ay,cells};}}}
+ return best;
+}
+function guardPlacement(p,th){
+ const ops=openings(p);const md0=G.P[p].dm;let best=null,bs=0;
+ for(let ni=0;ni<NETV.length;ni++)for(const rel of NETV[ni])for(let ay=0;ay<H;ay++)for(let ax=0;ax<W;ax++){if(G.tiles[ay][ax]!==-1)continue;const cells=absCells(rel,ax,ay);if(!canPlace(p,cells))continue;
+  let s=0;for(const o of th)if(man(ax,ay,o.k.x,o.k.y)===1)s+=o.now?120:50;
+  let home=0;for(const [x,y] of cells)if(man(x,y,md0.x,md0.y)===1)home++;
+  if(man(ax,ay,md0.x,md0.y)===1)s+=70;s-=home*15;s+=R();
+  if(s>bs){bs=s;best={ax,ay,cells};}}
+ return best;
+}
+function canHit(a,t){return t.m==='hedgehog'?a.hp>10:true;}
+function expDmg(a,t){const ad=MON[a.m],td=MON[t.m];const E=G.P[t.o];let d=ad.atk;if(E.pool.D>0&&td.def>0)d=Math.max(0,d-td.def);if(a.m==='catking')d*=1.5;return d;}
+async function hitMon(a,t){if(!alive(a)||!alive(t)||a.attacked||G.P[a.o].pool.A<1||!canAttack(a,t))return false;await doAttack(a,t);return true;}
+async function approach(m,cells){ // move m to the cheapest of the given cells
+ const P=G.P[m.o];if(m.moved||P.pool.M<1)return false;const r=reach(m,P.pool.M);let best=null;
+ for(const c of r.cells)if(cells.some(([x,y])=>x===c.x&&y===c.y))if(!best||c.cost<best.cost)best=c;
+ if(!best)return false;await moveMon(m,best.x,best.y);return true;
+}
+async function killThreat(p,t){
+ const P=G.P[p];
+ for(let guard=0;guard<6&&alive(t)&&!G.over;guard++){
+  const mine=G.mons.filter(m=>m.o===p&&alive(m)&&!m.attacked);let did=false;
+  // spell first (does not use attack crest)
+  for(const m of mine)if(m.m==='mushroom'&&P.pool.X>=2&&t.m!=='rhino'&&man(m.x,m.y,t.x,t.y)<=2){HOOK.fx({t:'zap',x:m.x,y:m.y});await doAttack(m,t,true);did=true;break;}
+  if(did)continue;
+  if(P.pool.A<1)break;
+  const adj=mine.filter(m=>canAttack(m,t)&&canHit(m,t)).sort((a,b)=>expDmg(b,t)-expDmg(a,t));
+  if(adj.length){await hitMon(adj[0],t);continue;}
+  const ring=D4.map(([dx,dy])=>[t.x+dx,t.y+dy]).filter(([x,y])=>inB(x,y)&&G.tiles[y][x]>=0&&!monAt(x,y));
+  const movers=mine.filter(m=>!m.moved&&canHit(m,t)).sort((a,b)=>expDmg(b,t)-expDmg(a,t));
+  for(const m of movers){if(await approach(m,ring)){did=true;if(canAttack(m,t))await hitMon(m,t);break;}}
+  if(!did)break;
+ }
+}
+async function ai2Skills(p,phase){
+ const P=G.P[p];
+ for(const m of G.mons.filter(m=>m.o===p&&alive(m))){if(G.over)return;
+  if(m.m==='treant'&&canSkill(m)){const b=placement2(p,[I3V]);if(b){grow(m,b.cells);await HOOK.sleep(250);}}
+  else if(m.m==='sheep'&&canSkill(m)){const ts=shockTargets(m);if(ts.some(k=>k.hp<=10)||ts.length>=2||ts.some(k=>adjDM(k,p)))await shock(m);}
+  else if(m.m==='firefly'&&canSkill(m)&&G.trap.some(r=>r.some(v=>v===1-p))){reveal(m);}
+  else if(m.m==='mushroom'&&canSkill(m)&&phase==='late'&&P.pool.X>=2){const ts=spellTargets(m).sort((a,b)=>a.hp-b.hp);const t=ts[0];if(t&&(t.hp<=20||P.pool.X>=4)){HOOK.fx({t:'zap',x:m.x,y:m.y});await doAttack(m,t,true);}}
+ }
+}
+function ai2Pick(p){const ids=aiPickSmart(p);return rollDice(p,ids);}
+async function ai2Summon(p,V){
+ const P=G.P[p];const r=G.rolled;if(!r||r.done||!r.elig.length)return;r.done=true;
+ let ds=r.elig.map(id=>P.dice[id]).sort((a,b)=>MON[b.m].lv-MON[a.m].lv||MON[b.m].atk-MON[a.m].atk);
+ const d=(V.die&&ds.length>1)?ds[1]:ds[0];
+ const th0=dmThreats(p).filter(o=>o.now||o.cost<=2);let b=null;
+ if(V.place==='guard')b=guardPlacement(p,dmThreats(p));
+ else if(V.place==='wide'){const o=[CFG.wF,CFG.wE];CFG.wF=3;CFG.wE=3;b=placement2(p,NETV);[CFG.wF,CFG.wE]=o;}
+ else if(th0.length)b=guardPlacement(p,th0);
+ if(!b)b=placement2(p,NETV);
+ if(b){summon(p,d.id,b.cells,b.ax,b.ay);HOOK.refresh();await HOOK.sleep(500);}
+}
+async function ai2Turn(){
+ const p=G.turn;
+ if(G.phase==='pick'){const r=ai2Pick(p);await HOOK.showRoll(p,r,true);G.phase='act';}
+ let V={};if((!SEARCH&&G.mode!=='sim')||(CFG.search&&!SEARCH&&(CFG.searchSide<0||CFG.searchSide===p)))V=await aiSearch(p);
+ await ai2Act(p,V);
+}
+async function ai2Act(p,V){
+ const P=G.P[p],E=G.P[1-p];
+ await ai2Summon(p,V);
+ HOOK.refresh();
+ const atkDM=async()=>{for(const m of G.mons.filter(m=>m.o===p&&alive(m))){if(G.over)return;if(!m.attacked&&P.pool.A>0&&adjDM(m,1-p)){await attackDM(m);await HOOK.sleep(150);}}};
+ // 1. hit the enemy master with everyone already next to it
+ await atkDM();if(G.over)return;
+ // 2. gold die: bet the more plentiful of move/attack
+ if(!G.gambled&&!V.noGamble){const k=P.pool.M>=2&&P.pool.M<=8?'M':(P.pool.A>=2&&P.pool.A<=6?'A':null);if(k){const g=gamble(p,k);HOOK.fx({t:'gold',r:g.r,res:g.res,k});await HOOK.sleep(700);}}
+ // 3. defend: kill monsters next to my master, then those that can get there next turn
+ let th=dmThreats(p).sort((a,b)=>a.cost-b.cost);
+ for(const o of th.filter(o=>o.now)){await killThreat(p,o.k);if(G.over)return;}
+ // 4. block the open entrances if someone can reach them next turn
+ th=dmThreats(p);
+ if(th.length){
+  const ops=openings(p).filter(([x,y])=>!monAt(x,y));
+  for(const op of ops){
+   const cands=G.mons.filter(m=>m.o===p&&alive(m)&&!m.moved&&!adjDM(m,1-p)).map(m=>({m,d:man(m.x,m.y,op[0],op[1])})).sort((a,b)=>a.d-b.d);
+   for(const {m} of cands){if(await approach(m,[op]))break;}
+  }
+  for(const o of dmThreats(p).filter(o=>o.cost<=1)){if(o.k&&alive(o.k))await killThreat(p,o.k);}
+ }
+ // 5. traps on the entrances / enemy approach
+ while(P.pool.T>=2){
+  const foes=G.mons.filter(k=>k.o!==p);let best=null,bs=1e9;const gdHome=graphDist(1-p);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(canTrapAt(p,x,y)){const h=gdHome[y][x];if(!isFinite(h))continue;const f=foes.length?Math.min(...foes.map(k=>man(k.x,k.y,x,y))):8;const s=h*2+f+R();if(s<bs){bs=s;best=[x,y];}}
+  if(!best)break;setTrap(p,best[0],best[1]);
+ }
+ await ai2Skills(p,'early');if(G.over)return;
+ // 6. attack: march toward the enemy master, front runners first
+ const gd=graphDist(p);
+ const mons=G.mons.filter(m=>m.o===p&&alive(m)).sort((a,b)=>cellScore(p,a.x,a.y,gd)-cellScore(p,b.x,b.y,gd));
+ const myOps=new Set(openings(p).map(([x,y])=>x+','+y));
+ for(const m of mons){if(G.over)return;if(!alive(m))continue;
+  if(!m.attacked&&P.pool.A>0&&adjDM(m,1-p)){await attackDM(m);continue;}
+  const guarding=(CFG.stay||V.stay||th.length)&&myOps.has(m.x+','+m.y);
+  if(!m.moved&&P.pool.M>0&&!guarding&&!(V.noMove&&m!==mons[0])){
+   const r=reach(m,P.pool.M);const here=cellScore(p,m.x,m.y,gd);let best=null,bs=0;
+   for(const c of r.cells){
+    let s=(here-cellScore(p,c.x,c.y,gd))*10-c.cost*1.5;
+    if(man(c.x,c.y,E.dm.x,E.dm.y)===1)s+=P.pool.A>0?2000:400;
+    for(const [dx,dy] of D4){const e=monAt(c.x+dx,c.y+dy);if(e&&e.o!==p&&expDmg(e,m)>=m.hp)s-=25;}
+    if(s>bs){bs=s;best=c;}
+   }
+   if(best)await moveMon(m,best.x,best.y);
+  }
+  if(!alive(m)||G.over)continue;
+  if(!m.attacked&&P.pool.A>0&&adjDM(m,1-p)){await attackDM(m);continue;}
+  // hit a monster only when it is worth an attack crest
+  if(!m.attacked&&P.pool.A>0){let bt=null,bsc=0;
+   for(const [dx,dy] of D4){const t=monAt(m.x+dx,m.y+dy);if(!t||t.o===p||!canHit(m,t))continue;const dmg=expDmg(m,t);if(dmg<=0)continue;
+    let s=0;const kill=dmg>=t.hp;
+    if(adjDM(t,p)||th.some(o=>o.k===t))s+=100;
+    if(adjDM(t,1-p))s+=60; // blocker on their entrance
+    if(kill)s+=30+MON[t.m].lv*8;
+    s+=V.freeAtk?40:P.pool.A>=4?20:P.pool.A>=2?0:-40;
+    if(s>bsc){bsc=s;bt=t;}}
+   if(bt)await hitMon(m,bt);}
+ }
+ await ai2Skills(p,'late');
+}
+let SEARCH=false;
+const SILENT={sleep:()=>Promise.resolve(),askDefend:async()=>false,fx:()=>{},log:()=>{},refresh:()=>{},showRoll:async()=>{},rand:Math.random};
+const VARS=[{},{noGamble:1},{place:'guard'},{place:'wide'},{stay:1},{freeAtk:1},{die:1},{noMove:1}];
+function evalState(p){
+ if(G.over)return G.over.winner===p?1e4:(G.over.winner<0?0:-1e4);
+ const E=1-p;let s=(G.P[p].hp-G.P[E].hp)*150;
+ const gdE=graphDist(p),gdM=graphDist(E);
+ for(const m of G.mons){if(m.hp<=0)continue;const d=MON[m.m];const v=(m.hp+d.atk*0.5)*0.4;
+  if(m.o===p){s+=v;const g=gdE[m.y][m.x];if(isFinite(g))s+=Math.max(0,10-g)*6+(g===0?25:0);}
+  else{s-=v;const g=gdM[m.y][m.x];if(isFinite(g))s-=(Math.max(0,10-g)*6+(g===0?25:0))*CFG.defW;}}
+ const a=G.P[p].pool,b=G.P[E].pool;
+ s+=(Math.min(a.A,4)-Math.min(b.A,4))*6+(Math.min(a.M,6)-Math.min(b.M,6))*3+(Math.min(a.D,3)-Math.min(b.D,3))*2;
+ s+=(frontier(p)-frontier(E))*1;
+ return s;
+}
+function hideFoeTraps(p){if(G.revealed[p])return;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(G.trap[y][x]===1-p)G.trap[y][x]=-1;}
+async function aiSearch(p){
+ const base=G,hook=HOOK;const NR=CFG.nr,DEPTH=CFG.depth;let best=VARS[0],bs=-Infinity;
+ SEARCH=true;HOOK=SILENT;
+ try{
+  for(const V of VARS){let tot=0;
+   for(let r=0;r<NR;r++){
+    G=structuredClone(base);hideFoeTraps(p);
+    await ai2Act(p,V);
+    for(let d=0;d<DEPTH&&!G.over;d++){endTurnState();if(G.over)break;startTurnState();if(G.phase==='pick'){ai2Pick(G.turn);G.phase='act';}await ai2Act(G.turn,{});}
+    tot+=evalState(p);
+   }
+   const v=tot/NR;if(v>bs){bs=v;best=V;}
+   if(typeof window!=='undefined')await new Promise(r=>setTimeout(r,0));
+  }
+ }finally{G=base;HOOK=hook;SEARCH=false;}
+ return best;
+}
 /* ---------- headless sim ---------- */
-async function simGame(seed){
- newGame('sim');let guard=0;
+async function simGame(l0,l1){
+ newGame('sim');G.ailv=[l0||'normal',l1||'normal'];let guard=0;
  while(!G.over&&guard++<500){startTurnState();await aiTurn();if(G.over)break;endTurnState();}
  return G;
 }
@@ -416,8 +633,10 @@ function dimg(name,x,y,w,h){const im=ARTIMG[name];if(im)ctx.drawImage(im,x,y,w,h
 const crestImg=k=>`<img class="px" src="${spriteURL('c_'+k)}" alt="${CRN[k]}">`;
 const monImg=(m,sz,t=0)=>`<img class="px" src="${spriteURL(m+'_'+t)}" style="width:${sz}px;height:${sz}px" alt="">`;
 const TEAM=['#25e6ff','#ff7a1a'];
-function pname(p){return G.mode==='ai'?(p?'電腦':'你'):G.mode==='watch'?(p?'橘隊':'藍隊'):(p?'玩家 2':'玩家 1');}
-function humanTurn(){return !isAI(G.turn)&&!G.over;}
+function pname(p){return G.mode==='online'?(p===G.me?'你':'對手'):G.mode==='ai'?(p?'電腦':'你'):G.mode==='watch'?(p?'橘隊':'藍隊'):(p?'玩家 2':'玩家 1');}
+function humanTurn(){return !isAI(G.turn)&&!G.over&&(G.mode!=='online'||G.turn===G.me);}
+function FLIP(){return !!(G&&G.mode==='online'&&G.me===1);}
+const VX=x=>(FLIP()?W-1-x:x)*CELL,VY=y=>(FLIP()?H-1-y:y)*CELL;
 
 /* ---- canvas ---- */
 const cv=$('cv'),ctx=cv.getContext('2d');let CELL=32,DPR=1,FX=[];
@@ -446,7 +665,7 @@ function buildBG(){
 function rrect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
 const PLATE=[['#2a3556','#141c33','#25e6ff'],['#3a2a2a','#1d1416','#ff7a1a']];
 function drawCell(x,y){
- const X=x*CELL,Y=y*CELL,t=G.tiles[y][x],u=CELL/16;
+ const X=VX(x),Y=VY(y),t=G.tiles[y][x],u=CELL/16;
  if(t<0)return;
  const c=PLATE[t];const p=u*0.6,ch=u*3;
  const path=()=>{ctx.beginPath();ctx.moveTo(X+p+ch,Y+p);ctx.lineTo(X+CELL-p,Y+p);ctx.lineTo(X+CELL-p,Y+CELL-p-ch);ctx.lineTo(X+CELL-p-ch,Y+CELL-p);ctx.lineTo(X+p,Y+CELL-p);ctx.lineTo(X+p,Y+p+ch);ctx.closePath();};
@@ -460,7 +679,7 @@ function drawCell(x,y){
  const tr=G.trap[y][x];
  if(tr>=0&&trapVisible(tr)){ctx.globalAlpha=.95;dimg('c_T',X+CELL*.52,Y+CELL*.06,CELL*.42,CELL*.42);ctx.globalAlpha=1;}
 }
-function trapVisible(owner){if(G.over)return true;if(G.mode==='ai')return owner===0||G.revealed[0];return owner===G.turn||G.revealed[G.turn];}
+function trapVisible(owner){if(G.over)return true;if(G.mode==='online')return owner===G.me||G.revealed[G.me];if(G.mode==='ai')return owner===0||G.revealed[0];return owner===G.turn||G.revealed[G.turn];}
 let HL=null; // {move:[{x,y,cost}], atk:[{x,y}], dm:{x,y}, trap:[], spell:[]}
 function computeHL(){
  HL=null;if(!G||G.over)return;
@@ -480,25 +699,25 @@ function draw(ts){
  for(let y=0;y<H;y++)for(let x=0;x<W;x++)drawCell(x,y);
  const u=CELL/16,sp=CELL*1.18,off=(CELL-sp)/2;
  // DMs
- for(const P of G.P){const X=P.dm.x*CELL,Y=P.dm.y*CELL;
+ for(const P of G.P){const X=VX(P.dm.x),Y=VY(P.dm.y);
   const rg=ctx.createRadialGradient(X+CELL/2,Y+CELL/2,0,X+CELL/2,Y+CELL/2,CELL*.75);rg.addColorStop(0,P.i?'rgba(255,122,26,.45)':'rgba(37,230,255,.45)');rg.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=rg;ctx.fillRect(X-CELL*.3,Y-CELL*.3,CELL*1.6,CELL*1.6);
   dimg('dm'+P.i,X,Y+Math.sin(ts/600+P.i)*u*.4-u*.4,CELL,CELL);
   for(let h=0;h<3;h++){const hx=X+CELL/2+(h-1)*CELL*.27,hy=Y+CELL*.86;heart(hx,hy,CELL*.11,h<P.hp);}
  }
  // highlights under
  if(HL){
-  if(HL.move)for(const c of HL.move){const X=c.x*CELL,Y=c.y*CELL;ctx.fillStyle='rgba(255,226,90,.55)';rrect(X+3,Y+3,CELL-6,CELL-6,CELL*.18);ctx.fill();ctx.strokeStyle='#fff6c8';ctx.lineWidth=2;ctx.stroke();
+  if(HL.move)for(const c of HL.move){const X=VX(c.x),Y=VY(c.y);ctx.fillStyle='rgba(255,226,90,.55)';rrect(X+3,Y+3,CELL-6,CELL-6,CELL*.18);ctx.fill();ctx.strokeStyle='#fff6c8';ctx.lineWidth=2;ctx.stroke();
    ctx.fillStyle='#1d1b26';ctx.font=`bold ${Math.round(CELL*.36)}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(c.cost,X+CELL/2,Y+CELL/2);}
-  if(HL.trap)for(const c of HL.trap){ctx.strokeStyle='#ffb14a';ctx.lineWidth=3;ctx.strokeRect(c.x*CELL+3,c.y*CELL+3,CELL-6,CELL-6);}
+  if(HL.trap)for(const c of HL.trap){ctx.strokeStyle='#ffb14a';ctx.lineWidth=3;ctx.strokeRect(VX(c.x)+3,VY(c.y)+3,CELL-6,CELL-6);}
  }
  // placement preview
  if(G.place&&humanTurn()){const pl=G.place;const rel=pl.kind==='grow'?I3V[pl.vi]:NETV[pl.ni][pl.vi];const cells=absCells(rel,pl.ax,pl.ay);const ok=canPlace(G.turn,cells);
-  for(const [x,y] of cells){if(!inB(x,y))continue;ctx.fillStyle=ok?'rgba(139,224,143,.65)':'rgba(255,90,80,.55)';ctx.fillRect(x*CELL+1,y*CELL+1,CELL-2,CELL-2);
-   ctx.strokeStyle=ok?'#e9ffe9':'#ffd2cc';ctx.lineWidth=2;ctx.strokeRect(x*CELL+2,y*CELL+2,CELL-4,CELL-4);}
-  if(pl.kind==='summon'&&inB(pl.ax,pl.ay)){ctx.globalAlpha=.85;dimg(G.P[G.turn].dice[pl.die].m+'_'+G.turn,pl.ax*CELL+off,pl.ay*CELL+off,sp,sp);ctx.globalAlpha=1;}
+  for(const [x,y] of cells){if(!inB(x,y))continue;ctx.fillStyle=ok?'rgba(139,224,143,.65)':'rgba(255,90,80,.55)';ctx.fillRect(VX(x)+1,VY(y)+1,CELL-2,CELL-2);
+   ctx.strokeStyle=ok?'#e9ffe9':'#ffd2cc';ctx.lineWidth=2;ctx.strokeRect(VX(x)+2,VY(y)+2,CELL-4,CELL-4);}
+  if(pl.kind==='summon'&&inB(pl.ax,pl.ay)){ctx.globalAlpha=.85;dimg(G.P[G.turn].dice[pl.die].m+'_'+G.turn,VX(pl.ax)+off,VY(pl.ay)+off,sp,sp);ctx.globalAlpha=1;}
  }
  // monsters
- for(const m of G.mons){const X=m.x*CELL,Y=m.y*CELL;const d=MON[m.m];
+ for(const m of G.mons){const X=VX(m.x),Y=VY(m.y);const d=MON[m.m];
   ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(X+CELL/2,Y+CELL-3*u,6*u,2*u,0,0,7);ctx.fill();
   {const lp=ctx.createRadialGradient(X+CELL/2,Y+CELL*.55,0,X+CELL/2,Y+CELL*.55,CELL*.55);lp.addColorStop(0,'rgba(190,210,255,.26)');lp.addColorStop(1,'rgba(190,210,255,0)');ctx.fillStyle=lp;ctx.fillRect(X,Y,CELL,CELL);}ctx.save();ctx.shadowColor=TEAM[m.o];ctx.shadowBlur=CELL*.25;ctx.strokeStyle=TEAM[m.o];ctx.lineWidth=Math.max(2,u*1.1);ctx.beginPath();ctx.ellipse(X+CELL/2,Y+CELL-3.2*u,6.8*u,2.3*u,0,0,7);ctx.stroke();ctx.fillStyle=TEAM[m.o];ctx.globalAlpha=.22;ctx.fill();ctx.restore();
   const done=m.o===G.turn&&m.moved&&m.attacked;
@@ -509,20 +728,20 @@ function draw(ts){
  // highlights over
  const pulse=0.5+0.5*Math.sin(ts/180);
  if(HL){
-  const ring=(x,y,c)=>{ctx.strokeStyle=c;ctx.lineWidth=3+pulse*2;ctx.strokeRect(x*CELL+2,y*CELL+2,CELL-4,CELL-4);};
+  const ring=(x,y,c)=>{ctx.strokeStyle=c;ctx.lineWidth=3+pulse*2;ctx.strokeRect(VX(x)+2,VY(y)+2,CELL-4,CELL-4);};
   if(HL.atk)for(const c of HL.atk)ring(c.x,c.y,'#ff4a3d');
   if(HL.dm)ring(HL.dm.x,HL.dm.y,'#ff4a3d');
   if(HL.spell)for(const c of HL.spell)ring(c.x,c.y,'#b88bff');
  }
- if(G.sel&&alive(G.sel)){ctx.strokeStyle='#f6cd4a';ctx.lineWidth=3;ctx.strokeRect(G.sel.x*CELL+1.5,G.sel.y*CELL+1.5,CELL-3,CELL-3);}
+ if(G.sel&&alive(G.sel)){ctx.strokeStyle='#f6cd4a';ctx.lineWidth=3;ctx.strokeRect(VX(G.sel.x)+1.5,VY(G.sel.y)+1.5,CELL-3,CELL-3);}
  // fx
  const now=performance.now();FX=FX.filter(f=>now-f.t0<(f.dur||900));
- for(const f of FX){const k=(now-f.t0)/(f.dur||900);const X=f.x*CELL+CELL/2,Y=f.y*CELL+CELL/2;
+ for(const f of FX){const k=(now-f.t0)/(f.dur||900);const X=VX(f.x)+CELL/2,Y=VY(f.y)+CELL/2;
   if(f.t==='txt'){ctx.globalAlpha=1-k;ctx.font=`900 ${Math.round(CELL*.46)}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=4;ctx.strokeStyle='#1d1b26';ctx.strokeText(f.s,X,Y-k*CELL*.8);ctx.fillStyle=f.c;ctx.fillText(f.s,X,Y-k*CELL*.8);ctx.globalAlpha=1;}
-  else if(f.t==='hit'){ctx.globalAlpha=(1-k)*.8;ctx.fillStyle='#fff';ctx.fillRect(f.x*CELL,f.y*CELL,CELL,CELL);ctx.globalAlpha=1;}
+  else if(f.t==='hit'){ctx.globalAlpha=(1-k)*.8;ctx.fillStyle='#fff';ctx.fillRect(VX(f.x),VY(f.y),CELL,CELL);ctx.globalAlpha=1;}
   else if(f.t==='summon'){ctx.globalAlpha=1-k;ctx.strokeStyle='#f6cd4a';ctx.lineWidth=3;const r=CELL*(.3+k*1.2);ctx.beginPath();ctx.arc(X,Y,r,0,7);ctx.stroke();ctx.globalAlpha=1;}
   else if(f.t==='die'){ctx.globalAlpha=1-k;ctx.fillStyle='#f6f2e6';for(let i=0;i<6;i++){const a=i*1.05;ctx.fillRect(X+Math.cos(a)*k*CELL*.7-2,Y+Math.sin(a)*k*CELL*.7-2,4,4);}ctx.globalAlpha=1;}
-  else if(f.t==='zap'){ctx.globalAlpha=(1-k);ctx.strokeStyle='#f6cd4a';ctx.lineWidth=3;ctx.strokeRect((f.x-1)*CELL+2,(f.y-1)*CELL+2,CELL*3-4,CELL*3-4);ctx.globalAlpha=1;}
+  else if(f.t==='zap'){ctx.globalAlpha=(1-k);ctx.strokeStyle='#f6cd4a';ctx.lineWidth=3;ctx.strokeRect(VX(f.x)-CELL+2,VY(f.y)-CELL+2,CELL*3-4,CELL*3-4);ctx.globalAlpha=1;}
  }
  requestAnimationFrame(draw);
 }
@@ -539,14 +758,14 @@ let MSG='';
 function setMsg(s){MSG=s;$('msg').innerHTML=s;}
 function refresh(){
  if(!G)return;
- $('bar0').innerHTML=barHTML(0);$('bar1').innerHTML=barHTML(1);
- $('bar0').classList.toggle('on',G.turn===0&&!G.over);$('bar1').classList.toggle('on',G.turn===1&&!G.over);
- computeHL();renderActions();
+ const tp=FLIP()?0:1;$('bar0').innerHTML=barHTML(1-tp);$('bar1').innerHTML=barHTML(tp);
+ $('bar0').classList.toggle('on',G.turn===1-tp&&!G.over);$('bar1').classList.toggle('on',G.turn===tp&&!G.over);
+ computeHL();renderActions();pushState();
 }
 function renderActions(){
  const a=$('actions');
  if(!G||G.over){a.innerHTML=`<button class="main" onclick="backToStart()">回主畫面</button>`;return;}
- if(!humanTurn()||G.busy){a.innerHTML=`<button disabled>${isAI(G.turn)?'電腦思考中…':'請稍候…'}</button>`;return;}
+ if(!humanTurn()||G.busy){a.innerHTML=`<button disabled>${isAI(G.turn)?'電腦思考中…':(online()&&G.turn!==G.me&&!G.over)?'對手的回合…':'請稍候…'}</button>`;return;}
  const P=G.P[G.turn];
  if(G.phase==='pick'){a.innerHTML=`<button class="main" onclick="openPick()">選 3 顆骰子擲</button><button onclick="openHelp()">說明</button>`;return;}
  if(G.phase==='place'||G.phase==='trap'||G.phase==='spell')return;
@@ -561,7 +780,7 @@ function hint(){
 }
 
 /* ---- panel (monster info / confirm) ---- */
-function showPanel(html,y){const p=$('panel');p.innerHTML=html;if(y===undefined)y=G&&G.sel?G.sel.y:H;p.classList.toggle('top',y>=H/2);p.classList.add('show');}
+function showPanel(html,y){const p=$('panel');p.innerHTML=html;if(y===undefined)y=G&&G.sel?G.sel.y:H;p.classList.toggle('top',(FLIP()?H-1-y:y)>=H/2);p.classList.add('show');}
 function hidePanel(){$('panel').classList.remove('show');}
 function monInfo(m){
  const d=MON[m.m];const fc=[...d.f].map(k=>k==='S'?`<img class="px" src="${spriteURL('c_S')}" style="width:14px;height:14px">`:`<img class="px" src="${spriteURL('c_'+k)}" style="width:14px;height:14px">`).join('');
@@ -590,7 +809,7 @@ function afterAction(){
 
 /* ---- input ---- */
 cv.addEventListener('pointerdown',e=>{
- if(!G||G.busy)return;const r=cv.getBoundingClientRect();const x=Math.floor((e.clientX-r.left)/CELL),y=Math.floor((e.clientY-r.top)/CELL);if(!inB(x,y))return;
+ if(!G||G.busy)return;const r=cv.getBoundingClientRect();let x=Math.floor((e.clientX-r.left)/CELL),y=Math.floor((e.clientY-r.top)/CELL);if(FLIP()){x=W-1-x;y=H-1-y;}if(!inB(x,y))return;
  onTap(x,y);
 });
 async function onTap(x,y){
@@ -636,7 +855,7 @@ function openPick(){
  document.querySelectorAll('.die').forEach(el=>el.onclick=()=>{const id=+el.dataset.id;const i=PICK.indexOf(id);
   if(i>=0){PICK.splice(i,1);el.classList.remove('sel');}else if(PICK.length<need){PICK.push(id);el.classList.add('sel');}
   const b=$('bRoll');b.disabled=PICK.length!==need;b.textContent=`擲骰（${PICK.length}/${need}）`;});
- $('bRoll').onclick=async()=>{const ids=PICK.slice();G.busy=true;renderActions();const r=rollDice(G.turn,ids);await showRoll(G.turn,r,false);};
+ $('bRoll').onclick=async()=>{const ids=PICK.slice();G.busy=true;renderActions();const r=rollDice(G.turn,ids);if(online()){netEvent({t:'roll',p:G.turn,r});pushNow();}await showRoll(G.turn,r,false);};
 }
 function faceHTML(face,mid){return `${face==='S'?`<img class="px" src="${spriteURL('c_S')}">`:`<img class="px" src="${spriteURL('c_'+face)}">`}<div>${CRN[face]}</div><div class="m">${MON[mid].n}</div>`;}
 async function showRoll(p,r,auto){
@@ -706,7 +925,7 @@ function openGamble(){
   const g=gamble(G.turn,b.dataset.k);const faces=['翻倍','翻倍','翻倍','拿回','拿回','全沒'];const t0=performance.now();
   await new Promise(res=>{const st=()=>{const k=performance.now()-t0;$('gd').innerHTML=`<div style="font-size:22px">${k<800?faces[Math.floor(Math.random()*6)]:g.res}</div>`;if(k<800)requestAnimationFrame(st);else res();};st();});
   $('gout').innerHTML=g.got===4?'<b>翻倍！</b>拿回 4 個。':g.got===2?'平手，拿回 2 個。':'可惜，2 個都沒了。';
-  $('gClose').disabled=false;$('gClose').textContent='好';refresh();setMsg('金骰：押 2 '+CRN[b.dataset.k]+' → '+g.res);});
+  $('gClose').disabled=false;$('gClose').textContent='好';refresh();setMsg('金骰：押 2 '+CRN[b.dataset.k]+' → '+g.res);netEvent({t:'log',s:'對手賭金骰：押 2 '+CRN[b.dataset.k]+' → '+g.res});pushState();});
 }
 
 /* ---- modals ---- */
@@ -733,11 +952,87 @@ function openHelp(){
  <div class="mlist">${ml}</div><div class="row" style="margin-top:10px"><button class="main" onclick="closeModal()">知道了</button></div>`);
 }
 
+/* ---- online rooms (Firebase Realtime Database, same project as the other board games in pub) ---- */
+const FBCFG={apiKey:"AIzaSyDeBWfbik3PdIQNmCpIdVX3zNau7f-aZh4",authDomain:"boardgame-e7604.firebaseapp.com",databaseURL:"https://boardgame-e7604-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"boardgame-e7604",appId:"1:75927885494:web:a88edbd4798c8f4788f817"};
+const FBV="10.12.5",NODE="battle-dices-rooms";
+const NET={m:null,db:null,room:null,me:-1,cid:Math.random().toString(36).slice(2,10),seq:0,evq:[],offs:[],lastAsk:null,askN:0,turnN:-1,timer:null};
+async function netInit(){if(NET.db)return;const a=await import(`https://www.gstatic.com/firebasejs/${FBV}/firebase-app.js`);const d=await import(`https://www.gstatic.com/firebasejs/${FBV}/firebase-database.js`);NET.m=d;NET.db=d.getDatabase(a.initializeApp(FBCFG));}
+function rref(path,room){return NET.m.ref(NET.db,NODE+'/'+(room||NET.room)+(path?'/'+path:''));}
+function online(){return G&&G.mode==='online';}
+function netOff(){for(const f of NET.offs)try{f();}catch(e){}NET.offs=[];clearTimeout(NET.timer);}
+function snapState(){return {turn:G.turn,n:G.n,phase:['place','trap','spell'].includes(G.phase)?'act':G.phase,tiles:G.tiles,sticky:G.sticky,trap:G.trap,mons:G.mons,uid:G.uid,over:G.over,revealed:G.revealed,P:G.P,rolled:G.rolled,gambled:G.gambled};}
+function pushNow(){if(!online()||!NET.room)return Promise.resolve();clearTimeout(NET.timer);NET.timer=null;NET.seq++;
+ const ev=NET.evq.splice(0);return NET.m.set(rref('s'),{by:NET.cid,seq:NET.seq,st:JSON.stringify(snapState()),ev:JSON.stringify(ev),t:Date.now()}).catch(e=>setMsg('連線出錯：'+e.message));}
+function pushState(){if(!online()||G.turn!==G.me||NET.timer)return;NET.timer=setTimeout(pushNow,120);}
+function netEvent(e){if(online()&&G.turn===G.me)NET.evq.push(e);}
+function applyRemote(d){
+ const st=JSON.parse(d.st);const ev=JSON.parse(d.ev||'[]');
+ if(!online()){newGame('online');G.me=NET.me;$('start').style.display='none';closeModal();layout();}
+ const wasOver=!!G.over;Object.assign(G,st);G.sel=null;G.place=null;G.busy=false;
+ for(const e of ev){if(e.t==='log')setMsg(e.s);else if(e.t==='roll')showRoll(e.p,e.r,true);else fx(e);}
+ refresh();
+ if(G.over){if(!wasOver)gameOver();return;}
+ if(wasOver){closeModal();NET.turnN=-1;}
+ if(G.turn===G.me&&NET.turnN!==G.n){NET.turnN=G.n;hidePanel();hint();if(G.phase==='pick')openPick();}
+ else if(G.turn!==G.me&&!ev.some(e=>e.t==='log'))hint();
+}
+function listenRoom(){
+ NET.offs.push(NET.m.onValue(rref('s'),s=>{const d=s.val();if(!d||d.by===NET.cid)return;applyRemote(d);}));
+ NET.offs.push(NET.m.onValue(rref('ask'),s=>{const v=s.val();if(!v||v.id===NET.lastAsk)return;NET.lastAsk=v.id;if(!online()||G.turn===G.me)return;
+  const def=G.mons.find(m=>m.uid===v.d),att=G.mons.find(m=>m.uid===v.a);
+  if(!def||!att||def.o!==G.me||G.P[G.me].pool.D<1){NET.m.set(rref('ans'),{id:v.id,v:false});return;}
+  askDefend(def,v.dmg,att).then(r=>NET.m.set(rref('ans'),{id:v.id,v:r}));}));
+}
+async function askDefendNet(def,dmg,att){
+ if(!online()||def.o===G.me)return askDefend(def,dmg,att);
+ const id=NET.cid+':'+(++NET.askN);await pushNow();
+ await NET.m.set(rref('ask'),{id,d:def.uid,a:att.uid,dmg});setMsg('等對手決定要不要防禦…');
+ return await new Promise(res=>{let done=false;let off=null;
+  const fin=v=>{if(done)return;done=true;if(off)off();clearTimeout(to);res(v);};
+  const to=setTimeout(()=>fin(aiDefend(def,dmg)),45000);
+  off=NET.m.onValue(rref('ans'),s=>{const v=s.val();if(v&&v.id===id)fin(!!v.v);});});
+}
+function roomModal(html){modal(html+`<div class="row"><button id="rmBack">返回</button></div>`);$('rmBack').onclick=()=>{netOff();NET.room=null;closeModal();};}
+function openOnline(){
+ modal(`<h2>線上對戰</h2><p>一個人建立房間，把 4 位數房號給對方，對方輸入同一個房號就能各用自己的手機對戰。</p>
+ <div class="row"><button class="main" id="oNew">建立房間</button></div>
+ <p style="margin-top:14px">或輸入房號加入：</p><div class="row"><input id="oCode" inputmode="numeric" maxlength="4" placeholder="房號" style="font-size:22px;width:120px;text-align:center;letter-spacing:4px;padding:8px;border-radius:8px;border:1px solid #3a4670;background:#0b0f1a;color:#fff"><button id="oJoin">加入</button></div>
+ <div class="row"><button onclick="closeModal()">取消</button></div>`);
+ $('oNew').onclick=createRoom;$('oJoin').onclick=()=>joinRoom(($('oCode').value||'').trim());
+}
+async function createRoom(){
+ roomModal('<h2>建立房間中…</h2>');
+ try{await netInit();}catch(e){roomModal('<h2>連不上線</h2><p>連線服務載入失敗，請確認網路後再試。</p>');return;}
+ let code=null;for(let i=0;i<15;i++){const c=String(1000+Math.floor(Math.random()*9000));const v=(await NET.m.get(rref('',c))).val();if(!v||Date.now()-(v.t||0)>3*3600e3){code=c;break;}}
+ if(!code){roomModal('<h2>房間都滿了</h2><p>等一下再試試看。</p>');return;}
+ NET.room=code;NET.me=0;NET.seq=0;NET.turnN=-1;
+ await NET.m.set(rref(),{t:Date.now(),host:NET.cid});
+ const link=location.origin+location.pathname+'?room='+code;
+ roomModal(`<h2>房號 <span style="letter-spacing:6px;color:var(--accent)">${code}</span></h2><p>把房號告訴對方，請對方按「線上對戰」輸入，或直接傳這個連結：</p><p style="word-break:break-all;font-size:13px">${link}</p><div class="row"><button id="rmShare">分享連結</button></div><p>等對手加入…</p>`);
+ $('rmShare').onclick=()=>{if(navigator.share)navigator.share({title:'Battle Dices 對戰',text:'房號 '+code,url:link}).catch(()=>{});else navigator.clipboard&&navigator.clipboard.writeText(link).then(()=>{$('rmShare').textContent='已複製';});};
+ if(window.parent!==window)window.parent.postMessage({bdRoom:code},'*');
+ const off=NET.m.onValue(rref('guest'),s=>{if(!s.val())return;off();closeModal();listenRoom();
+  newGame('online');G.me=0;$('start').style.display='none';layout();refresh();beginTurn();});
+ NET.offs.push(off);
+}
+async function joinRoom(code){
+ if(!/^\d{4}$/.test(code)){alertBox('房號是 4 位數字','請再確認一次房號。');return;}
+ roomModal('<h2>加入中…</h2>');
+ try{await netInit();}catch(e){roomModal('<h2>連不上線</h2><p>連線服務載入失敗，請確認網路後再試。</p>');return;}
+ const v=(await NET.m.get(rref('',code))).val();
+ if(!v){roomModal(`<h2>找不到房間 ${code}</h2><p>請對方先建立房間，再確認房號。</p>`);return;}
+ if(v.guest&&v.guest!==NET.cid){roomModal('<h2>這個房間已經有兩個人了</h2>');return;}
+ NET.room=code;NET.me=1;NET.seq=0;NET.turnN=-1;NET.lastAsk=v.ask?v.ask.id:null;
+ listenRoom();await NET.m.set(rref('guest'),NET.cid);
+ roomModal(`<h2>已加入房間 ${code}</h2><p>等房主開始…你是<b style="color:${TEAM[1]}">橘隊</b>，對手先手。</p>`);
+}
+
 /* ---- turn flow ---- */
-HOOK={sleep:ms=>new Promise(r=>setTimeout(r,ms)),askDefend,fx,log:s=>{setMsg(s);},refresh,showRoll,rand:Math.random};
+HOOK={sleep:ms=>new Promise(r=>setTimeout(r,ms)),askDefend:askDefendNet,fx:f=>{fx(f);if(f.t!=='gold')netEvent(f);},log:s=>{setMsg(s);netEvent({t:'log',s:s==='放好陷阱'?'對手放了一個陷阱（看不見）':s});},refresh,showRoll,rand:Math.random};
 async function beginTurn(){
  startTurnState();refresh();hint();hidePanel();
  if(G.over){gameOver();return;}
+ if(online()){await pushNow();if(G.turn!==G.me){hint();return;}NET.turnN=G.n;if(G.phase==='pick')openPick();return;}
  if(isAI(G.turn)){G.busy=true;refresh();await HOOK.sleep(500);await aiTurn();G.busy=false;if(G.over){gameOver();return;}endTurnState();if(G.over){gameOver();return;}beginTurn();return;}
  if(G.mode==='hot'){await new Promise(res=>{modal(`<h2>輪到${pname(G.turn)}</h2><p>${G.turn?'上方（橘色）':'下方（藍色）'}的人拿手機。</p><div class="row"><button class="main" id="hgo">開始</button></div>`);$('hgo').onclick=()=>{closeModal();res();};});}
  if(G.phase==='pick')openPick();
@@ -745,17 +1040,20 @@ async function beginTurn(){
 function endTurn(){if(!humanTurn()||G.busy)return;closeSheet();hidePanel();G.sel=null;endTurnState();if(G.over){gameOver();return;}beginTurn();}
 function gameOver(){
  refresh();closeSheet();hidePanel();const o=G.over;
- const t=o.winner<0?'平手':(G.mode==='ai'?(o.winner===0?'你贏了！':'電腦贏了'):`${pname(o.winner)}贏了！`);
+ const t=o.winner<0?'平手':online()?(o.winner===G.me?'你贏了！':'對手贏了'):(G.mode==='ai'?(o.winner===0?'你贏了！':'電腦贏了'):`${pname(o.winner)}贏了！`);
  setMsg(`<b>${t}</b>（${o.why}）`);
- modal(`<h2>${t}</h2><p>${o.why}。</p><div class="row"><button class="main" onclick="closeModal();startGame('${G.mode}')">再玩一次</button><button onclick="closeModal();backToStart()">回主畫面</button></div>`);
+ modal(`<h2>${t}</h2><p>${o.why}。</p><div class="row">${online()?(G.me===0?`<button class="main" onclick="closeModal();rematch()">再玩一次</button>`:'<span>等房主按再玩一次…</span>'):`<button class="main" onclick="closeModal();startGame('${G.mode}')">再玩一次</button>`}<button onclick="closeModal();backToStart()">回主畫面</button></div>`);
 }
 function startGame(mode){newGame(mode);$('start').style.display='none';layout();refresh();beginTurn();}
-function backToStart(){G=null;closeSheet();hidePanel();closeModal();$('start').style.display='flex';}
-$('bAI').onclick=()=>startGame('ai');$('bHot').onclick=()=>startGame('hot');$('bHelp').onclick=openHelp;
+function rematch(){newGame('online');G.me=0;NET.turnN=-1;layout();refresh();beginTurn();}
+function backToStart(){netOff();NET.room=null;G=null;closeSheet();hidePanel();closeModal();$('start').style.display='flex';}
+$('bAI').onclick=()=>startGame('ai');$('bNet').onclick=openOnline;$('bHot').onclick=()=>startGame('hot');$('bHelp').onclick=openHelp;
 $('parade').innerHTML=Object.keys(MON).map((k,i)=>monImg(k,56,i%2)).join('');
 $('modal').addEventListener('pointerdown',e=>{if(e.target.id==='modal'&&!$('mbox').querySelector('#dY')&&!$('mbox').querySelector('#hgo'))closeModal();});
 layout();requestAnimationFrame(draw);
-loadArt().then(()=>{if(QS.has('watch'))startGame('watch');});
+loadArt().then(()=>{if(QS.has('watch'))startGame('watch');else if(QS.has('autohost'))createRoom();else if(QS.get('room'))joinRoom(QS.get('room'));});
+if(QS.has('duotest')){document.body.innerHTML='<div style="display:flex;gap:4px;height:100vh;background:#000"><iframe id="fa" style="flex:1;border:0" src="?autohost=1"></iframe><iframe id="fb" style="flex:1;border:0"></iframe></div>';
+ window.addEventListener('message',e=>{if(e.data&&e.data.bdRoom)document.getElementById('fb').src='?room='+e.data.bdRoom;});}
 if(DEBUG){const d=document.createElement('div');d.style.cssText='position:fixed;top:0;right:0;z-index:99;background:#000;padding:2px';d.innerHTML='<input id="dbgxy" size=5 placeholder="x,y"><button id="dbgb" style="min-height:20px;padding:2px 6px">點</button>';document.body.appendChild(d);$('dbgb').onclick=()=>{const [x,y]=$('dbgxy').value.split(',').map(Number);onTap(x,y);};}
 </script>
 </body>
