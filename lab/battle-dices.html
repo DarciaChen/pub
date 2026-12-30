@@ -736,13 +736,15 @@ function monInfo(m){
  return `<div class="t">${monImg(m.m,32,m.o)}<span>${d.n}</span><span style="color:var(--accent);font-size:13px">${'★'.repeat(d.lv)}</span><span style="margin-left:auto;font-size:13px;color:${TEAM[m.o]}">${pname(m.o)}</span></div>
  <div class="st">攻 <b>${d.atk}</b>　防 <b>${d.def}</b>　血 <b>${Math.max(0,m.hp)}</b>/${d.hp}　骰面 ${fc}</div><div class="sk">${d.sk}</div>`;
 }
-function selectMon(m){
- G.sel=m;refresh();const P=G.P[m.o];const d=MON[m.m];
+let PANEL_OFF=false;
+function collapsePanel(){PANEL_OFF=true;hidePanel();setMsg('介紹卡收起了，怪獸還是選著，可以直接點黃格走、紅框打。再點一下怪獸可以打開介紹。');}
+function selectMon(m,keep){
+ if(!keep)PANEL_OFF=false;G.sel=m;refresh();if(PANEL_OFF)return;const P=G.P[m.o];const d=MON[m.m];
  let btn='';if(d.skc){const ok=canSkill(m);btn=`<button onclick="useSkill()" ${ok?'':'disabled'}>特技（${d.skc} 魔法）</button>`;}
  const st=[m.moved?'已移動':'',m.attacked?'已攻擊':''].filter(Boolean).join('、');
- showPanel(monInfo(m)+(st?`<div class="sk">這回合${st}</div>`:'')+`<div class="row">${btn}<button onclick="deselect()">收起</button></div>`);
+ showPanel(monInfo(m)+(st?`<div class="sk">這回合${st}</div>`:'')+`<div class="row">${btn}<button onclick="collapsePanel()">收起</button><button onclick="deselect()">取消選取</button></div>`);
 }
-function deselect(){G.sel=null;hidePanel();if(G.phase==='spell')G.phase='act';refresh();hint();}
+function deselect(){PANEL_OFF=false;G.sel=null;hidePanel();if(G.phase==='spell')G.phase='act';refresh();hint();}
 async function useSkill(){
  const m=G.sel;if(!m||!canSkill(m))return;
  if(m.m==='firefly'){reveal(m);selectMon(m);return;}
@@ -752,7 +754,7 @@ async function useSkill(){
 }
 function afterAction(){
  if(G.over){gameOver();return;}
- refresh();if(G.sel&&alive(G.sel)&&G.phase==='act')selectMon(G.sel);else{G.sel=null;hidePanel();}
+ refresh();if(G.sel&&alive(G.sel)&&G.phase==='act')selectMon(G.sel,true);else{G.sel=null;hidePanel();}
  hint();
 }
 
@@ -785,7 +787,7 @@ function confirmAttack(a,t){
  const canD=E.pool.D>0;const ifD=Math.max(0,ad.atk-td.def);
  const note=canD?`對方有防禦紋章：防禦的話受 <b>${ifD}</b>，不防禦受 <b>${ad.atk}</b>。`:`對方沒有防禦紋章，會受 <b>${ad.atk}</b>。`;
  const extra=(a.m==='catking'?'賭場機械貓有一半機率傷害翻倍。':'')+(t.m==='hedgehog'?'刺甲穿山甲會反刺你 10。':'');
- showPanel(monInfo(t)+`<div class="sk">${ad.n} 攻擊 ${td.n}（花 1 攻擊）。${note}${extra}</div><div class="row"><button class="main" id="bAtk">攻擊</button><button onclick="selectMon(G.sel)">取消</button></div>`);
+ showPanel(monInfo(t)+`<div class="sk">${ad.n} 攻擊 ${td.n}（花 1 攻擊）。${note}${extra}</div><div class="row"><button class="main" id="bAtk">攻擊</button><button onclick="selectMon(G.sel,true)">取消</button></div>`);
  $('bAtk').onclick=async()=>{G.busy=true;hidePanel();refresh();await doAttack(a,t);G.busy=false;afterAction();};
 }
 
