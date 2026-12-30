@@ -796,7 +796,7 @@ async function showRoll(p,r,auto){
  openSheet(`<h3>${pname(p)}擲骰</h3><div class="rollbox">${r.res.map((x,i)=>`<div class="rd" id="rd${i}"></div>`).join('')}</div><div id="rollout" class="sub"></div><div class="row" id="rollbtn"></div>`);
  const t0=performance.now();
  await new Promise(res=>{const step=()=>{const k=performance.now()-t0;
-  r.res.forEach((x,i)=>{const el=$('rd'+i);if(!el)return;const md=MON[P.dice[x.id].m];const f=k<650+i*120?md.f[Math.floor(Math.random()*6)]:x.face;el.innerHTML=faceHTML(f,P.dice[x.id].m);});
+  r.res.forEach((x,i)=>{const el=$('rd'+i);if(!el)return;const md=MON[P.dice[x.id].m];const tk=Math.floor(k/FLICK);if(el.dataset.tk==String(tk)&&k<650+i*120)return;el.dataset.tk=tk;const f=k<650+i*120?md.f[(tk+i*2)%6]:x.face;el.innerHTML=faceHTML(f,P.dice[x.id].m);});
   if(k<650+r.res.length*120+60)requestAnimationFrame(step);else res();};step();});
  r.res.forEach((x,i)=>{if(r.elig.includes(x.id))$('rd'+i).classList.add('hit');});
  const g=Object.keys(r.gain).map(k=>`${CRN[k]}×${r.gain[k]}`).join('、');
@@ -852,6 +852,7 @@ function placeSheet(){
 function startTrap(){G.phase='trap';G.sel=null;hidePanel();refresh();setMsg('點<b>橘框</b>的自己通道放陷阱（花 2 陷阱），對手踩到受 20。');
  $('actions').innerHTML=`<button id="tCancel">取消放陷阱</button>`;
  $('tCancel').onclick=()=>{G.phase='act';refresh();hint();};}
+const FLICK=120; // 擲骰閃動每格毫秒
 function openGamble(){
  const P=G.P[G.turn];const ks=CRS.filter(k=>P.pool[k]>=2);
  openSheet(`<h3>賭一把金骰</h3><div class="sub">押 2 個紋章擲金骰：3 面翻倍（拿回 4 個）、2 面拿回 2 個、1 面全沒。每回合一次。</div>
@@ -859,8 +860,8 @@ function openGamble(){
  $('gClose').onclick=()=>{closeSheet();refresh();};
  document.querySelectorAll('[data-k]').forEach(b=>b.onclick=async()=>{
   document.querySelectorAll('[data-k]').forEach(x=>x.disabled=true);$('gClose').disabled=true;
-  const g=gamble(G.turn,b.dataset.k);const faces=['翻倍','翻倍','翻倍','拿回','拿回','全沒'];const t0=performance.now();
-  await new Promise(res=>{const st=()=>{const k=performance.now()-t0;$('gd').innerHTML=`<div style="font-size:22px">${k<800?faces[Math.floor(Math.random()*6)]:g.res}</div>`;if(k<800)requestAnimationFrame(st);else res();};st();});
+  const g=gamble(G.turn,b.dataset.k);const faces=['翻倍','拿回','全沒','翻倍','拿回','翻倍'];const t0=performance.now();
+  await new Promise(res=>{const st=()=>{const k=performance.now()-t0;const tk=k<800?Math.floor(k/FLICK):-1;if($('gd').dataset.tk!==String(tk)){$('gd').dataset.tk=tk;$('gd').innerHTML=`<div style="font-size:22px">${k<800?faces[tk%6]:g.res}</div>`;}if(k<800)requestAnimationFrame(st);else res();};st();});
   $('gout').innerHTML=g.got===4?'<b>翻倍！</b>拿回 4 個。':g.got===2?'平手，拿回 2 個。':'可惜，2 個都沒了。';
   $('gClose').disabled=false;$('gClose').textContent='好';refresh();setMsg('金骰：押 2 '+CRN[b.dataset.k]+' → '+g.res);netEvent({t:'log',s:'對手賭金骰：押 2 '+CRN[b.dataset.k]+' → '+g.res});pushState();});
 }
