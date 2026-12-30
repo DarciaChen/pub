@@ -222,20 +222,22 @@ function summon(p,dieId,cells,ax,ay){
  return m;
 }
 function stepUnits(m){const d=MON[m.m];if(d.fly||d.slow)return 4;if(m.m==='fox')return 1;return 2;}
-function reach(m,budget){
+function knownTrap(p,x,y){return G.trap[y][x]>=0&&G.trap[y][x]!==p&&!!G.revealed[p];}
+function reach(m,budget,avoid){
  const maxU=budget*2,d=MON[m.m];
- const dist=grid(Infinity),prev=grid(null);dist[m.y][m.x]=0;
+ const dist=grid(Infinity),prev=grid(null),tc=grid(Infinity);dist[m.y][m.x]=0;tc[m.y][m.x]=0;
  const q=[[0,m.x,m.y]];
  while(q.length){
   q.sort((a,b)=>a[0]-b[0]);const [u,x,y]=q.shift();if(u>dist[y][x])continue;
   for(const [dx,dy] of D4){const nx=x+dx,ny=y+dy;if(!inB(nx,ny)||G.tiles[ny][nx]<0)continue;
    const oc=monAt(nx,ny);if(oc&&oc.o!==m.o&&!d.fly&&!d.tun)continue;
    let c=stepUnits(m);if(!d.fly&&G.sticky[ny][nx]>=0&&G.sticky[ny][nx]!==m.o)c+=2;
-   const nu=u+c;if(nu>maxU||nu>=dist[ny][nx])continue;dist[ny][nx]=nu;prev[ny][nx]=[x,y];q.push([nu,nx,ny]);}
+   const kt=!d.fly&&knownTrap(m.o,nx,ny)?1:0;if(avoid&&kt)continue;
+   const nu=u+c,nt=tc[y][x]+kt;if(nu>maxU||nu>dist[ny][nx]||(nu===dist[ny][nx]&&nt>=tc[ny][nx]))continue;dist[ny][nx]=nu;tc[ny][nx]=nt;prev[ny][nx]=[x,y];q.push([nu,nx,ny]);}
  }
  const cells=[];
  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(dist[y][x]>0&&dist[y][x]<Infinity&&!monAt(x,y))cells.push({x,y,cost:Math.ceil(dist[y][x]/2)});
- return {cells,dist,prev};
+ return {cells,dist,prev,tc};
 }
 function killMon(m){
  if(m.m==='slime')G.sticky[m.y][m.x]=m.o;
@@ -243,8 +245,8 @@ function killMon(m){
  if(G.sel===m)G.sel=null;
 }
 function hurt(m,n){if(n<=0){HOOK.fx({t:'txt',x:m.x,y:m.y,s:'擋下',c:'#bfe6ff'});return;}m.hp-=n;HOOK.fx({t:'txt',x:m.x,y:m.y,s:'-'+n,c:'#ff6b5e'});if(m.hp<=0)killMon(m);}
-async function moveMon(m,tx,ty){
- const P=G.P[m.o],d=MON[m.m];const r=reach(m,P.pool.M);
+async function moveMon(m,tx,ty,avoid){
+ const P=G.P[m.o],d=MON[m.m];const r=reach(m,P.pool.M,avoid);
  if(!isFinite(r.dist[ty][tx]))return false;
  const path=[];let c=[tx,ty];while(c&&!(c[0]===m.x&&c[1]===m.y)){path.unshift(c);c=r.prev[c[1]][c[0]];}
  let used=0,last=[m.x,m.y];
@@ -774,7 +776,12 @@ async function onTap(x,y){
  const s=G.sel;
  if(s&&alive(s)&&HL){
   const mv=HL.move&&HL.move.find(c=>c.x===x&&c.y===y);
-  if(mv){G.busy=true;hidePanel();refresh();await moveMon(s,x,y);G.busy=false;afterAction();return;}
+  if(mv){const P=G.P[s.o],r1=reach(s,P.pool.M),r2=reach(s,P.pool.M,true);
+   if(r1.tc[y][x]>0&&isFinite(r2.dist[y][x])){const c1=Math.ceil(r1.dist[y][x]/2),c2=Math.ceil(r2.dist[y][x]/2);
+    showPanel(`<div class="t">走哪條路？</div><div class="sk">最近的路會踩到你看得到的陷阱（受 ${TRAP_DMG}）。</div><div class="row"><button class="main" id="pvA">繞路避開（花 ${c2} 移動）</button><button id="pvB">走近路踩陷阱（花 ${c1} 移動）</button><button id="pvC">取消</button></div>`,y);
+    const go=async av=>{G.busy=true;hidePanel();refresh();await moveMon(s,x,y,av);G.busy=false;afterAction();};
+    $('pvA').onclick=()=>go(true);$('pvB').onclick=()=>go(false);$('pvC').onclick=()=>selectMon(s,true);return;}
+   G.busy=true;hidePanel();refresh();await moveMon(s,x,y);G.busy=false;afterAction();return;}
   if(HL.dm&&HL.dm.x===x&&HL.dm.y===y){G.busy=true;hidePanel();refresh();await attackDM(s);G.busy=false;afterAction();return;}
   if(m&&HL.atk&&HL.atk.find(c=>c.x===x&&c.y===y)){confirmAttack(s,m);return;}
  }
