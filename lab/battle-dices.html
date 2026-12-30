@@ -82,6 +82,7 @@ button.warn{background:#a8443a}
 #start .parade img{width:56px;height:56px}
 #start button{width:240px;font-size:17px}
 .dinfo{margin:8px 0 2px;padding:8px 10px;border-radius:10px;background:#0b0f1a;border:1px solid #3a4670;font-size:15px;line-height:1.5;min-height:3.2em;color:#e8ecff}
+.rd.on{outline:3px solid #fff;outline-offset:2px}
 .dinfo .t{display:flex;align-items:center;gap:8px;font-size:16px}.dinfo .st{color:#c9d2f0}.dinfo .sk{color:#fff}
 </style>
 </head>
@@ -801,6 +802,10 @@ async function showRoll(p,r,auto){
  if(auto){await HOOK.sleep(r.elig.length?900:1100);closeSheet();return;}
  const btns=$('rollbtn');
  if(r.elig.length){
+  btns.insertAdjacentHTML('beforebegin',`<div id="dinfo" class="dinfo"></div>`);
+  r.res.forEach((x,i)=>{const el=$('rd'+i);if(!el)return;el.style.cursor='pointer';el.onclick=()=>{showDieInfo(P.dice[x.id]);document.querySelectorAll('.rd').forEach(e=>e.classList.remove('on'));el.classList.add('on');};});
+  showDieInfo(P.dice[r.elig[0]]);const fi=r.res.findIndex(x=>x.id===r.elig[0]);if(fi>=0)$('rd'+fi).classList.add('on');
+  $('rollout').insertAdjacentHTML('beforeend',' 點骰子看介紹。');
   btns.innerHTML=r.elig.map(id=>`<button class="main" data-s="${id}">召喚 ${MON[P.dice[id].m].n}</button>`).join('')+`<button id="bNoS">不召喚</button>`;
   btns.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>startPlace(+b.dataset.s));
   $('bNoS').onclick=()=>{G.phase='act';G.busy=false;closeSheet();refresh();hint();};
