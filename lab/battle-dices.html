@@ -711,7 +711,7 @@ function renderActions(){
  if(G.phase==='pick'){a.innerHTML=`<button class="main" onclick="openPick()">選 3 顆骰子擲</button><button onclick="openHelp()">說明</button>`;return;}
  if(G.phase==='place'||G.phase==='trap'||G.phase==='spell')return;
  const canG=!G.gambled&&CRS.some(k=>P.pool[k]>=2);
- a.innerHTML=`<button onclick="openGamble()" ${canG?'':'disabled'}>金骰</button><button onclick="startTrap()" ${P.pool.T>=2?'':'disabled'}>放陷阱</button><button class="main" onclick="endTurn()">結束回合</button>`;
+ a.innerHTML=`<button onclick="openGamble()" ${canG?'':'disabled'}>金骰</button><button onclick="startTrap()" ${P.pool.T>=2?'':'disabled'}>${P.pool.T>=2?'放陷阱':`放陷阱（要 2 個，有 ${P.pool.T}）`}</button><button class="main" onclick="endTurn()">結束回合</button>`;
 }
 function hint(){
  if(!G||G.over)return;
