@@ -51,6 +51,8 @@ button.warn{background:#a8443a}
 .L1{box-shadow:inset 0 -4px 0 #3cffb0}.L2{box-shadow:inset 0 -4px 0 #25b8ff}.L3{box-shadow:inset 0 -4px 0 #b98aff}.L4{box-shadow:inset 0 -4px 0 #ffd23a}
 .row{display:flex;gap:8px;flex-wrap:wrap}
 .row button{flex:1 1 30%}
+.row button img.px{width:22px;height:22px;vertical-align:middle;margin-right:2px}
+.die.used{opacity:.35}
 .rollbox{display:flex;justify-content:center;gap:14px;margin:6px 0 10px}
 .rd{width:76px;height:86px;border-radius:6px 16px 6px 16px;background:#0b0f1a;border:2px solid #33416a;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#eef3ff;font-size:12px;font-weight:700}
 .rd img{width:40px;height:40px}
@@ -168,7 +170,7 @@ function grid(v){return Array.from({length:H},()=>Array(W).fill(v));}
 function inB(x,y){return x>=0&&y>=0&&x<W&&y<H;}
 function mkP(i){return {i,dm:{x:5,y:i?0:H-1},hp:3,pool:{M:0,A:0,D:0,X:0,T:0},dice:DECK.map((m,k)=>({id:k,m,used:false})),summons:0,lvSum:0};}
 function newGame(mode){
- G={mode,turn:0,n:0,phase:'pick',tiles:grid(-1),sticky:grid(-1),trap:grid(-1),mons:[],uid:1,over:null,revealed:[false,false],P:[mkP(0),mkP(1)],rolled:null,gambled:false,sel:null,place:null,busy:false};
+ G={mode,turn:0,n:0,phase:'pick',tiles:grid(-1),sticky:grid(-1),trap:grid(-1),mons:[],uid:1,over:null,revealed:[false,false],P:[mkP(0),mkP(1)],rolled:null,gambled:false,sel:null,place:null,busy:false,gid:Math.random().toString(36).slice(2,8)};
  for(const P of G.P)G.tiles[P.dm.y][P.dm.x]=-2;
  if(typeof DEBUG!=='undefined'&&DEBUG)for(const k of CRS)G.P[0].pool[k]=6;
 }
@@ -703,6 +705,7 @@ function refresh(){
 function renderActions(){
  const a=$('actions');
  if(!G||G.over){a.innerHTML=`<button class="main" onclick="backToStart()">回主畫面</button>`;return;}
+ const mine=viewSeat();if((!humanTurn()||G.busy)&&mine>=0&&G.turn!==mine){a.innerHTML=`<button disabled>${isAI(G.turn)?'電腦思考中…':'對手的回合…'}</button><button onclick="openMyDice()">我的骰子</button>`;return;}
  if(!humanTurn()||G.busy){a.innerHTML=`<button disabled>${isAI(G.turn)?'電腦思考中…':spectating()?'觀戰中':(online()&&G.turn!==G.me&&!G.over)?'對手的回合…':'請稍候…'}</button>`;return;}
  const P=G.P[G.turn];
  if(G.phase==='pick'){a.innerHTML=`<button class="main" onclick="openPick()">選 3 顆骰子擲</button><button onclick="openHelp()">說明</button>`;return;}
@@ -712,7 +715,7 @@ function renderActions(){
 }
 function hint(){
  if(!G||G.over)return;
- if(!humanTurn()){setMsg(`<b>${pname(G.turn)}</b>的回合…`);return;}
+ if(!humanTurn()){setMsg(online()&&!spectating()&&!NET.peerOn?'對手暫時離線，回來後會接著打。':`<b>${pname(G.turn)}</b>的回合…`);return;}
  if(G.phase==='pick')setMsg('挑 3 顆骰子擲。擲出 <b>2 顆同等級的召喚</b>就能召喚。');
  else if(G.phase==='act')setMsg(G.P[G.turn].dice.length&&G.mons.some(m=>m.o===G.turn)?'點自己的怪獸：黃格是能走的地方（數字是要花的移動），紅框可以攻擊。':'這回合沒有怪獸可以動，可以放陷阱、賭金骰或結束回合。');
 }
@@ -779,7 +782,7 @@ function confirmAttack(a,t){
 }
 
 /* ---- sheets ---- */
-function openSheet(html){const s=$('sheet');s.innerHTML=html;s.classList.add('show');}
+let SHEETN=0;function openSheet(html){SHEETN++;const s=$('sheet');s.innerHTML=html;s.classList.add('show');}
 function closeSheet(){$('sheet').classList.remove('show');}
 let PICK=[];
 function openPick(){
@@ -796,8 +799,15 @@ function openPick(){
   const b=$('bRoll');b.disabled=PICK.length!==need;b.textContent=`擲骰（${PICK.length}/${need}）`;});
  $('bRoll').onclick=async()=>{const ids=PICK.slice();G.busy=true;renderActions();const r=rollDice(G.turn,ids);if(online()){netEvent({t:'roll',p:G.turn,r});pushNow();}await showRoll(G.turn,r,false);};
 }
-function showDieInfo(d){const el=$('dinfo');if(!el||!d)return;const md=MON[d.m];
- el.innerHTML=`<div class="t">${monImg(d.m,36,G.turn)}<b>${md.n}</b><span style="color:var(--accent)">${'★'.repeat(md.lv)}</span></div><div class="st">攻 <b>${md.atk}</b>　防 <b>${md.def}</b>　血 <b>${md.hp}</b></div><div class="sk">召喚後的能力：${md.sk}</div>`;}
+function viewSeat(){if(!G)return -1;if(G.mode==='online')return G.me===2?-1:G.me;if(G.mode==='ai')return 0;return -1;}
+function openMyDice(){const p=viewSeat();if(p<0)return;const P=G.P[p];
+ const cards=P.dice.slice().sort((a,b)=>MON[a.m].lv-MON[b.m].lv).map(d=>{const md=MON[d.m];
+  const fc=[...md.f].map(k=>`<img class="px" src="${spriteURL('c_'+k)}">`).join('');
+  return `<div class="die L${md.lv} ${d.used?'used':''}" data-id="${d.id}">${monImg(d.m,40,p)}<div class="nm">${md.n}</div><div class="lv">${d.used?'已用':'★'.repeat(md.lv)}</div><div class="fc">${fc}</div></div>`;}).join('');
+ openSheet(`<h3>我的骰子（剩 ${diceLeft(P)} 顆）</h3><div class="sub">灰色是已經用掉的。點一顆看介紹。</div><div class="dgrid">${cards}</div><div id="dinfo" class="dinfo">點一顆骰子可以看這隻怪獸的介紹。</div><div class="row"><button class="main" onclick="closeSheet()">關閉</button></div>`);
+ document.querySelectorAll('.die').forEach(el=>el.onclick=()=>showDieInfo(P.dice.find(d=>d.id===+el.dataset.id),p));}
+function showDieInfo(d,t){const el=$('dinfo');if(!el||!d)return;const md=MON[d.m];if(t===undefined)t=G.turn;
+ el.innerHTML=`<div class="t">${monImg(d.m,36,t)}<b>${md.n}</b><span style="color:var(--accent)">${'★'.repeat(md.lv)}</span></div><div class="st">攻 <b>${md.atk}</b>　防 <b>${md.def}</b>　血 <b>${md.hp}</b></div><div class="sk">召喚後的能力：${md.sk}</div>`;}
 const CUBE_FACE=['rotateY(0deg)','rotateY(180deg)','rotateY(90deg)','rotateY(-90deg)','rotateX(90deg)','rotateX(-90deg)'];
 const CUBE_SHOW=[[0,0],[0,180],[0,-90],[0,90],[-90,0],[90,0]]; // [rx,ry] that brings face j to the front
 const ROLL_MS=900,ROLL_GAP=150; // 擲骰翻滾時間、每顆錯開
@@ -825,7 +835,7 @@ async function showRoll(p,r,auto){
  if(r.elig.length)out+=' <b>可以召喚！</b>';else if(sCnt)out+=' 召喚沒湊到同等級 2 顆，這次不能召喚。';
  $('rollout').innerHTML=out;
  refresh();
- if(auto){await HOOK.sleep(r.elig.length?900:1100);closeSheet();return;}
+ if(auto){const my=SHEETN;await HOOK.sleep(r.elig.length?900:1100);if(SHEETN===my)closeSheet();return;}
  const btns=$('rollbtn');
  if(r.elig.length){
   btns.insertAdjacentHTML('beforebegin',`<div id="dinfo" class="dinfo"></div>`);
@@ -914,18 +924,22 @@ function openHelp(){
 /* ---- online rooms (Firebase Realtime Database, same project as the other board games in pub) ---- */
 const FBCFG={apiKey:"AIzaSyDeBWfbik3PdIQNmCpIdVX3zNau7f-aZh4",authDomain:"boardgame-e7604.firebaseapp.com",databaseURL:"https://boardgame-e7604-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"boardgame-e7604",appId:"1:75927885494:web:a88edbd4798c8f4788f817"};
 const FBV="10.12.5",NODE="battle-dices-rooms";
-const NET={m:null,db:null,room:null,me:-1,cid:Math.random().toString(36).slice(2,10),seq:0,evq:[],offs:[],lastAsk:null,askN:0,turnN:-1,timer:null};
+function getCid(){const rnd=()=>Math.random().toString(36).slice(2,12);if(QS.get('cid'))return QS.get('cid');if(window.parent!==window||QS.has('errlog'))return rnd();try{let id=localStorage.getItem('bd_cid');if(!id){id=rnd();localStorage.setItem('bd_cid',id);}return id;}catch(e){return rnd();}}
+function rememberRoom(code){try{localStorage.setItem('bd_last',JSON.stringify({code,t:Date.now()}));const u=new URL(location.href);u.searchParams.set('room',code);history.replaceState(null,'',u);}catch(e){}}
+function lastRoom(){try{const v=JSON.parse(localStorage.getItem('bd_last')||'null');if(v&&Date.now()-v.t<3*3600e3)return v.code;}catch(e){}return null;}
+const NET={m:null,db:null,room:null,me:-1,cid:getCid(),resume:false,peerOn:true,seq:0,evq:[],offs:[],lastAsk:null,askN:0,turnN:-1,timer:null};
 async function netInit(){if(NET.db)return;const a=await import(`https://www.gstatic.com/firebasejs/${FBV}/firebase-app.js`);const d=await import(`https://www.gstatic.com/firebasejs/${FBV}/firebase-database.js`);NET.m=d;NET.db=d.getDatabase(a.initializeApp(FBCFG));}
 function rref(path,room){return NET.m.ref(NET.db,NODE+'/'+(room||NET.room)+(path?'/'+path:''));}
 function online(){return G&&G.mode==='online';}
 function netOff(){for(const f of NET.offs)try{f();}catch(e){}NET.offs=[];clearTimeout(NET.timer);}
-function snapState(){return {turn:G.turn,n:G.n,phase:['place','trap','spell'].includes(G.phase)?'act':G.phase,tiles:G.tiles,sticky:G.sticky,trap:G.trap,mons:G.mons,uid:G.uid,over:G.over,revealed:G.revealed,P:G.P,rolled:G.rolled,gambled:G.gambled};}
+function snapState(){return {gid:G.gid,turn:G.turn,n:G.n,phase:['place','trap','spell'].includes(G.phase)?'act':G.phase,tiles:G.tiles,sticky:G.sticky,trap:G.trap,mons:G.mons,uid:G.uid,over:G.over,revealed:G.revealed,P:G.P,rolled:G.rolled,gambled:G.gambled};}
 function pushNow(){if(!online()||!NET.room)return Promise.resolve();clearTimeout(NET.timer);NET.timer=null;NET.seq++;
  const ev=NET.evq.splice(0);return NET.m.set(rref('s'),{by:NET.cid,seq:NET.seq,st:JSON.stringify(snapState()),ev:JSON.stringify(ev),t:Date.now()}).catch(e=>setMsg('連線出錯：'+e.message));}
 function pushState(){if(!online()||G.turn!==G.me||NET.timer)return;NET.timer=setTimeout(pushNow,120);}
 function netEvent(e){if(online()&&G.turn===G.me)NET.evq.push(e);}
 function applyRemote(d){
  const st=JSON.parse(d.st);const ev=JSON.parse(d.ev||'[]');
+ if(online()&&G.gid&&st.gid===G.gid&&st.n<G.n)return;
  if(!online()){newGame('online');G.me=NET.me;$('start').style.display='none';closeModal();layout();}
  const wasOver=!!G.over;Object.assign(G,st);G.sel=null;G.place=null;G.busy=false;
  for(const e of ev){if(e.t==='log')setMsg(e.s);else if(e.t==='roll')showRoll(e.p,e.r,true);else fx(e);}
@@ -936,7 +950,9 @@ function applyRemote(d){
  else if(G.turn!==G.me&&!ev.some(e=>e.t==='log'))hint();
 }
 function listenRoom(){
- NET.offs.push(NET.m.onValue(rref('s'),s=>{const d=s.val();if(!d||d.by===NET.cid)return;applyRemote(d);}));
+ NET.offs.push(NET.m.onValue(rref('s'),s=>{const d=s.val();if(!d)return;if(d.by===NET.cid&&!NET.resume)return;NET.resume=false;applyRemote(d);}));
+ if(NET.me===0||NET.me===1){const me=NET.me;NET.offs.push(NET.m.onValue(NET.m.ref(NET.db,'.info/connected'),c=>{if(!c.val())return;const r=rref('on/'+me);NET.m.onDisconnect(r).remove();NET.m.set(r,NET.cid);}));
+  NET.offs.push(NET.m.onValue(rref('on'),o=>{const v=o.val()||{};const was=NET.peerOn;NET.peerOn=!!v[1-me];if(was!==NET.peerOn&&G&&online()){hint();if(!NET.peerOn)setMsg('對手暫時離線，回來後會接著打。');else setMsg('對手回來了。');}}));}
  NET.offs.push(NET.m.onValue(rref('ask'),s=>{const v=s.val();if(!v||v.id===NET.lastAsk)return;NET.lastAsk=v.id;if(!online()||G.turn===G.me||NET.me===2)return;
   const def=G.mons.find(m=>m.uid===v.d),att=G.mons.find(m=>m.uid===v.a);
   if(!def||!att||def.o!==G.me||G.P[G.me].pool.D<1){NET.m.set(rref('ans'),{id:v.id,v:false});return;}
@@ -954,10 +970,10 @@ async function askDefendNet(def,dmg,att){
 function roomModal(html){modal(html+`<div class="row"><button id="rmBack">返回</button></div>`);$('rmBack').onclick=()=>{netOff();NET.room=null;closeModal();};}
 function openOnline(){
  modal(`<h2>線上對戰</h2><p>一個人建立房間，把 4 位數房號給對方，對方輸入同一個房號就能各用自己的手機對戰。之後再有人輸入同一個房號，就是進來觀戰。</p>
- <div class="row"><button class="main" id="oNew">建立房間</button></div>
+ ${lastRoom()?`<div class="row"><button class="main" id="oBack">回到房間 ${lastRoom()}</button></div>`:''}<div class="row"><button class="${lastRoom()?'':'main'}" id="oNew">建立房間</button></div>
  <p style="margin-top:14px">或輸入房號加入：</p><div class="row"><input id="oCode" inputmode="numeric" maxlength="4" placeholder="房號" style="font-size:22px;width:120px;text-align:center;letter-spacing:4px;padding:8px;border-radius:8px;border:1px solid #3a4670;background:#0b0f1a;color:#fff"><button id="oJoin">加入</button></div>
  <div class="row"><button onclick="closeModal()">取消</button></div>`);
- $('oNew').onclick=createRoom;$('oJoin').onclick=()=>joinRoom(($('oCode').value||'').trim());
+ $('oNew').onclick=createRoom;if($('oBack'))$('oBack').onclick=()=>joinRoom(lastRoom());$('oJoin').onclick=()=>joinRoom(($('oCode').value||'').trim());
 }
 async function createRoom(){
  roomModal('<h2>建立房間中…</h2>');
@@ -965,7 +981,7 @@ async function createRoom(){
  let code=null;for(let i=0;i<15;i++){const c=String(1000+Math.floor(Math.random()*9000));const v=(await NET.m.get(rref('',c))).val();if(!v||Date.now()-(v.t||0)>3*3600e3){code=c;break;}}
  if(!code){roomModal('<h2>房間都滿了</h2><p>等一下再試試看。</p>');return;}
  NET.room=code;NET.me=0;NET.seq=0;NET.turnN=-1;
- await NET.m.set(rref(),{t:Date.now(),host:NET.cid});
+ await NET.m.set(rref(),{t:Date.now(),host:NET.cid});rememberRoom(code);
  const link=location.origin+location.pathname+'?room='+code;
  roomModal(`<h2>房號 <span style="letter-spacing:6px;color:var(--accent)">${code}</span></h2><p>把房號告訴對方，請對方按「線上對戰」輸入，或直接傳這個連結：</p><p style="word-break:break-all;font-size:13px">${link}</p><div class="row"><button id="rmShare">分享連結</button></div><p>等對手加入…</p>`);
  $('rmShare').onclick=()=>{if(navigator.share)navigator.share({title:'Battle Dices 對戰',text:'房號 '+code,url:link}).catch(()=>{});else navigator.clipboard&&navigator.clipboard.writeText(link).then(()=>{$('rmShare').textContent='已複製';});};
@@ -980,12 +996,23 @@ async function joinRoom(code){
  try{await netInit();}catch(e){roomModal('<h2>連不上線</h2><p>連線服務載入失敗，請確認網路後再試。</p>');return;}
  const v=(await NET.m.get(rref('',code))).val();
  if(!v){roomModal(`<h2>找不到房間 ${code}</h2><p>請對方先建立房間，再確認房號。</p>`);return;}
- if(v.guest&&v.guest!==NET.cid){watchRoom(code,v);return;}
+ if(v.host===NET.cid){resumeRoom(code,v,0);return;}
+ if(v.guest===NET.cid){resumeRoom(code,v,1);return;}
+ if(v.guest){watchRoom(code,v);return;}
+ rememberRoom(code);
  NET.room=code;NET.me=1;NET.seq=0;NET.turnN=-1;NET.lastAsk=v.ask?v.ask.id:null;
  listenRoom();await NET.m.set(rref('guest'),NET.cid);
  roomModal(`<h2>已加入房間 ${code}</h2><p>等房主開始…你是<b style="color:${TEAM[1]}">橘隊</b>，對手先手。</p>`);
 }
 
+function resumeRoom(code,v,seat){
+ netOff();NET.room=code;NET.me=seat;NET.seq=0;NET.turnN=-1;NET.lastAsk=v.ask?v.ask.id:null;rememberRoom(code);
+ if(v.s){NET.resume=true;closeModal();listenRoom();setMsg('回到房間 '+code+'，接著打。');return;}
+ if(seat===1){listenRoom();roomModal(`<h2>回到房間 ${code}</h2><p>等房主開始…你是<b style="color:${TEAM[1]}">橘隊</b>。</p>`);return;}
+ if(v.guest){closeModal();listenRoom();newGame('online');G.me=0;$('start').style.display='none';layout();refresh();beginTurn();return;}
+ roomModal(`<h2>房號 <span style="letter-spacing:6px;color:var(--accent)">${code}</span></h2><p>等對手加入…</p>`);
+ const off=NET.m.onValue(rref('guest'),s=>{if(!s.val())return;off();closeModal();listenRoom();newGame('online');G.me=0;$('start').style.display='none';layout();refresh();beginTurn();});NET.offs.push(off);
+}
 function watchRoom(code,v){
  NET.room=code;NET.me=2;NET.seq=0;NET.turnN=-1;listenRoom();
  if(!v.s)roomModal(`<h2>觀戰房間 ${code}</h2><p>這個房間已經有兩個人，你可以觀戰。等他們開始…</p>`);
@@ -1015,8 +1042,8 @@ $('bAI').onclick=()=>startGame('ai');$('bNet').onclick=openOnline;$('bHot').oncl
 $('modal').addEventListener('pointerdown',e=>{if(e.target.id==='modal'&&!$('mbox').querySelector('#dY')&&!$('mbox').querySelector('#hgo'))closeModal();});
 layout();requestAnimationFrame(draw);
 loadArt().then(()=>{$('parade').innerHTML=Object.keys(MON).map((k,i)=>monImg(k,56,i%2)).join('');if(QS.has('watch'))startGame('watch');else if(QS.has('autohost'))createRoom();else if(QS.get('room'))joinRoom(QS.get('room'));});
-if(QS.has('duotest')){document.body.innerHTML='<div style="display:flex;gap:4px;height:100vh;background:#000"><iframe id="fa" style="flex:1;border:0" src="?autohost=1"></iframe><iframe id="fb" style="flex:1;border:0"></iframe>'+(QS.get('duotest')==='3'?'<iframe id="fc" style="flex:1;border:0"></iframe>':'')+'</div>';
- window.addEventListener('message',e=>{if(e.data&&e.data.bdRoom){document.getElementById('fb').src='?errlog=1&room='+e.data.bdRoom;const fc=document.getElementById('fc');if(fc)setTimeout(()=>fc.src='?errlog=1&room='+e.data.bdRoom,4000);}});}
+if(QS.has('duotest')){document.body.innerHTML='<div style="display:flex;gap:4px;height:100vh;background:#000"><iframe id="fa" style="flex:1;border:0" src="?autohost=1'+(QS.get('duotest')==='r'?'&cid=tA'+Date.now():'')+'"></iframe><iframe id="fb" style="flex:1;border:0"></iframe>'+(QS.get('duotest')==='3'?'<iframe id="fc" style="flex:1;border:0"></iframe>':'')+'</div>';
+ window.addEventListener('message',e=>{if(e.data&&e.data.bdRoom){const R=QS.get('duotest')==='r';document.getElementById('fb').src='?errlog=1&room='+e.data.bdRoom+(R?'&cid=tB':'');if(R){const fa=document.getElementById('fa');const ca=new URL(fa.src).searchParams.get('cid');setTimeout(()=>fa.src='?errlog=1&cid='+ca+'&room='+e.data.bdRoom,20000);}const fc=document.getElementById('fc');if(fc)setTimeout(()=>fc.src='?errlog=1&room='+e.data.bdRoom,4000);}});}
 if(DEBUG){const d=document.createElement('div');d.style.cssText='position:fixed;top:0;right:0;z-index:99;background:#000;padding:2px';d.innerHTML='<input id="dbgxy" size=5 placeholder="x,y"><button id="dbgb" style="min-height:20px;padding:2px 6px">點</button>';document.body.appendChild(d);$('dbgb').onclick=()=>{const [x,y]=$('dbgxy').value.split(',').map(Number);onTap(x,y);};}
 </script>
 </body>
