@@ -721,7 +721,15 @@ function hint(){
 }
 
 /* ---- panel (monster info / confirm) ---- */
-function showPanel(html,y){const p=$('panel');p.innerHTML=html;if(y===undefined)y=G&&G.sel?G.sel.y:H;p.classList.toggle('top',(FLIP()?H-1-y:y)>=H/2);p.classList.add('show');}
+function showPanel(html,y){const p=$('panel');p.innerHTML=html;if(y===undefined)y=G&&G.sel?G.sel.y:H;
+ p.classList.toggle('top',(FLIP()?H-1-y:y)>=H/2);p.classList.add('show');
+ // 避開要點的格子：上、下兩個位置，選蓋到比較少格子的那邊
+ try{const sh=$('stage').clientHeight,ph=p.offsetHeight,ot=cv.offsetTop;
+  const cells=[];if(HL){for(const c of (HL.move||[]))cells.push([c.x,c.y,1]);for(const c of (HL.atk||[]))cells.push([c.x,c.y,1]);if(HL.dm)cells.push([HL.dm.x,HL.dm.y,1]);}
+  if(G&&G.sel)cells.push([G.sel.x,G.sel.y,3]);else if(y<H)cells.push([0,y,3]);
+  const cover=(t0,t1)=>cells.reduce((s,[x,yy,w])=>{const a=VY(yy)+ot,b2=a+CELL;return s+(b2>t0&&a<t1?w:0);},0);
+  const top=cover(6,6+ph),bot=cover(sh-6-ph,sh-6);if(top!==bot)p.classList.toggle('top',top<bot);}catch(e){}
+}
 function hidePanel(){$('panel').classList.remove('show');}
 function monInfo(m){
  const d=MON[m.m];const fc=[...d.f].map(k=>k==='S'?`<img class="px" src="${spriteURL('c_S')}" style="width:14px;height:14px">`:`<img class="px" src="${spriteURL('c_'+k)}" style="width:14px;height:14px">`).join('');
