@@ -103,10 +103,11 @@ dialog::backdrop{background:#0009}
       <p class="kv">持續往來的客戶照今年 1–9 月業績和下單月數分三級：A 級（20 萬以上或 6 個月以上有下單）30 天，B 級（5 萬以上或 3 個月以上）60 天，C 級 90 天。</p>
       <p class="kv">回填時填了「下次預定」就照那天排。沒見到人或改天再去，沒填日期就一週後再排。選「不再排程」就不會再出現在自動排程。</p>
       <p class="kv">結果選「已拜訪」的回填，會同時新增一筆到舊的客戶拜訪紀錄系統（拜訪紀錄分頁）。那家客戶在舊系統還沒有資料時，會先在客戶清單新增一列。舊系統既有的資料不會被改動。</p>
+      <p class="kv">地址、聯絡人、電話要改：在客戶卡片打開「聯絡人、地址、品項」，按「✎ 編輯」；沒有地址的客戶卡片上會直接出現「＋ 補地址」。</p>
       <p class="kv">在「找客戶」按「＋ 新增客戶」，會存進試算表「客戶主檔」（編號 NEW 開頭），也在舊系統「客戶清單」新增一列。舊系統已經有同名客戶就直接對上，名稱很像的會先問你是不是同一家。</p>
       <p class="mute">優先、回訪週期、排程狀態都可以直接在試算表「客戶主檔」改，改完按「重新讀取試算表」就會套用。</p>
     </div>
-    <div class="panel"><div class="row"><button id="reload">重新讀取試算表</button><button id="resetcfg">重新貼設定碼</button></div><p class="mute" style="margin-top:10px">部署版本：<span id="ver">2026-12-29 UTC</span></p></div>
+    <div class="panel"><div class="row"><button id="reload">重新讀取試算表</button><button id="resetcfg">重新貼設定碼</button></div><p class="mute" style="margin-top:10px">部署版本：<span id="ver">2026-12-30 UTC</span></p></div>
   </section>
 </main>
 
@@ -185,6 +186,23 @@ dialog::backdrop{background:#0009}
       <p class="mute" id="c-err" role="alert"></p>
     </div>
     <div class="sticky"><button type="button" id="c-cancel">取消</button><button type="submit" class="pri" id="c-save">新增客戶</button></div>
+  </form>
+</dialog>
+<dialog id="dlge" aria-labelledby="e-head">
+  <form id="eform" method="dialog">
+    <div class="dlg">
+      <p class="name" id="e-head">編輯客戶</p>
+      <p class="mute">改的內容存進試算表「客戶主檔」，排程、導航、小工具都會用新的地址。舊的客戶拜訪系統照「只新增不改」的原則不動。</p>
+      <label for="e-addr">地址</label><input id="e-addr" autocomplete="off" placeholder="例如：嘉義市西區博愛路二段100號">
+      <div class="row">
+        <div style="flex:1 1 140px"><label for="e-city">縣市</label><select id="e-city"><option value="">請選</option><option>雲林縣</option><option>嘉義縣</option><option>嘉義市</option><option>台南市</option><option value="其他">其他縣市</option></select></div>
+        <div style="flex:1 1 140px"><label for="e-dist">鄉鎮區</label><select id="e-dist"><option value="">先選縣市</option></select></div>
+      </div>
+      <label for="e-who">聯絡人</label><input id="e-who" autocomplete="off">
+      <label for="e-tel">電話</label><input id="e-tel" type="tel" inputmode="tel" autocomplete="off">
+      <p class="mute" id="e-err" role="alert"></p>
+    </div>
+    <div class="sticky"><button type="button" id="e-cancel">取消</button><button type="submit" class="pri" id="e-save">存檔</button></div>
   </form>
 </dialog>
 <div id="toast" role="status"></div>
@@ -366,6 +384,7 @@ function applyData(mv,rv,pv){
 function afterLoad(when){
     sub(CS.length+' 家客戶，'+window.__due+' 家該拜訪（沒有拜訪紀錄的都算）· '+when);
     fillBlk(); renderToday(); OB.show();
+    if(!afterLoad.deep){afterLoad.deep=1;try{const u=new URLSearchParams(location.search),eid=u.get('edit'),fid=u.get('fill');if(eid&&byId(eid))openEdit(eid);else if(fid&&byId(fid))openForm(fid);if(eid||fid)history.replaceState(null,'',location.pathname)}catch(e){}}
     if(!$('v-all').hidden)renderAll(); if(!$('v-log').hidden)renderLog();
 }
 $('reload').onclick=()=>{load();show('today')};
@@ -379,6 +398,7 @@ function dueText(c){
   if(c.over===0)return '今天該去';
   return '還有 '+(-c.over)+' 天';
 }
+function noAddr(c){return !c.addr||c.addr.length<=5||/待補/.test(c.addr)}
 function card(c,i,ctx){
   const d=doneToday(c), res=d?(d['結果']||'已拜訪'):'';
   const cls=res==='已拜訪'?'ok':(res?'miss':'');
@@ -399,12 +419,14 @@ function card(c,i,ctx){
      (c.m['聯絡人']?'<p class="kv"><b>聯絡人</b>'+esc(c.m['聯絡人'])+'</p>':'')+
      (c.m['電話']?'<p class="kv"><b>電話</b>'+esc(c.m['電話'])+'</p>':'')+
      '<p class="kv"><b>地址</b>'+esc(c.addr||'待補')+'</p>'+
+     '<button data-a="edit" data-id="'+esc(c.id)+'" style="margin-top:6px">✎ 編輯地址、聯絡人、電話</button>'+
      (c.m['今年1–9月']!==''?'<p class="kv"><b>今年1–9月</b>'+esc(c.m['今年1–9月'])+'　<b>去年同期</b>'+esc(c.m['去年1–9月'])+'</p>':'')+
      (c.m['最近出貨']?'<p class="kv"><b>最近出貨</b>'+esc(c.m['最近出貨'])+'</p>':'')+
      (c.m['現場資訊']?'<p class="kv"><b>現場資訊</b>'+esc(c.m['現場資訊'])+'</p>':'')+
      (c.m['常購品項']?'<p class="kv"><b>常購品項</b>'+esc(c.m['常購品項'])+'</p>':'')+
      '<p class="kv"><b>回訪週期</b>每 '+c.cyc+' 天'+(c.last?'，上次拜訪 '+esc(c.last):'')+'</p>'+
    '</details>'+
+   (noAddr(c)?'<p class="kv" style="margin-top:6px"><b>地址</b>還沒有 <button data-a="edit" data-id="'+esc(c.id)+'" style="min-height:36px">＋ 補地址</button></p>':'')+
    '<div class="row" style="margin-top:8px">'+act+'</div></div></div>';
 }
 function bindCards(root){
@@ -413,6 +435,7 @@ function bindCards(root){
     if(a==='fill')openForm(id);
     if(a==='drop'){draft=draft.filter(x=>x!==id);renderToday()}
     if(a==='add')addToday(id);
+    if(a==='edit')openEdit(id);
   });
 }
 async function savePlan(ids,blk){
@@ -617,6 +640,38 @@ async function submitCust(opt){
   }
 }
 $('cform').onsubmit=e=>{e.preventDefault();submitCust({})};
+
+// ---- 編輯地址、聯絡人、電話 ----
+let ecur=null;
+function fillSel(cs,ds,sel){const c=$(cs).value;const l=c&&L.CL[c]?L.CL[c].flatMap(x=>x[1]):[];$(ds).innerHTML='<option value="">'+(l.length?'請選':(c?'—':'先選縣市'))+'</option>'+l.map(d=>'<option>'+esc(d)+'</option>').join('');if(sel&&l.includes(sel))$(ds).value=sel}
+$('e-city').onchange=()=>fillSel('e-city','e-dist');
+$('e-addr').onchange=()=>{const lc=L.locate('','',$('e-addr').value);if(lc.cty){$('e-city').value=lc.cty;fillSel('e-city','e-dist',lc.d)}};
+$('e-cancel').onclick=()=>$('dlge').close();
+function openEdit(id){
+  ecur=byId(id);if(!ecur)return toast('找不到這家客戶，按設定裡的「重新讀取試算表」再試');
+  $('e-head').textContent='編輯：'+ecur.name;
+  $('e-addr').value=noAddr(ecur)?'':ecur.addr;
+  const cty=ecur.loc.cty||'';$('e-city').value=cty||(ecur.m['縣市']&&!L.CL[ecur.m['縣市']]?'其他':'');fillSel('e-city','e-dist',ecur.loc.d||ecur.m['鄉鎮區']);
+  $('e-who').value=ecur.m['聯絡人']||'';$('e-tel').value=String(ecur.m['電話']||'').replace(/^'/,'');
+  $('e-err').textContent='';$('e-save').disabled=false;$('e-save').textContent='存檔';
+  try{$('dlge').showModal()}catch(e){$('dlge').setAttribute('open','')}
+  setTimeout(()=>{try{$('e-addr').focus()}catch(_){}},50);
+}
+$('eform').onsubmit=async e=>{
+  e.preventDefault();if(!ecur)return;
+  const city=$('e-city').value==='其他'?(L.CL[ecur.m['縣市']]?'':ecur.m['縣市']||''):$('e-city').value;
+  const fields={'地址':$('e-addr').value.trim(),'縣市':city,'鄉鎮區':$('e-dist').value||(city===ecur.m['縣市']?ecur.m['鄉鎮區']:''),'聯絡人':$('e-who').value.trim(),'電話':$('e-tel').value.trim()};
+  const b=$('e-save');b.disabled=true;b.textContent='存檔中…';
+  try{
+    const j=await api('updateCustomer',{id:ecur.id,fields});
+    const h=MV[0]||[],i=MV.findIndex((r,k)=>k>0&&String(r[0]).trim()===ecur.id);
+    if(i>0&&j.row){MV[i]=h.map((_,k)=>j.row[k]==null?'':j.row[k])}
+    const c=LS.get('cache',null);if(c&&c.master){const ci=c.master.findIndex((r,k)=>k>0&&String(r[0]).trim()===ecur.id);if(ci>0&&j.row){c.master[ci]=MV[i];LS.set('cache',c)}}
+    CS=L.compute(L.rowsToObjs(MV),RECS);fillBlk();
+    $('dlge').close();toast('已存檔：'+ecur.name);
+    renderToday();if(!$('v-all').hidden)renderAll();
+  }catch(err){b.disabled=false;b.textContent='存檔';$('e-err').textContent=err&&err.offline?'改地址要有網路，連上再按一次，填的內容還在。':errText(err)+' 填的內容還在，可以再按一次。'}
+};
 
 function setup(msg){
   sub('第一次使用：貼上設定碼');
