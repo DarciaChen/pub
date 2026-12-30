@@ -320,7 +320,8 @@ function startTurnState(){
 function stuck(p){if(G.mons.some(m=>m.o===p&&alive(m)))return false;if(diceLeft(G.P[p])===0)return true;return !bestPlacement(p,NETV,0);}
 function checkStuck(){if(G.over)return;const s0=stuck(0),s1=stuck(1);
  if(s0&&s1){tiebreak();G.over.why='雙方都沒有怪獸、也沒地方召喚了，'+G.over.why.replace('回合到上限，','');}
- else if(s0||s1){const w=s0?1:0;G.over={winner:w,why:`${pnameS(1-w)}沒有怪獸，也沒地方召喚了，不可能再翻盤`};}}
+ else if(s0||s1){const w=s0?1:0;if(tbLoses(1-w))G.over={winner:w,why:`${pnameS(1-w)}沒有怪獸，也沒地方召喚了，連比分也贏不了，不可能再翻盤`};}}
+function tbLoses(p){const a=G.P[p],b=G.P[1-p];if(b.hp!==a.hp)return b.hp>a.hp;if(b.summons!==a.summons)return b.summons>a.summons;return b.lvSum>a.lvSum;}
 function pnameS(p){if(typeof pname!=='function'||G.mode==='online')return p?'橘隊':'藍隊';return pname(p);}
 function endTurnState(){checkStuck();if(G.over)return;G.turn^=1;G.n++;if(G.n>=TURN_CAP&&!G.over)tiebreak();}
 
