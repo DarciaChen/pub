@@ -81,6 +81,8 @@ button.warn{background:#a8443a}
 #start .parade{display:flex;gap:2px;flex-wrap:wrap;justify-content:center;max-width:380px;filter:drop-shadow(0 4px 4px rgba(0,0,0,.25))}
 #start .parade img{width:56px;height:56px}
 #start button{width:240px;font-size:17px}
+.dinfo{margin:8px 0 2px;padding:8px 10px;border-radius:10px;background:#0b0f1a;border:1px solid #3a4670;font-size:15px;line-height:1.5;min-height:3.2em;color:#e8ecff}
+.dinfo .t{display:flex;align-items:center;gap:8px;font-size:16px}.dinfo .st{color:#c9d2f0}.dinfo .sk{color:#fff}
 </style>
 </head>
 <body>
@@ -545,7 +547,8 @@ function dimg(name,x,y,w,h){const im=ARTIMG[name];if(im)ctx.drawImage(im,x,y,w,h
 const crestImg=k=>`<img class="px" src="${spriteURL('c_'+k)}" alt="${CRN[k]}">`;
 const monImg=(m,sz,t=0)=>`<img class="px" src="${spriteURL(m+'_'+t)}" style="width:${sz}px;height:${sz}px" alt="">`;
 const TEAM=['#25e6ff','#ff7a1a'];
-function pname(p){return G.mode==='online'?(p===G.me?'你':'對手'):G.mode==='ai'?(p?'電腦':'你'):G.mode==='watch'?(p?'橘隊':'藍隊'):(p?'玩家 2':'玩家 1');}
+function spectating(){return !!(G&&G.mode==='online'&&G.me===2);}
+function pname(p){return G.mode==='online'?(G.me===2?(p?'橘隊':'藍隊'):p===G.me?'你':'對手'):G.mode==='ai'?(p?'電腦':'你'):G.mode==='watch'?(p?'橘隊':'藍隊'):(p?'玩家 2':'玩家 1');}
 function humanTurn(){return !isAI(G.turn)&&!G.over&&(G.mode!=='online'||G.turn===G.me);}
 function FLIP(){return !!(G&&G.mode==='online'&&G.me===1);}
 const VX=x=>(FLIP()?W-1-x:x)*CELL,VY=y=>(FLIP()?H-1-y:y)*CELL;
@@ -677,7 +680,7 @@ function refresh(){
 function renderActions(){
  const a=$('actions');
  if(!G||G.over){a.innerHTML=`<button class="main" onclick="backToStart()">回主畫面</button>`;return;}
- if(!humanTurn()||G.busy){a.innerHTML=`<button disabled>${isAI(G.turn)?'電腦思考中…':(online()&&G.turn!==G.me&&!G.over)?'對手的回合…':'請稍候…'}</button>`;return;}
+ if(!humanTurn()||G.busy){a.innerHTML=`<button disabled>${isAI(G.turn)?'電腦思考中…':spectating()?'觀戰中':(online()&&G.turn!==G.me&&!G.over)?'對手的回合…':'請稍候…'}</button>`;return;}
  const P=G.P[G.turn];
  if(G.phase==='pick'){a.innerHTML=`<button class="main" onclick="openPick()">選 3 顆骰子擲</button><button onclick="openHelp()">說明</button>`;return;}
  if(G.phase==='place'||G.phase==='trap'||G.phase==='spell')return;
@@ -763,12 +766,15 @@ function openPick(){
   const fc=[...md.f].map(k=>`<img class="px" src="${spriteURL('c_'+k)}">`).join('');
   return `<div class="die L${md.lv} ${d.used?'used':''}" data-id="${d.id}">${monImg(d.m,40,G.turn)}<div class="nm">${md.n}</div><div class="lv">${'★'.repeat(md.lv)}</div><div class="fc">${fc}</div></div>`;}).join('');
  openSheet(`<h3>選 ${need} 顆骰子</h3><div class="sub">底下小圖是這顆骰子的 6 個面，黃星越多越好召喚。同等級的召喚要 2 顆以上才能召喚。</div><div class="dgrid">${cards}</div>
+ <div id="dinfo" class="dinfo">點一顆骰子可以看這隻怪獸的介紹。</div>
  <div class="row"><button class="main" id="bRoll" disabled>擲骰（0/${need}）</button><button onclick="closeSheet()">先看棋盤</button></div>`);
- document.querySelectorAll('.die').forEach(el=>el.onclick=()=>{const id=+el.dataset.id;const i=PICK.indexOf(id);
+ document.querySelectorAll('.die').forEach(el=>el.onclick=()=>{const id=+el.dataset.id;const i=PICK.indexOf(id);showDieInfo(P.dice.find(d=>d.id===id));
   if(i>=0){PICK.splice(i,1);el.classList.remove('sel');}else if(PICK.length<need){PICK.push(id);el.classList.add('sel');}
   const b=$('bRoll');b.disabled=PICK.length!==need;b.textContent=`擲骰（${PICK.length}/${need}）`;});
  $('bRoll').onclick=async()=>{const ids=PICK.slice();G.busy=true;renderActions();const r=rollDice(G.turn,ids);if(online()){netEvent({t:'roll',p:G.turn,r});pushNow();}await showRoll(G.turn,r,false);};
 }
+function showDieInfo(d){const el=$('dinfo');if(!el||!d)return;const md=MON[d.m];
+ el.innerHTML=`<div class="t">${monImg(d.m,36,G.turn)}<b>${md.n}</b><span style="color:var(--accent)">${'★'.repeat(md.lv)}</span></div><div class="st">攻 <b>${md.atk}</b>　防 <b>${md.def}</b>　血 <b>${md.hp}</b></div><div class="sk">召喚後的能力：${md.sk}</div>`;}
 function faceHTML(face,mid){return `${face==='S'?`<img class="px" src="${spriteURL('c_S')}">`:`<img class="px" src="${spriteURL('c_'+face)}">`}<div>${CRN[face]}</div><div class="m">${MON[mid].n}</div>`;}
 async function showRoll(p,r,auto){
  const P=G.P[p];
@@ -890,7 +896,7 @@ function applyRemote(d){
 }
 function listenRoom(){
  NET.offs.push(NET.m.onValue(rref('s'),s=>{const d=s.val();if(!d||d.by===NET.cid)return;applyRemote(d);}));
- NET.offs.push(NET.m.onValue(rref('ask'),s=>{const v=s.val();if(!v||v.id===NET.lastAsk)return;NET.lastAsk=v.id;if(!online()||G.turn===G.me)return;
+ NET.offs.push(NET.m.onValue(rref('ask'),s=>{const v=s.val();if(!v||v.id===NET.lastAsk)return;NET.lastAsk=v.id;if(!online()||G.turn===G.me||NET.me===2)return;
   const def=G.mons.find(m=>m.uid===v.d),att=G.mons.find(m=>m.uid===v.a);
   if(!def||!att||def.o!==G.me||G.P[G.me].pool.D<1){NET.m.set(rref('ans'),{id:v.id,v:false});return;}
   askDefend(def,v.dmg,att).then(r=>NET.m.set(rref('ans'),{id:v.id,v:r}));}));
@@ -906,7 +912,7 @@ async function askDefendNet(def,dmg,att){
 }
 function roomModal(html){modal(html+`<div class="row"><button id="rmBack">返回</button></div>`);$('rmBack').onclick=()=>{netOff();NET.room=null;closeModal();};}
 function openOnline(){
- modal(`<h2>線上對戰</h2><p>一個人建立房間，把 4 位數房號給對方，對方輸入同一個房號就能各用自己的手機對戰。</p>
+ modal(`<h2>線上對戰</h2><p>一個人建立房間，把 4 位數房號給對方，對方輸入同一個房號就能各用自己的手機對戰。之後再有人輸入同一個房號，就是進來觀戰。</p>
  <div class="row"><button class="main" id="oNew">建立房間</button></div>
  <p style="margin-top:14px">或輸入房號加入：</p><div class="row"><input id="oCode" inputmode="numeric" maxlength="4" placeholder="房號" style="font-size:22px;width:120px;text-align:center;letter-spacing:4px;padding:8px;border-radius:8px;border:1px solid #3a4670;background:#0b0f1a;color:#fff"><button id="oJoin">加入</button></div>
  <div class="row"><button onclick="closeModal()">取消</button></div>`);
@@ -933,10 +939,15 @@ async function joinRoom(code){
  try{await netInit();}catch(e){roomModal('<h2>連不上線</h2><p>連線服務載入失敗，請確認網路後再試。</p>');return;}
  const v=(await NET.m.get(rref('',code))).val();
  if(!v){roomModal(`<h2>找不到房間 ${code}</h2><p>請對方先建立房間，再確認房號。</p>`);return;}
- if(v.guest&&v.guest!==NET.cid){roomModal('<h2>這個房間已經有兩個人了</h2>');return;}
+ if(v.guest&&v.guest!==NET.cid){watchRoom(code,v);return;}
  NET.room=code;NET.me=1;NET.seq=0;NET.turnN=-1;NET.lastAsk=v.ask?v.ask.id:null;
  listenRoom();await NET.m.set(rref('guest'),NET.cid);
  roomModal(`<h2>已加入房間 ${code}</h2><p>等房主開始…你是<b style="color:${TEAM[1]}">橘隊</b>，對手先手。</p>`);
+}
+
+function watchRoom(code,v){
+ NET.room=code;NET.me=2;NET.seq=0;NET.turnN=-1;listenRoom();
+ if(!v.s)roomModal(`<h2>觀戰房間 ${code}</h2><p>這個房間已經有兩個人，你可以觀戰。等他們開始…</p>`);
 }
 
 /* ---- turn flow ---- */
@@ -952,7 +963,7 @@ async function beginTurn(){
 function endTurn(){if(!humanTurn()||G.busy)return;closeSheet();hidePanel();G.sel=null;endTurnState();if(G.over){gameOver();return;}beginTurn();}
 function gameOver(){
  refresh();closeSheet();hidePanel();const o=G.over;
- const t=o.winner<0?'平手':online()?(o.winner===G.me?'你贏了！':'對手贏了'):(G.mode==='ai'?(o.winner===0?'你贏了！':'電腦贏了'):`${pname(o.winner)}贏了！`);
+ const t=o.winner<0?'平手':spectating()?`${pname(o.winner)}贏了！`:online()?(o.winner===G.me?'你贏了！':'對手贏了'):(G.mode==='ai'?(o.winner===0?'你贏了！':'電腦贏了'):`${pname(o.winner)}贏了！`);
  setMsg(`<b>${t}</b>（${o.why}）`);
  modal(`<h2>${t}</h2><p>${o.why}。</p><div class="row">${online()?(G.me===0?`<button class="main" onclick="closeModal();rematch()">再玩一次</button>`:'<span>等房主按再玩一次…</span>'):`<button class="main" onclick="closeModal();startGame('${G.mode}')">再玩一次</button>`}<button onclick="closeModal();backToStart()">回主畫面</button></div>`);
 }
@@ -964,8 +975,8 @@ $('parade').innerHTML=Object.keys(MON).map((k,i)=>monImg(k,56,i%2)).join('');
 $('modal').addEventListener('pointerdown',e=>{if(e.target.id==='modal'&&!$('mbox').querySelector('#dY')&&!$('mbox').querySelector('#hgo'))closeModal();});
 layout();requestAnimationFrame(draw);
 loadArt().then(()=>{if(QS.has('watch'))startGame('watch');else if(QS.has('autohost'))createRoom();else if(QS.get('room'))joinRoom(QS.get('room'));});
-if(QS.has('duotest')){document.body.innerHTML='<div style="display:flex;gap:4px;height:100vh;background:#000"><iframe id="fa" style="flex:1;border:0" src="?autohost=1"></iframe><iframe id="fb" style="flex:1;border:0"></iframe></div>';
- window.addEventListener('message',e=>{if(e.data&&e.data.bdRoom)document.getElementById('fb').src='?errlog=1&room='+e.data.bdRoom;});}
+if(QS.has('duotest')){document.body.innerHTML='<div style="display:flex;gap:4px;height:100vh;background:#000"><iframe id="fa" style="flex:1;border:0" src="?autohost=1"></iframe><iframe id="fb" style="flex:1;border:0"></iframe>'+(QS.get('duotest')==='3'?'<iframe id="fc" style="flex:1;border:0"></iframe>':'')+'</div>';
+ window.addEventListener('message',e=>{if(e.data&&e.data.bdRoom){document.getElementById('fb').src='?errlog=1&room='+e.data.bdRoom;const fc=document.getElementById('fc');if(fc)setTimeout(()=>fc.src='?errlog=1&room='+e.data.bdRoom,4000);}});}
 if(DEBUG){const d=document.createElement('div');d.style.cssText='position:fixed;top:0;right:0;z-index:99;background:#000;padding:2px';d.innerHTML='<input id="dbgxy" size=5 placeholder="x,y"><button id="dbgb" style="min-height:20px;padding:2px 6px">點</button>';document.body.appendChild(d);$('dbgb').onclick=()=>{const [x,y]=$('dbgxy').value.split(',').map(Number);onTap(x,y);};}
 </script>
 </body>
