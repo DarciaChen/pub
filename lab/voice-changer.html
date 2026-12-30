@@ -266,11 +266,15 @@ async function start() {
     await ac.resume();
     let src;
     if (DEMO) { // 測試用：合成一段音高上下起伏的男聲母音代替麥克風
-      const sr = ac.sampleRate, n = sr * 3, b = ac.createBuffer(1, n, sr), d = b.getChannelData(0); let ph = 0;
-      for (let i = 0; i < n; i++) { const f = 115 * Math.pow(2, 3 * Math.sin(2 * Math.PI * i / n) / 12); ph += f / sr; if (ph >= 1) { ph -= 1; d[i] = 0.6; } }
-      const bs = ac.createBufferSource(); bs.buffer = b; bs.loop = true; src = ac.createGain();
-      [[700, 6], [1220, 8], [2600, 10]].forEach(([f, q]) => { const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q; bs.connect(bp); bp.connect(src); });
-      bs.start();
+      const sr = ac.sampleRate, n = sr * 3, x = new Float32Array(n); let ph = 0;
+      for (let i = 0; i < n; i++) { const f = 115 * Math.pow(2, 3 * Math.sin(2 * Math.PI * i / n) / 12); ph += f / sr; if (ph >= 1) { ph -= 1; x[i] = 1; } }
+      const res = (sig, f, bw) => { const r = Math.exp(-Math.PI * bw / sr), th = 2 * Math.PI * f / sr, a1 = 2 * r * Math.cos(th), a2 = -r * r, y = new Float32Array(n); let y1 = 0, y2 = 0;
+        for (let i = 0; i < n; i++) { const v = sig[i] + a1 * y1 + a2 * y2; y[i] = v; y2 = y1; y1 = v; } return y; };
+      const a = res(x, 700, 110), bb = res(x, 1220, 120), c = res(x, 2600, 160); let m = 0;
+      const b = ac.createBuffer(1, n, sr), d = b.getChannelData(0);
+      for (let i = 0; i < n; i++) { d[i] = a[i] + 0.5 * bb[i] + 0.25 * c[i]; m = Math.max(m, Math.abs(d[i])); }
+      for (let i = 0; i < n; i++) d[i] *= 0.5 / m;
+      const bs = ac.createBufferSource(); bs.buffer = b; bs.loop = true; src = ac.createGain(); bs.connect(src); bs.start();
     } else src = ac.createMediaStreamSource(stream);
     analyser = ac.createAnalyser(); analyser.fftSize = 2048; src.connect(analyser);
     stretch = await makeStretch(ac);
@@ -508,6 +512,11 @@ async function selftest() {
   } catch (e) { box.textContent = '自我測試失敗：' + (e && e.stack || e); window.__selftest = ['FAIL ' + e]; }
 }
 if (new URLSearchParams(location.search).has('selftest')) selftest();
+if (new URLSearchParams(location.search).has('demo')) {
+  const show = t => { const m = $('msg'); m.textContent = '錯誤：' + t; m.className = 'err'; };
+  window.addEventListener('error', e => show(e.message));
+  window.addEventListener('unhandledrejection', e => show(e.reason && e.reason.message || e.reason));
+}
 </script>
 </body>
 </html>
