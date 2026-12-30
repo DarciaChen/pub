@@ -525,10 +525,10 @@ function renderAll(){
   bindCards($('alllist'));
   if($('newq'))$('newq').onclick=()=>openNewCust(q);
 }
-function syncTag(r){if((r['結果']||'已拜訪')!=='已拜訪')return '';const s=String(r['舊系統紀錄ID']||'');if(/^V\d+/.test(s))return '<span class="tag done">已同步 '+esc(s)+'</span>';if(s==='待送出')return '<span class="tag">待送出</span>';return '<button data-sync="'+esc(r['紀錄ID'])+'" style="min-height:32px">重新同步</button>'}
+function syncTag(r){if((r['結果']||'已拜訪')!=='已拜訪')return '';const s=String(r['舊系統紀錄ID']||'');if(/^V\d+/.test(s))return '<span class="tag done">已同步 '+esc(s)+'</span>';if(s==='待送出')return '<span class="tag">待送出</span>';return '<button data-sync="'+esc(r['紀錄ID'])+'" style="min-height:32px">重新同步</button>'+(r['同步錯誤']?'<span class="mute" style="flex-basis:100%">沒同步的原因：'+esc(String(r['同步錯誤']).slice(0,160))+'</span>':'')}
 function renderLog(){
   const l=RECS.slice().reverse().slice(0,80);
-  $('v-log').innerHTML='<div class="panel list">'+(l.length?l.map(r=>'<div class="item"><div class="row sp"><b>'+esc(r['客戶名稱'])+'</b><span class="row"><span class="tag">'+esc(r['結果']||'已拜訪')+'</span>'+syncTag(r)+'</span></div><p class="mute">'+esc(r['拜訪日期'])+' · '+esc(r['拜訪目的'])+(r['客戶反應']?' · '+esc(r['客戶反應']):'')+'</p>'+(r['洽談內容摘要']?'<p class="kv">'+esc(r['洽談內容摘要'])+'</p>':'')+(r['後續行動']?'<p class="kv"><b>後續</b>'+esc(r['後續行動'])+(r['下次預定']?'（'+esc(r['下次預定'])+'）':'')+'</p>':'')+'</div>').join(''):'<p class="mute">還沒有用這個工具回填過。回填的內容會寫進試算表「拜訪紀錄」分頁，「已拜訪」的也會同步一筆到客戶拜訪系統。</p>')+'</div>';
+  $('v-log').innerHTML='<div class="panel list">'+(l.length?l.map(r=>'<div class="item"><div class="row sp"><b>'+esc(r['客戶名稱'])+'</b><span class="row" style="justify-content:flex-end">'+'<span class="tag">'+esc(r['結果']||'已拜訪')+'</span>'+syncTag(r)+'</span></div><p class="mute">'+esc(r['拜訪日期'])+' · '+esc(r['拜訪目的'])+(r['客戶反應']?' · '+esc(r['客戶反應']):'')+'</p>'+(r['洽談內容摘要']?'<p class="kv">'+esc(r['洽談內容摘要'])+'</p>':'')+(r['後續行動']?'<p class="kv"><b>後續</b>'+esc(r['後續行動'])+(r['下次預定']?'（'+esc(r['下次預定'])+'）':'')+'</p>':'')+'</div>').join(''):'<p class="mute">還沒有用這個工具回填過。回填的內容會寫進試算表「拜訪紀錄」分頁，「已拜訪」的也會同步一筆到客戶拜訪系統。</p>')+'</div>';
   $('v-log').querySelectorAll('[data-sync]').forEach(b=>b.onclick=()=>{b.disabled=true;b.textContent='同步中…';retrySync(b.dataset.sync)});
 }
 
@@ -576,11 +576,11 @@ $('form').onsubmit=async e=>{
     let synced='',syncErr='',queued=false;
     try{const j=await api('save',{rec:o});synced=j.oldId||'';syncErr=j.syncErr||''}
     catch(se){if(!se.offline)throw se;OB.put({action:'save',body:{rec:o}});queued=true;synced=res==='已拜訪'?'待送出':''}
-    o['舊系統紀錄ID']=synced;
+    o['舊系統紀錄ID']=synced;if(syncErr)o['同步錯誤']=syncErr;
     RECS.push(o);
     const c=LS.get('cache',null);if(c&&!queued){c.records.push(['紀錄ID','寫入時間','拜訪日期','客戶ID','客戶名稱','縣市','鄉鎮區','結果','拜訪目的','見到誰','洽談內容摘要','客戶反應','現場資訊/需求','後續行動','下次預定','需追蹤','備註','舊系統紀錄ID'].map(k=>o[k]||''));LS.set('cache',c)}
     CS=L.compute(L.rowsToObjs(MV),RECS);
-    $('dlg').close(); toast(queued?'沒網路，這筆先存在手機，連上會自動送出':syncErr?'已寫入，但沒同步到客戶拜訪系統，可到「拜訪紀錄」重試':('已寫入：'+o['客戶名稱']+'（'+res+'）'+(synced?'，已同步 '+synced:'')));
+    $('dlg').close(); toast(queued?'沒網路，這筆先存在手機，連上會自動送出':syncErr?'已寫入，但沒同步到客戶拜訪系統（下次打開 app 會自動再送）':('已寫入：'+o['客戶名稱']+'（'+res+'）'+(synced?'，已同步 '+synced:'')));
     renderToday(); if(!$('v-all').hidden)renderAll();
   }catch(err){$('f-err').textContent=errText(err)+' 內容還在，可以再按一次。';b.disabled=false;b.textContent='送出'}
 };
