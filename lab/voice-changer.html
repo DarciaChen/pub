@@ -356,23 +356,33 @@ async function selftest() {
     const node = await makeStretch(ctx);
     const bs = ctx.createBufferSource(); const ab = ctx.createBuffer(1, N, sr); ab.copyToChannel(input, 0); bs.buffer = ab;
     bs.connect(node); node.connect(ctx.destination);
-    node.schedule(Object.assign({ active: true, output: 0 }, opt)); bs.start();
-    const r = await ctx.startRendering(); return r.getChannelData(0);
+    await node.schedule(Object.assign({ active: true, output: 0 }, opt)); bs.start();
+    await new Promise(r => setTimeout(r, 150));
+    const r = await ctx.startRendering(); const y = r.getChannelData(0);
+    let pk = 0; for (let i = 0; i < y.length; i++) pk = Math.max(pk, Math.abs(y[i]));
+    y.peak = pk; return y;
   };
-  const f0of = y => detectF0(y.subarray(y.length - 6000, y.length - 6000 + 2048 + Math.floor(sr / 70) + 10), sr).f0;
+  const f0of = y => y.peak === 0 ? NaN : detectF0(y.subarray(y.length - 6000, y.length - 6000 + 2048 + Math.floor(sr / 70) + 10), sr).f0;
   try {
     const male = mk(110), fem = mk(200);
     const lines = [];
-    const inC = centroid(male);
+    const inC = centroid(male), fC = centroid(fem);
     lines.push(`輸入男聲：音高 ${f0of(male).toFixed(1)} Hz，頻譜重心 ${inC.toFixed(0)} Hz`);
-    const a = await run(male, { semitones: 8, formantSemitones: 2, formantCompensation: true, formantBaseHz: 110 });
-    lines.push(`男→女（+8、共振峰+2）：音高 ${f0of(a).toFixed(1)} Hz（目標 ${(110 * 2 ** (8 / 12)).toFixed(1)}），重心 ${centroid(a).toFixed(0)} Hz（×${(centroid(a) / inC).toFixed(2)}，目標約 ×1.12）`);
-    const b = await run(male, { semitones: 8, formantSemitones: 0, formantCompensation: false, formantBaseHz: 110 });
-    lines.push(`一般升調（+8、不保持共振峰）：音高 ${f0of(b).toFixed(1)} Hz，重心 ${centroid(b).toFixed(0)} Hz（×${(centroid(b) / inC).toFixed(2)}，花栗鼠方向約 ×1.59）`);
-    const fC = centroid(fem);
-    const c = await run(fem, { semitones: -8, formantSemitones: -2, formantCompensation: true, formantBaseHz: 200 });
-    lines.push(`輸入女聲：音高 ${f0of(fem).toFixed(1)} Hz，重心 ${fC.toFixed(0)} Hz`);
-    lines.push(`女→男（−8、共振峰−2）：音高 ${f0of(c).toFixed(1)} Hz（目標 ${(200 * 2 ** (-8 / 12)).toFixed(1)}），重心 ${centroid(c).toFixed(0)} Hz（×${(centroid(c) / fC).toFixed(2)}，目標約 ×0.89）`);
+    lines.push(`輸入女聲：音高 ${f0of(fem).toFixed(1)} Hz，頻譜重心 ${fC.toFixed(0)} Hz`);
+    const cases = [
+      ['男→女（+8、共振峰+2）', male, inC, 110 * 2 ** (8 / 12), '約 ×1.12', { semitones: 8, formantSemitones: 2, formantCompensation: true, formantBaseHz: 110 }],
+      ['一般升調（+8、不保持共振峰）', male, inC, 110 * 2 ** (8 / 12), '花栗鼠方向約 ×1.59', { semitones: 8, formantSemitones: 0, formantCompensation: false, formantBaseHz: 110 }],
+      ['女→男（−8、共振峰−2）', fem, fC, 200 * 2 ** (-8 / 12), '約 ×0.89', { semitones: -8, formantSemitones: -2, formantCompensation: true, formantBaseHz: 200 }],
+    ];
+    const pick = (new URLSearchParams(location.search).get('selftest') || '').match(/\d/g);
+    const order = pick && pick.length ? pick.map(Number) : [0, 1, 2];
+    for (const k of order) {
+      const [name, inp, c0, tgt, ctgt, opt] = cases[k];
+      const y = await run(inp, opt);
+      const c = y.peak ? centroid(y) : NaN;
+      lines.push(`${name}：音高 ${f0of(y).toFixed(1)} Hz（目標 ${tgt.toFixed(1)}），重心 ${c.toFixed(0)} Hz（×${(c / c0).toFixed(2)}，目標${ctgt}），峰值 ${y.peak.toFixed(3)}`);
+      box.textContent = lines.join('\n');
+    }
     box.textContent = lines.join('\n');
     window.__selftest = lines;
   } catch (e) { box.textContent = '自我測試失敗：' + (e && e.stack || e); window.__selftest = ['FAIL ' + e]; }
