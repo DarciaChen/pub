@@ -896,6 +896,7 @@ async function showRoll(p,r,auto){
  let out=g?`得到紋章：${g}。`:'';
  if(r.elig.length)out+=' <b>可以召喚！</b>';else if(sCnt)out+=' 召喚沒湊到同等級 2 顆，這次不能召喚。';
  $('rollout').innerHTML=out;
+ if(!auto||isAI(p)){const ad=G.turn;G.turn=p;addLog('擲骰：'+(g?'得到 '+g:'沒拿到紋章')+(r.elig.length?'，可以召喚':''));G.turn=ad;}
  refresh();
  if(auto){const my=SHEETN;await HOOK.sleep(r.elig.length?900:1100);if(SHEETN===my)closeSheet();return;}
  const btns=$('rollbtn');
