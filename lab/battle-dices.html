@@ -245,10 +245,30 @@ function killMon(m){
  if(G.sel===m)G.sel=null;
 }
 function hurt(m,n){if(n<=0){HOOK.fx({t:'txt',x:m.x,y:m.y,s:'擋下',c:'#bfe6ff'});return;}m.hp-=n;HOOK.fx({t:'txt',x:m.x,y:m.y,s:'-'+n,c:'#ff6b5e'});if(m.hp<=0)killMon(m);}
-async function moveMon(m,tx,ty,avoid){
- const P=G.P[m.o],d=MON[m.m];const r=reach(m,P.pool.M,avoid);
- if(!isFinite(r.dist[ty][tx]))return false;
- const path=[];let c=[tx,ty];while(c&&!(c[0]===m.x&&c[1]===m.y)){path.unshift(c);c=r.prev[c[1]][c[0]];}
+function allPaths(m,tx,ty,limit){
+ const P=G.P[m.o],d=MON[m.m],out=[],seen=new Set();let nodes=0;
+ const r0=reach(m,P.pool.M);if(!isFinite(r0.dist[ty][tx]))return [];
+ const maxU=Math.min(P.pool.M*2,r0.dist[ty][tx]+3*stepUnits(m)); // 只列比最短多走 3 格以內的路
+ const step=(x,y)=>{let c=stepUnits(m);if(!d.fly&&G.sticky[y][x]>=0&&G.sticky[y][x]!==m.o)c+=2;return c;};
+ const vis=grid(false);vis[m.y][m.x]=true;const cur=[];
+ (function dfs(x,y,u,kt){
+  if(++nodes>40000||out.length>=60)return;
+  if(x===tx&&y===ty){const k=cur.map(c=>c.join(',')).join(';');if(!seen.has(k)){seen.add(k);out.push({path:cur.map(c=>c.slice()),units:u,traps:kt});}return;}
+  if(cur.length&&!d.fly&&knownTrap(m.o,x,y))return; // 踩到陷阱會停下，後面走不到
+  for(const [dx,dy] of D4.slice().sort((p,q)=>man(x+p[0],y+p[1],tx,ty)-man(x+q[0],y+q[1],tx,ty))){const nx=x+dx,ny=y+dy;if(!inB(nx,ny)||vis[ny][nx]||G.tiles[ny][nx]<0)continue;
+   const oc=monAt(nx,ny);if(oc&&oc.o!==m.o&&!d.fly&&!d.tun)continue;
+   const nu=u+step(nx,ny);if(nu>maxU)continue;
+   const lb=man(nx,ny,tx,ty)*stepUnits(m);if(nu+lb>maxU)continue;
+   vis[ny][nx]=true;cur.push([nx,ny]);dfs(nx,ny,nu,kt+(!d.fly&&knownTrap(m.o,nx,ny)?1:0));cur.pop();vis[ny][nx]=false;}
+ })(m.x,m.y,0,0);
+ out.sort((a,b)=>a.traps-b.traps||a.units-b.units||a.path.length-b.path.length);
+ return out.slice(0,limit||6);
+}
+async function moveMon(m,tx,ty,avoid,given){
+ const P=G.P[m.o],d=MON[m.m];let path;
+ if(given)path=given.map(c=>c.slice());
+ else{const r=reach(m,P.pool.M,avoid);if(!isFinite(r.dist[ty][tx]))return false;
+  path=[];let c=[tx,ty];while(c&&!(c[0]===m.x&&c[1]===m.y)){path.unshift(c);c=r.prev[c[1]][c[0]];}}
  let used=0,last=[m.x,m.y];
  for(const [x,y] of path){
   let u=stepUnits(m);if(!d.fly&&G.sticky[y][x]>=0&&G.sticky[y][x]!==m.o)u+=2;used+=u;
@@ -650,6 +670,8 @@ function draw(ts){
  if(HL){
   if(HL.move)for(const c of HL.move){const X=VX(c.x),Y=VY(c.y);ctx.fillStyle='rgba(255,226,90,.55)';rrect(X+3,Y+3,CELL-6,CELL-6,CELL*.18);ctx.fill();ctx.strokeStyle='#fff6c8';ctx.lineWidth=2;ctx.stroke();
    ctx.fillStyle='#1d1b26';ctx.font=`bold ${Math.round(CELL*.36)}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(c.cost,X+CELL/2,Y+CELL/2);}
+  if(G.route&&G.sel){const R=G.route,p=[[G.sel.x,G.sel.y],...R.list[R.i].path];ctx.strokeStyle='#ffffff';ctx.lineWidth=Math.max(3,CELL*.12);ctx.lineCap='round';ctx.lineJoin='round';ctx.setLineDash([CELL*.18,CELL*.14]);ctx.beginPath();p.forEach(([x,y],k)=>{const X=VX(x)+CELL/2,Y=VY(y)+CELL/2;k?ctx.lineTo(X,Y):ctx.moveTo(X,Y);});ctx.stroke();ctx.setLineDash([]);
+   const [ex,ey]=p[p.length-1];ctx.strokeStyle='#ffffff';ctx.lineWidth=3;ctx.strokeRect(VX(ex)+2,VY(ey)+2,CELL-4,CELL-4);}
   if(HL.trap)for(const c of HL.trap){ctx.strokeStyle='#ffb14a';ctx.lineWidth=3;ctx.strokeRect(VX(c.x)+3,VY(c.y)+3,CELL-6,CELL-6);}
  }
  // placement preview
@@ -741,12 +763,17 @@ function monInfo(m){
 let PANEL_OFF=false;
 function collapsePanel(){PANEL_OFF=true;hidePanel();setMsg('介紹卡收起了，怪獸還是選著，可以直接點黃格走、紅框打。再點一下怪獸可以打開介紹。');}
 function selectMon(m,keep){
- if(!keep)PANEL_OFF=false;G.sel=m;refresh();if(PANEL_OFF)return;const P=G.P[m.o];const d=MON[m.m];
+ if(!keep)PANEL_OFF=false;if(G.route&&G.sel!==m)G.route=null;G.sel=m;refresh();if(PANEL_OFF)return;const P=G.P[m.o];const d=MON[m.m];
  let btn='';if(d.skc){const ok=canSkill(m);btn=`<button onclick="useSkill()" ${ok?'':'disabled'}>特技（${d.skc} 魔法）</button>`;}
  const st=[m.moved?'已移動':'',m.attacked?'已攻擊':''].filter(Boolean).join('、');
  showPanel(monInfo(m)+(st?`<div class="sk">這回合${st}</div>`:'')+`<div class="row">${btn}<button onclick="collapsePanel()">收起</button><button onclick="deselect()">取消選取</button></div>`);
 }
-function deselect(){PANEL_OFF=false;G.sel=null;hidePanel();if(G.phase==='spell')G.phase='act';refresh();hint();}
+function routePanel(){const R=G.route;if(!R)return;const r=R.list[R.i];const c=Math.ceil(r.units/2);
+ showPanel(`<div class="t">選路線（${R.i+1}/${R.list.length}）</div><div class="sk">這條花 <b>${c}</b> 個移動、走 ${r.path.length} 格。${r.traps?'<b style="color:#ffb14a">會踩到看得到的陷阱。</b>':'看不到的陷阱要自己猜。'}再點一次目的地也會出發。</div><div class="row"><button class="main" onclick="goRoute()">走這條</button><button onclick="nextRoute()">換一條路</button><button onclick="cancelRoute()">取消</button></div>`,R.y);}
+function nextRoute(){const R=G.route;if(!R)return;R.i=(R.i+1)%R.list.length;routePanel();}
+function cancelRoute(){G.route=null;if(G.sel)selectMon(G.sel,true);else hidePanel();}
+async function goRoute(){const R=G.route,s=G.sel;if(!R||!s)return;G.route=null;G.busy=true;hidePanel();refresh();await moveMon(s,R.x,R.y,false,R.list[R.i].path);G.busy=false;afterAction();}
+function deselect(){PANEL_OFF=false;G.sel=null;G.route=null;hidePanel();if(G.phase==='spell')G.phase='act';refresh();hint();}
 async function useSkill(){
  const m=G.sel;if(!m||!canSkill(m))return;
  if(m.m==='firefly'){reveal(m);selectMon(m);return;}
@@ -776,12 +803,11 @@ async function onTap(x,y){
  const s=G.sel;
  if(s&&alive(s)&&HL){
   const mv=HL.move&&HL.move.find(c=>c.x===x&&c.y===y);
-  if(mv){const P=G.P[s.o],r1=reach(s,P.pool.M),r2=reach(s,P.pool.M,true);
-   if(r1.tc[y][x]>0&&isFinite(r2.dist[y][x])){const c1=Math.ceil(r1.dist[y][x]/2),c2=Math.ceil(r2.dist[y][x]/2);
-    showPanel(`<div class="t">走哪條路？</div><div class="sk">最近的路會踩到你看得到的陷阱（受 ${TRAP_DMG}）。</div><div class="row"><button class="main" id="pvA">繞路避開（花 ${c2} 移動）</button><button id="pvB">走近路踩陷阱（花 ${c1} 移動）</button><button id="pvC">取消</button></div>`,y);
-    const go=async av=>{G.busy=true;hidePanel();refresh();await moveMon(s,x,y,av);G.busy=false;afterAction();};
-    $('pvA').onclick=()=>go(true);$('pvB').onclick=()=>go(false);$('pvC').onclick=()=>selectMon(s,true);return;}
-   G.busy=true;hidePanel();refresh();await moveMon(s,x,y);G.busy=false;afterAction();return;}
+  if(mv){
+   if(G.route&&G.route.x===x&&G.route.y===y){goRoute();return;}
+   const rs=allPaths(s,x,y,6);
+   if(rs.length<=1){G.route=null;G.busy=true;hidePanel();refresh();await moveMon(s,x,y,false,rs[0]?rs[0].path:null);G.busy=false;afterAction();return;}
+   G.route={x,y,list:rs,i:0};routePanel();return;}
   if(HL.dm&&HL.dm.x===x&&HL.dm.y===y){G.busy=true;hidePanel();refresh();await attackDM(s);G.busy=false;afterAction();return;}
   if(m&&HL.atk&&HL.atk.find(c=>c.x===x&&c.y===y)){confirmAttack(s,m);return;}
  }
