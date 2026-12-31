@@ -321,7 +321,7 @@ async function doAttack(a,t,spell){
 }
 async function attackDM(a){
  const P=G.P[a.o],E=G.P[1-a.o];P.pool.A-=1;a.attacked=true;a.moved=true;E.hp-=1;
- HOOK.fx({t:'hit',x:E.dm.x,y:E.dm.y});HOOK.fx({t:'txt',x:E.dm.x,y:E.dm.y,s:'-1 心',c:'#ff6b5e'});
+ HOOK.fx({t:'hit',x:E.dm.x,y:E.dm.y});HOOK.fx({t:'txt',x:E.dm.x,y:E.dm.y,s:'-1',c:'#ff6b5e'});
  HOOK.log(MON[a.m].n+' 打中對方主人！');
  if(E.hp<=0)G.over={winner:a.o,why:'打倒主人'};
  HOOK.refresh();await HOOK.sleep(400);
@@ -735,7 +735,7 @@ function heart(x,y,r,on){ctx.beginPath();ctx.moveTo(x,y+r*.9);ctx.bezierCurveTo(
 const BOARD_BRIGHT=1.3; // 盤上怪獸圖亮度
 let TRAIL=[];
 const TRAILK={mv:'移動',summon:'召喚',hit:'被攻擊',die:'倒下',zap:'放魔法'};
-let UNF=null;const UNF_STEP=120,UNF_DUR=240,UNF_POP=420;
+let UNF=null;const UNF_STEP=170,UNF_DUR=320,UNF_POP=560;
 function startUnfold(f){const cs=f.cells;const k=c=>c[0]+','+c[1];const set=new Set(cs.map(k));const dep={},par={};const q=[[f.x,f.y]];dep[k([f.x,f.y])]=0;
  while(q.length){const c=q.shift();for(const [dx,dy] of D4){const n=[c[0]+dx,c[1]+dy];if(set.has(k(n))&&dep[k(n)]===undefined){dep[k(n)]=dep[k(c)]+1;par[k(n)]=c;q.push(n);}}}
  const cells=cs.map(c=>({x:c[0],y:c[1],d:dep[k(c)]||0,p:par[k(c)]||null}));const md=Math.max(0,...cells.map(c=>c.d));
