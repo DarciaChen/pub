@@ -68,7 +68,11 @@ button.warn{background:#a8443a}
 .mq .lit{opacity:1;border-color:#fff;box-shadow:0 0 14px rgba(255,255,255,.55)}
 #panel{position:absolute;left:6px;right:6px;bottom:6px;background:rgba(14,19,34,.97);border:2px solid #33416a;border-radius:14px;padding:10px 12px;display:none;z-index:5}
 #panel.show{display:block}
-#logbtn{position:absolute;left:4px;top:4px;z-index:4;min-height:28px;padding:2px 10px;font-size:13px;border-radius:8px;background:rgba(14,19,34,.85);border:1px solid #3a4670;color:#e8ecff}
+#chat{position:absolute;left:6px;top:6px;z-index:4;width:40%;max-width:210px;background:rgba(10,14,28,.78);border:1px solid #3a4670;border-radius:10px;padding:3px 6px 4px;font-size:12px;line-height:16px;color:#dfe5ff;cursor:pointer;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+#chat .h{display:flex;align-items:center;font-size:11px;color:#9aa6c8;margin-bottom:1px}#chat .h span{margin-left:auto;padding:0 4px;font-size:13px;line-height:14px}
+#chat .l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:5px;border-left:3px solid}
+#chat.min{width:auto;padding:3px 10px}#chat.min .l{display:none}#chat.min .h{margin:0;font-size:12px;color:#e8ecff}
+#helpq{position:absolute;right:6px;top:6px;z-index:4;width:30px;height:30px;min-height:30px;padding:0;border-radius:50%;font-size:15px;font-weight:800;background:rgba(10,14,28,.78);border:1px solid #3a4670}
 #yt{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%) scale(.8);z-index:6;font-size:34px;font-weight:900;color:#fff;background:rgba(10,14,28,.88);border:2px solid var(--accent);border-radius:16px;padding:14px 26px;opacity:0;pointer-events:none;text-shadow:0 0 12px rgba(37,230,255,.8)}
 #yt.show{animation:yt 1.6s ease-out}
 @keyframes yt{0%{opacity:0;transform:translate(-50%,-50%) scale(.7)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}70%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}
@@ -104,7 +108,7 @@ button.warn{background:#a8443a}
 <body>
 <div id="app">
   <div class="bar" id="bar1"></div>
-  <div id="stage"><canvas id="cv"></canvas><div id="panel"></div><button id="logbtn" onclick="openLog()">戰報</button><div id="yt">輪到你了</div></div>
+  <div id="stage"><canvas id="cv"></canvas><div id="panel"></div><div id="chat" onclick="openLog()"></div><button id="helpq" onclick="openHelp()" aria-label="玩法說明">?</button><div id="yt">輪到你了</div></div>
   <div class="bar" id="bar0"></div>
   <div id="msg"></div>
   <div id="actions"></div>
@@ -223,7 +227,7 @@ function summon(p,dieId,cells,ax,ay){
  const md=MON[d.m];
  const m={uid:G.uid++,m:d.m,o:p,x:ax,y:ay,hp:md.hp,moved:false,attacked:false,skill:false};
  G.mons.push(m);P.summons++;P.lvSum+=md.lv;
- HOOK.fx({t:'summon',x:ax,y:ay});HOOK.log((p?'橘隊':'藍隊')+'召喚了 '+md.n);
+ HOOK.fx({t:'summon',x:ax,y:ay,cells:cells.map(c=>[c[0],c[1]]),uid:m.uid});HOOK.log((p?'橘隊':'藍隊')+'召喚了 '+md.n);
  return m;
 }
 function stepUnits(m){const d=MON[m.m];if(d.fly||d.slow)return 4;if(m.m==='fox')return 1;return 2;}
@@ -664,7 +668,13 @@ function computeHL(){
 function draw(ts){
  if(!G){requestAnimationFrame(draw);return;}
  ctx.setTransform(1,0,0,1,0,0);if(BG)ctx.drawImage(BG,0,0);ctx.setTransform(DPR,0,0,DPR,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
- for(let y=0;y<H;y++)for(let x=0;x<W;x++)drawCell(x,y);
+ if(UNF&&performance.now()-UNF.t0>UNF.pop+UNF_POP+200)UNF=null;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const uc=unfCell(x,y);if(!uc){drawCell(x,y);continue;}
+  const k=unfK(uc);const sv=G.tiles[y][x];G.tiles[y][x]=-1;drawCell(x,y);G.tiles[y][x]=sv;if(k<=0)continue;
+  const e=1-Math.pow(1-k,3);ctx.save();let hx=VX(x)+CELL/2,hy=VY(y)+CELL/2,sx=e,sy=e;
+  if(uc.p){const dx=x-uc.p[0],dy=y-uc.p[1];const fl=FLIP()?-1:1;if(dx){hx=VX(x)+(dx*fl>0?0:CELL);sy=1;}else{hy=VY(y)+(dy*fl>0?0:CELL);sx=1;}}
+  ctx.translate(hx,hy);ctx.scale(sx,sy);ctx.translate(-hx,-hy);drawCell(x,y);ctx.restore();
+  if(k<1){ctx.fillStyle=`rgba(${UNF.o?'255,170,90':'120,240,255'},${.55*(1-k)})`;ctx.fillRect(VX(x),VY(y),CELL,CELL);}}
  const u=CELL/16,sp=CELL*1.18,off=(CELL-sp)/2;
  // DMs
  for(const P of G.P){const X=VX(P.dm.x),Y=VY(P.dm.y);
@@ -687,7 +697,9 @@ function draw(ts){
   if(pl.kind==='summon'&&inB(pl.ax,pl.ay)){ctx.globalAlpha=.85;dimg(G.P[G.turn].dice[pl.die].m+'_'+G.turn,VX(pl.ax)+off,VY(pl.ay)+off,sp,sp);ctx.globalAlpha=1;}
  }
  // monsters
+ let popM=null,popK=1;if(UNF){const t=performance.now()-UNF.t0-UNF.pop;popK=t<=0?0:t>=UNF_POP?1:t/UNF_POP;}
  for(const m of G.mons){const X=VX(m.x),Y=VY(m.y);const d=MON[m.m];
+  if(UNF&&m.uid===UNF.uid&&popK<1){popM=m;continue;}
   ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(X+CELL/2,Y+CELL-3*u,6*u,2*u,0,0,7);ctx.fill();
   {const lp=ctx.createRadialGradient(X+CELL/2,Y+CELL*.55,0,X+CELL/2,Y+CELL*.55,CELL*.55);lp.addColorStop(0,'rgba(190,210,255,.26)');lp.addColorStop(1,'rgba(190,210,255,0)');ctx.fillStyle=lp;ctx.fillRect(X,Y,CELL,CELL);}ctx.save();ctx.shadowColor=TEAM[m.o];ctx.shadowBlur=CELL*.25;ctx.strokeStyle=TEAM[m.o];ctx.lineWidth=Math.max(2,u*1.1);ctx.beginPath();ctx.ellipse(X+CELL/2,Y+CELL-3.2*u,6.8*u,2.3*u,0,0,7);ctx.stroke();ctx.fillStyle=TEAM[m.o];ctx.globalAlpha=.22;ctx.fill();ctx.restore();
   const done=m.o===G.turn&&m.moved&&m.attacked;
@@ -695,6 +707,10 @@ function draw(ts){
   ctx.globalAlpha=done?.55:1;ctx.filter=`brightness(${BOARD_BRIGHT})`;dimg(m.m+'_'+m.o,X+off,Y+off+bob-u*1.2,sp,sp);ctx.filter='none';ctx.globalAlpha=1;
   const hp=Math.max(0,m.hp/d.hp);ctx.fillStyle='rgba(29,27,38,.8)';rrect(X+2*u,Y-u*.4,12*u,2.6*u,1.3*u);ctx.fill();ctx.fillStyle=hp>.6?'#7be07f':hp>.3?'#f6cd4a':'#ff5a4a';if(hp>0){rrect(X+2.5*u,Y,11*u*hp,1.8*u,.9*u);ctx.fill();}
  }
+ if(popM&&popK>0){const X=VX(popM.x)+CELL/2,Y=VY(popM.y)+CELL/2;const col=popM.o?'255,140,60':'37,230,255';
+  const gl=ctx.createLinearGradient(0,Y-CELL*2.4,0,Y+CELL/2);gl.addColorStop(0,`rgba(${col},0)`);gl.addColorStop(1,`rgba(${col},${.7*(1-popK*.6)})`);ctx.fillStyle=gl;ctx.fillRect(X-CELL*.42,Y-CELL*2.4,CELL*.84,CELL*2.9);
+  ctx.strokeStyle=`rgba(${col},${1-popK})`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(X,Y,CELL*(.3+popK*1.1),0,7);ctx.stroke();
+  const sc=popK<.6?(popK/.6)*1.18:1.18-(popK-.6)/.4*.18;const S=sp*sc;ctx.save();ctx.globalAlpha=Math.min(1,popK*2.2);ctx.filter=`brightness(${BOARD_BRIGHT+(1-popK)*1.2})`;dimg(popM.m+'_'+popM.o,X-S/2,Y-S/2-u*1.2-(1-popK)*CELL*.4,S,S);ctx.restore();}
  // highlights over
  const pulse=0.5+0.5*Math.sin(ts/180);
  if(HL){
@@ -705,14 +721,6 @@ function draw(ts){
  }
  if(G.sel&&alive(G.sel)){ctx.strokeStyle='#f6cd4a';ctx.lineWidth=3;ctx.strokeRect(VX(G.sel.x)+1.5,VY(G.sel.y)+1.5,CELL-3,CELL-3);}
  // fx
- // 對手上一步的動作標示
- if(TRAIL.length&&!G.over||TRAIL.length){const v=trailViewer();const pulse=.55+.45*Math.sin(ts/260);
-  for(const e of TRAIL){if(e.a===v||e.g!==G.gid)continue;const col=e.a?'255,122,26':'37,230,255';const X=VX(e.x),Y=VY(e.y);
-   if(e.t==='mv'&&e.fx!==undefined){ctx.strokeStyle=`rgba(${col},.75)`;ctx.lineWidth=Math.max(2,CELL*.08);ctx.setLineDash([CELL*.14,CELL*.12]);ctx.beginPath();ctx.moveTo(VX(e.fx)+CELL/2,VY(e.fy)+CELL/2);ctx.lineTo(X+CELL/2,Y+CELL/2);ctx.stroke();ctx.setLineDash([]);
-    ctx.strokeStyle=`rgba(${col},.6)`;ctx.lineWidth=2;ctx.strokeRect(VX(e.fx)+5,VY(e.fy)+5,CELL-10,CELL-10);}
-   ctx.strokeStyle=`rgba(${e.t==='hit'||e.t==='die'?'255,80,90':col},${pulse})`;ctx.lineWidth=4;rrect(X+1,Y+1,CELL-2,CELL-2,CELL*.2);ctx.stroke();
-   const lab=TRAILK[e.t];ctx.font=`bold ${Math.max(9,Math.round(CELL*.24))}px system-ui`;ctx.textAlign='center';ctx.textBaseline='bottom';const tw=ctx.measureText(lab).width+6;
-   ctx.fillStyle='rgba(10,14,28,.85)';ctx.fillRect(X+CELL/2-tw/2,Y+CELL*.72,tw,CELL*.28);ctx.fillStyle=`rgb(${e.t==='hit'||e.t==='die'?'255,140,150':col})`;ctx.fillText(lab,X+CELL/2,Y+CELL*.99);}}
  const now=performance.now();FX=FX.filter(f=>now-f.t0<(f.dur||900));
  for(const f of FX){const k=(now-f.t0)/(f.dur||900);const X=VX(f.x)+CELL/2,Y=VY(f.y)+CELL/2;
   if(f.t==='txt'){ctx.globalAlpha=1-k;ctx.font=`900 ${Math.round(CELL*.46)}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=4;ctx.strokeStyle='#1d1b26';ctx.strokeText(f.s,X,Y-k*CELL*.8);ctx.fillStyle=f.c;ctx.fillText(f.s,X,Y-k*CELL*.8);ctx.globalAlpha=1;}
@@ -727,7 +735,14 @@ function heart(x,y,r,on){ctx.beginPath();ctx.moveTo(x,y+r*.9);ctx.bezierCurveTo(
 const BOARD_BRIGHT=1.3; // 盤上怪獸圖亮度
 let TRAIL=[];
 const TRAILK={mv:'移動',summon:'召喚',hit:'被攻擊',die:'倒下',zap:'放魔法'};
-function fx(f){if(f.t==='gold')return;FX.push(Object.assign({t0:performance.now()},f));
+let UNF=null;const UNF_STEP=120,UNF_DUR=240,UNF_POP=420;
+function startUnfold(f){const cs=f.cells;const k=c=>c[0]+','+c[1];const set=new Set(cs.map(k));const dep={},par={};const q=[[f.x,f.y]];dep[k([f.x,f.y])]=0;
+ while(q.length){const c=q.shift();for(const [dx,dy] of D4){const n=[c[0]+dx,c[1]+dy];if(set.has(k(n))&&dep[k(n)]===undefined){dep[k(n)]=dep[k(c)]+1;par[k(n)]=c;q.push(n);}}}
+ const cells=cs.map(c=>({x:c[0],y:c[1],d:dep[k(c)]||0,p:par[k(c)]||null}));const md=Math.max(0,...cells.map(c=>c.d));
+ UNF={t0:performance.now(),cells,ax:f.x,ay:f.y,uid:f.uid,pop:md*UNF_STEP+UNF_DUR,o:f.a!==undefined?f.a:(G?G.turn:0)};}
+function unfK(c){if(!UNF)return 2;const t=performance.now()-UNF.t0-c.d*UNF_STEP;return t<=0?0:t>=UNF_DUR?1:t/UNF_DUR;}
+function unfCell(x,y){if(!UNF)return null;return UNF.cells.find(c=>c.x===x&&c.y===y)||null;}
+function fx(f){if(f.t==='gold')return;if(f.t==='summon'&&f.cells){startUnfold(f);return;}FX.push(Object.assign({t0:performance.now()},f));
  if(G&&TRAILK[f.t]){const a=f.a!==undefined?f.a:G.turn,n=f.n!==undefined?f.n:G.n;TRAIL=TRAIL.filter(e=>e.g===G.gid&&(e.a!==a||e.n===n));TRAIL.push({t:f.t,x:f.x,y:f.y,fx:f.fx,fy:f.fy,a,n,g:G.gid});}}
 function trailViewer(){if(G.mode==='online'&&G.me!==2)return G.me;if(G.mode==='ai')return 0;return G.turn;}
 
@@ -743,24 +758,24 @@ function refresh(){
  if(!G)return;
  const tp=FLIP()?0:1;$('bar0').innerHTML=barHTML(1-tp);$('bar1').innerHTML=barHTML(tp);
  $('bar0').classList.toggle('on',G.turn===1-tp&&!G.over);$('bar1').classList.toggle('on',G.turn===tp&&!G.over);
- computeHL();renderActions();pushState();
+ computeHL();renderActions();renderChat();pushState();
 }
 function renderActions(){
  const a=$('actions');
  if(!G||G.over){a.innerHTML=`<button class="main" onclick="backToStart()">回主畫面</button>`;return;}
- const mine=viewSeat();if((!humanTurn()||G.busy)&&mine>=0&&G.turn!==mine){a.innerHTML=`<button disabled>${isAI(G.turn)?'電腦思考中…':'對手的回合…'}</button><button onclick="openMyDice()">我的骰子</button>`;return;}
+ const mine=viewSeat();if((!humanTurn()||G.busy)&&mine>=0&&G.turn!==mine){a.innerHTML=`<button onclick="openMyDice()">看我的骰子</button>`;return;}
  if(!humanTurn()||G.busy){a.innerHTML=`<button disabled>${isAI(G.turn)?'電腦思考中…':spectating()?'觀戰中':(online()&&G.turn!==G.me&&!G.over)?'對手的回合…':'請稍候…'}</button>`;return;}
  const P=G.P[G.turn];
- if(G.phase==='pick'){a.innerHTML=`<button class="main" onclick="openPick()">選 3 顆骰子擲</button><button onclick="openHelp()">說明</button>`;return;}
+ if(G.phase==='pick'){a.innerHTML=`<button class="main" onclick="openPick()">選 3 顆骰子擲</button>`;return;}
  if(G.phase==='place'||G.phase==='trap'||G.phase==='spell')return;
  const canG=!G.gambled&&CRS.some(k=>P.pool[k]>=2);
- a.innerHTML=`<button onclick="openGamble()" ${canG?'':'disabled'}>金骰</button><button onclick="startTrap()" ${P.pool.T>=2?'':'disabled'}>${P.pool.T>=2?'放陷阱':`放陷阱（要 2 個，有 ${P.pool.T}）`}</button><button class="main" onclick="endTurn()">結束回合</button>`;
+ a.innerHTML=(canG?`<button onclick="openGamble()">金骰</button>`:'')+(P.pool.T>=2?`<button onclick="startTrap()">放陷阱</button>`:'')+`<button class="main" onclick="endTurn()">結束回合</button>`;
 }
 function hint(){
  if(!G||G.over)return;
  if(!humanTurn()){setMsg(online()&&!spectating()&&!NET.peerOn?'對手暫時離線，回來後會接著打。':`<b>${pname(G.turn)}</b>的回合…`);return;}
  if(G.phase==='pick')setMsg('挑 3 顆骰子擲。擲出 <b>2 顆同等級的召喚</b>就能召喚。');
- else if(G.phase==='act')setMsg(G.P[G.turn].dice.length&&G.mons.some(m=>m.o===G.turn)?'點自己的怪獸：黃格是能走的地方（數字是要花的移動），紅框可以攻擊。':'這回合沒有怪獸可以動，可以放陷阱、賭金骰或結束回合。');
+ else if(G.phase==='act')setMsg((G.P[G.turn].dice.length&&G.mons.some(m=>m.o===G.turn)?'點自己的怪獸：黃格是能走的地方（數字是要花的移動），紅框可以攻擊。':'這回合沒有怪獸可以動，可以結束回合。')+(G.P[G.turn].pool.T===1?'（陷阱紋章要 2 個才能放，現在 1 個）':''));
 }
 
 /* ---- panel (monster info / confirm) ---- */
@@ -780,12 +795,12 @@ function monInfo(m){
  <div class="st">攻 <b>${d.atk}</b>　防 <b>${d.def}</b>　血 <b>${Math.max(0,m.hp)}</b>/${d.hp}　骰面 ${fc}</div><div class="sk">${d.sk}</div>`;
 }
 let PANEL_OFF=false;
-function collapsePanel(){PANEL_OFF=true;hidePanel();setMsg('介紹卡收起了，怪獸還是選著，可以直接點黃格走、紅框打。再點一下怪獸可以打開介紹。');}
+function collapsePanel(){PANEL_OFF=true;hidePanel();setMsg('介紹卡收起了，怪獸還是選著，可以直接點黃格走、紅框打。再點一下怪獸打開介紹，點空地取消選取。');}
 function selectMon(m,keep){
  if(!keep)PANEL_OFF=false;if(G.route&&G.sel!==m)G.route=null;G.sel=m;refresh();if(PANEL_OFF)return;const P=G.P[m.o];const d=MON[m.m];
  let btn='';if(d.skc){const ok=canSkill(m);btn=`<button onclick="useSkill()" ${ok?'':'disabled'}>特技（${d.skc} 魔法）</button>`;}
  const st=[m.moved?'已移動':'',m.attacked?'已攻擊':''].filter(Boolean).join('、');
- showPanel(monInfo(m)+(st?`<div class="sk">這回合${st}</div>`:'')+`<div class="row">${btn}<button onclick="collapsePanel()">收起</button><button onclick="deselect()">取消選取</button></div>`);
+ showPanel(monInfo(m)+(st?`<div class="sk">這回合${st}</div>`:'')+`<div class="row">${btn}<button onclick="collapsePanel()">收起</button></div>`);
 }
 function routePanel(){const R=G.route;if(!R)return;const r=R.list[R.i];const c=Math.ceil(r.units/2);
  showPanel(`<div class="t">選路線（${R.i+1}/${R.list.length}）</div><div class="sk">這條花 <b>${c}</b> 個移動、走 ${r.path.length} 格。${r.traps?'<b style="color:#ffb14a">會踩到看得到的陷阱。</b>':'看不到的陷阱要自己猜。'}再點一次目的地也會出發。</div><div class="row"><button class="main" onclick="goRoute()">走這條</button><button onclick="nextRoute()">換一條路</button><button onclick="cancelRoute()">取消</button></div>`,R.y);}
@@ -903,7 +918,7 @@ async function showRoll(p,r,auto){
  if(r.elig.length){
   btns.insertAdjacentHTML('beforebegin',`<div id="dinfo" class="dinfo"></div>`);
   const multi=r.elig.length>1;
-  btns.innerHTML=(multi?`<div class="row" style="width:100%">${r.elig.map(id=>`<button data-v="${id}">看 ${MON[P.dice[id].m].n}</button>`).join('')}</div>`:'')+`<button class="main" id="bGo"></button><button id="bNoS">不召喚</button>`;
+  btns.innerHTML=`<button class="main" id="bGo"></button><button id="bNoS">不召喚</button>`;
   const view=id=>{showDieInfo(P.dice[id]);document.querySelectorAll('.rd').forEach(e=>e.classList.remove('on'));const fi=r.res.findIndex(x=>x.id===id);if(fi>=0)$('rd'+fi).classList.add('on');
    btns.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',+b.dataset.v===id));
    if(r.elig.includes(id)){$('bGo').disabled=false;$('bGo').dataset.s=id;$('bGo').textContent=`確定召喚 ${MON[P.dice[id].m].n}`;}};
@@ -911,7 +926,7 @@ async function showRoll(p,r,auto){
   btns.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>view(+b.dataset.v));
   $('bGo').onclick=()=>startPlace(+$('bGo').dataset.s);
   view(r.elig[0]);
-  $('rollout').insertAdjacentHTML('beforeend',multi?' 先點骰子或下面的名字看介紹，看好再按「確定召喚」。':'');
+  $('rollout').insertAdjacentHTML('beforeend',multi?' 點上面的骰子看各自的介紹，看好再按「確定召喚」。':'');
   $('bNoS').onclick=()=>{G.phase='act';G.busy=false;closeSheet();refresh();hint();};
  }else{btns.innerHTML=`<button class="main" id="bOK">繼續</button>`;$('bOK').onclick=()=>{G.phase='act';G.busy=false;closeSheet();refresh();hint();};}
 }
@@ -936,9 +951,9 @@ function placeSheet(){
  const title=pl.kind==='grow'?'工程巨像鋪出 3 格通道':`攤開 <b>${MON[G.P[G.turn].dice[pl.die].m].n}</b> 的骰子`;
  setMsg(`${title}：點棋盤換位置${pl.kind==='summon'?'（怪獸站在點的那格）':''}。綠色能放，紅色不行（要貼著自己的主人或通道）。`);
  const a=$('actions');a.classList.add('multi');
- a.innerHTML=(pl.kind==='summon'?`<button id="pPrev">◀ 形狀</button><button id="pNext">形狀 ▶</button>`:'')+`<button id="pRot">轉向</button>
- <button class="main" id="pOK" ${ok?'':'disabled'}>${ok?'就放這裡':'這裡放不了'}</button><button id="pCancel">${pl.kind==='summon'?'不召喚了':'取消'}</button>`;
- if($('pPrev')){$('pPrev').onclick=()=>{pl.ni=(pl.ni+NETV.length-1)%NETV.length;pl.vi=0;snapPlace(pl,'shape');placeSheet();};$('pNext').onclick=()=>{pl.ni=(pl.ni+1)%NETV.length;pl.vi=0;snapPlace(pl,'shape');placeSheet();};}
+ a.classList.remove('multi');a.innerHTML=(pl.kind==='summon'?`<button id="pNext">換形狀</button>`:'')+`<button id="pRot">轉向</button>
+ <button class="main" id="pOK" ${ok?'':'disabled'}>${ok?'放這裡':'放不了'}</button><button id="pCancel">取消</button>`;
+ if($('pNext')){$('pNext').onclick=()=>{pl.ni=(pl.ni+1)%NETV.length;pl.vi=0;snapPlace(pl,'shape');placeSheet();};}
  $('pRot').onclick=()=>{const n=plVars(pl).length;pl.vi=(pl.vi+1)%n;snapPlace(pl,'rot');placeSheet();};
  const done=()=>{G.place=null;G.phase='act';a.classList.remove('multi');refresh();hint();layout();};
  $('pCancel').onclick=done;
@@ -1090,7 +1105,12 @@ function watchRoom(code,v){
  if(!v.s)roomModal(`<h2>觀戰房間 ${code}</h2><p>這個房間已經有兩個人，你可以觀戰。等他們開始…</p>`);
 }
 
-function addLog(s){if(!G||G.mode==='sim')return;if(!G.log)G.log=[];const t=(s==='放好陷阱'||/陷阱（看不見）/.test(s))?'放了一個陷阱':s;G.log.push({n:G.n,a:G.turn,s:t});if(G.log.length>60)G.log.splice(0,G.log.length-60);}
+function addLog(s){if(!G||G.mode==='sim')return;if(!G.log)G.log=[];const t=(s==='放好陷阱'||/陷阱（看不見）/.test(s))?'放了一個陷阱':s;G.log.push({n:G.n,a:G.turn,s:t});if(G.log.length>60)G.log.splice(0,G.log.length-60);renderChat();}
+let CHATMIN=false;try{CHATMIN=localStorage.getItem('bd_chatmin')==='1';}catch(e){}
+function chatToggle(e){e.stopPropagation();CHATMIN=!CHATMIN;try{localStorage.setItem('bd_chatmin',CHATMIN?'1':'0');}catch(_){}renderChat();}
+function renderChat(){const c=$('chat');if(!c)return;if(!G||G.mode==='sim'){c.style.display='none';return;}c.style.display='';c.classList.toggle('min',CHATMIN);
+ const L=(G.log||[]).slice(-3);
+ c.innerHTML=`<div class="h">${CHATMIN?'戰報 ▸':'戰報'}<span onclick="chatToggle(event)">${CHATMIN?'':'－'}</span></div>`+(L.length?L.map(e=>`<div class="l" style="border-color:${TEAM[e.a]}">${e.s.replace(/<[^>]+>/g,'')}</div>`).join(''):'<div class="l" style="border-color:#3a4670">還沒有紀錄</div>');}
 function openLog(){if(!G)return;const L=(G.log||[]).slice().reverse();let last=-1;
  const rows=L.map(e=>{const h=e.n!==last?`<div style="margin-top:8px;color:var(--ink2);font-size:12px">第 ${Math.floor(e.n/2)+1} 輪 · <b style="color:${TEAM[e.a]}">${pname(e.a)}</b></div>`:'';last=e.n;return h+`<div style="padding:2px 0 2px 10px;border-left:3px solid ${TEAM[e.a]}">${e.s}</div>`;}).join('');
  openSheet(`<h3>戰報</h3><div style="max-height:52vh;overflow:auto;font-size:14px;line-height:1.5">${rows||'還沒有紀錄。'}</div><div class="row"><button class="main" onclick="closeSheet()">關閉</button></div>`);}
