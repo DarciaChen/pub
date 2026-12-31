@@ -67,7 +67,7 @@
 <body>
 <main>
   <h1>即時變聲器</h1>
-  <div class="ver">男聲變女聲　版次 2026-12-31 v3.1</div>
+  <div class="ver">男聲變女聲　版次 2026-12-31 v3.2</div>
 
   <button id="install" style="width:100%;margin-top:10px;display:none">把變聲器裝到手機主畫面</button>
 
@@ -118,6 +118,11 @@
       <div class="top"><b>喉嚨大小（共振峰）<em>第二重要</em></b><span id="fmV"></span></div>
       <div class="hint">女生的聲道比男生短約一成，約 +2。超過 +4 會開始像小孩或卡通。</div>
       <div class="adj"><button data-k="fm" data-d="-0.5">−</button><input id="fm" type="range" min="-6" max="6" step="0.5"><button data-k="fm" data-d="0.5">＋</button></div>
+    </div>
+    <div class="ctl">
+      <div class="top"><b>咽腔共鳴<em>第二重要的細修</em></b><span id="phV"></span></div>
+      <div class="hint">模擬練女嗓時把咽腔收小、喉頭抬高：低的共振峰往上推，聲音更小、更亮、不悶。跟上面的喉嚨大小不同，它不是全部一起移。0% 是不用。</div>
+      <div class="adj"><button data-k="ph" data-d="-10">−</button><input id="ph" type="range" min="0" max="100" step="10"><button data-k="ph" data-d="10">＋</button></div>
     </div>
     <div class="ctl">
       <div class="top"><b>語調起伏<em>細修</em></b><span id="exV"></span></div>
@@ -199,7 +204,7 @@ const PRESETS = {
   mature:  { target: 170, fm: 1.5, ex: 100, br: 10, lc: 100, hi: 2 },
   f2m:     { target: 120, fm: -2,  ex: 100, br: 0,  lc: 40,  hi: 0 },
 };
-const DEFAULT = { preset: 'natural', st: 8, fm: 2, ex: 100, br: 15, lc: 120, hi: 3,
+const DEFAULT = { preset: 'natural', st: 8, fm: 2, ph: 0, ex: 100, br: 15, lc: 120, hi: 3,
   base: 120, comp: true, block: 70, vol: 1, nr: false };
 const $ = id => document.getElementById(id);
 const S = Object.assign({}, DEFAULT);
@@ -207,7 +212,7 @@ try { Object.assign(S, JSON.parse(localStorage.getItem('vc2-settings') || '{}'))
 const save = () => localStorage.setItem('vc2-settings', JSON.stringify(S));
 
 let SS = null, ac = null, stream = null, stretch = null, wet = null, dry = null, out = null,
-    analyser = null, hp = null, shelf = null, breathGain = null, recDest = null,
+    analyser = null, hp = null, shelf = null, phF = null, breathGain = null, recDest = null,
     recorder = null, chunks = [], running = false, raf = 0;
 
 async function lib() { if (!SS) SS = (await import(LIB)).default; return SS; }
@@ -218,6 +223,7 @@ const stFor = (target, base) => Math.max(-12, Math.min(12, Math.round(24 * Math.
 function render() {
   $('st').value = S.st; $('stV').textContent = sgn(S.st) + ' 半音';
   $('fm').value = S.fm; $('fmV').textContent = sgn(S.fm);
+  $('ph').value = S.ph || 0; $('phV').textContent = (S.ph || 0) + '%';
   $('ex').value = S.ex; $('exV').textContent = S.ex + '%';
   $('br').value = S.br; $('brV').textContent = S.br + '%';
   $('lc').value = S.lc; $('lcV').textContent = S.lc + ' Hz';
@@ -241,6 +247,7 @@ function apply() {
   if (out) out.gain.value = S.vol;
   if (hp) hp.frequency.value = S.lc;
   if (shelf) shelf.gain.value = S.hi;
+  if (phF) phGains(S.ph || 0).forEach((g, i) => { phF[i].gain.value = g; });
   if (breathGain) breathGain.gain.value = S.br / 100 * 0.6;
   save(); render();
 }
@@ -294,7 +301,8 @@ async function start() {
     shelf = ac.createBiquadFilter(); shelf.type = 'highshelf'; shelf.frequency.value = 3500;
     wet = ac.createGain(); dry = ac.createGain(); dry.gain.value = 0;
     out = ac.createGain();
-    src.connect(stretch); stretch.connect(hp); hp.connect(shelf); shelf.connect(wet); wet.connect(out);
+    phF = makePh(ac);
+    src.connect(stretch); stretch.connect(hp); hp.connect(shelf); shelf.connect(phF[0]); phF[0].connect(phF[1]); phF[1].connect(phF[2]); phF[2].connect(wet); wet.connect(out);
     src.connect(dry); dry.connect(out);
     // 氣音：高頻雜訊，音量跟著說話大小走
     const nb = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), nd = nb.getChannelData(0);
@@ -328,10 +336,17 @@ function stop() {
   if (recorder && recorder.state === 'recording') recorder.stop();
   if (stream) stream.getTracks().forEach(t => t.stop());
   if (ac) ac.close();
-  ac = stream = stretch = wet = dry = out = analyser = hp = shelf = breathGain = recDest = null;
+  ac = stream = stretch = wet = dry = out = analyser = hp = shelf = phF = breathGain = recDest = null;
   $('go').textContent = '開始變聲'; $('go').classList.remove('running');
   $('lvl').style.width = '0'; $('f0in').textContent = '—'; $('f0out').textContent = '—';
   if (!$('msg').classList.contains('err')) msg('msg', '');
+}
+
+// 咽腔共鳴：壓掉 450 Hz 附近的悶聲，推高 1.2 kHz（第一共振峰往上）和 2.5 kHz（第二共振峰往前）
+const PH_BANDS = [[450, 1.2, -6], [1200, 1.0, 4], [2500, 1.2, 4]];
+const phGains = v => PH_BANDS.map(b => b[2] * v / 100);
+function makePh(ctx) {
+  return PH_BANDS.map(([f, q]) => { const b = ctx.createBiquadFilter(); b.type = 'peaking'; b.frequency.value = f; b.Q.value = q; b.gain.value = 0; return b; });
 }
 
 // 輸出裝置（Chrome 的 AudioContext.setSinkId；手機通常只有一個，會自動藏起來）
@@ -452,7 +467,7 @@ function setDry(on) {
 }
 
 // 我的設定（3 格）
-const KEYS = ['preset', 'st', 'fm', 'ex', 'br', 'lc', 'hi', 'base', 'comp'];
+const KEYS = ['preset', 'st', 'fm', 'ph', 'ex', 'br', 'lc', 'hi', 'base', 'comp'];
 function slots() { try { return JSON.parse(localStorage.getItem('vc2-slots') || '[null,null,null]'); } catch (e) { return [null, null, null]; } }
 function renderSlots() {
   const sl = slots(), box = $('slots'); box.innerHTML = '';
@@ -472,7 +487,7 @@ function renderSlots() {
 $('presets').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setPreset(b.dataset.p); });
 $('go').onclick = () => running ? stop() : start();
 $('cal').onclick = startCal;
-['st', 'fm', 'ex', 'br', 'lc', 'hi'].forEach(k => $(k).oninput = e => { S[k] = +e.target.value; if (k === 'st') S.preset = 'custom'; apply(); });
+['st', 'fm', 'ph', 'ex', 'br', 'lc', 'hi'].forEach(k => $(k).oninput = e => { S[k] = +e.target.value; if (k === 'st') S.preset = 'custom'; apply(); });
 document.querySelectorAll('.adj button').forEach(b => b.onclick = () => {
   const k = b.dataset.k, el = $(k);
   S[k] = Math.max(+el.min, Math.min(+el.max, Math.round((S[k] + +b.dataset.d) * 10) / 10));
@@ -542,6 +557,10 @@ async function selftest() {
       lines.push(`${name}：音高 ${f0of(y).toFixed(1)} Hz（目標 ${tgt.toFixed(1)}），重心 ${c.toFixed(0)} Hz（×${(c / c0).toFixed(2)}，目標${ctgt}），峰值 ${y.peak.toFixed(3)}`);
       box.textContent = lines.join('\n');
     }
+    { const tc = new OfflineAudioContext(1, 128, sr); const fs = makePh(tc); phGains(100).forEach((g, i) => fs[i].gain.value = g);
+      const fr = new Float32Array([200, 450, 1200, 2500, 5000]), tot = new Float32Array(fr.length).fill(0);
+      fs.forEach(b => { const m = new Float32Array(fr.length), p2 = new Float32Array(fr.length); b.getFrequencyResponse(fr, m, p2); m.forEach((v, i) => tot[i] += 20 * Math.log10(v)); });
+      lines.push('咽腔共鳴 100% 的頻率響應：' + Array.from(fr).map((f, i) => `${f} Hz ${tot[i] >= 0 ? '+' : ''}${tot[i].toFixed(1)} dB`).join('、')); }
     lines.push(`對準計算：原本 120 Hz 選自然女聲 → ${sgn(stFor(195, 120))} 半音（約 ${Math.round(120 * 2 ** (stFor(195, 120) / 12))} Hz）`);
     box.textContent = lines.join('\n'); window.__selftest = lines;
   } catch (e) { box.textContent = '自我測試失敗：' + (e && e.stack || e); window.__selftest = ['FAIL ' + e]; }
