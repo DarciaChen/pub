@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>即時變聲器｜男聲變女聲</title>
+<link rel="manifest" href="voice-changer-assets/manifest.json">
+<meta name="theme-color" content="#0c1320">
+<link rel="icon" href="voice-changer-assets/icon-192.png">
+<link rel="apple-touch-icon" href="voice-changer-assets/icon-192.png">
 <style>
   :root{
     --bg:#0c1320; --panel:#152033; --panel2:#1c2a42; --line:#2c3d5c;
@@ -63,7 +67,9 @@
 <body>
 <main>
   <h1>即時變聲器</h1>
-  <div class="ver">男聲變女聲　版次 2026-12-31 v2</div>
+  <div class="ver">男聲變女聲　版次 2026-12-31 v3</div>
+
+  <button id="install" style="width:100%;margin-top:10px;display:none">把變聲器裝到手機主畫面</button>
 
   <div class="card warn">
     <b>請先戴上耳機</b>，有線的最好。沒戴耳機，喇叭的聲音會被麥克風收回去，會嗡嗡叫或疊音。藍牙耳機本身會多出不少延遲。
@@ -156,6 +162,11 @@
         <option value="120">高音質（延遲較長）</option>
       </select>
     </div>
+    <div class="ctl" id="sinkBox" style="display:none">
+      <div class="top"><b>輸出裝置（電腦用）</b></div>
+      <div class="hint">電腦裝了 VB-CABLE 的話，這裡選「CABLE Input」，再到 LINE 或 Discord 把麥克風選「CABLE Output」，對方聽到的就是變聲後的聲音。</div>
+      <select id="sink"></select>
+    </div>
     <label class="chk"><input type="checkbox" id="comp">升降音高時保持原本共振峰（關掉就是一般的升降調，會像花栗鼠）</label>
     <div class="ctl">
       <div class="top"><b>你的原本音高</b><span id="baseV"></span></div>
@@ -172,7 +183,7 @@
 
   <div class="card">
     <h2>跟三星變聲器比</h2>
-    <div class="hint">三星的「音調」是把聲帶和喉嚨一起調高，所以容易變卡通聲。這裡兩個分開調，另外多了語調、氣音、低音、亮度。不過三星的可以直接用在通話和其他 App 裡，這個網頁只能在網頁裡聽和錄音。</div>
+    <div class="hint">三星的「音調」是把聲帶和喉嚨一起調高，所以容易變卡通聲。這裡兩個分開調，另外多了語調、氣音、低音、亮度。不過三星的可以直接用在通話和其他 App 裡；這個變聲器要用在其他 App，手機上可以錄好按「分享到 LINE 等 App」傳出去，電腦上要搭配 VB-CABLE（見進階設定）。</div>
   </div>
 
   <div id="test"></div>
@@ -304,7 +315,7 @@ async function start() {
     running = true;
     $('go').textContent = '停止'; $('go').classList.add('running');
     msg('msg', '變聲中。說說看，耳機裡會聽到變聲後的聲音。', 'ok');
-    updateLatency(); loop();
+    updateLatency(); loop(); fillSinks();
     return true;
   } catch (e) {
     console.error(e);
@@ -322,6 +333,24 @@ function stop() {
   $('lvl').style.width = '0'; $('f0in').textContent = '—'; $('f0out').textContent = '—';
   if (!$('msg').classList.contains('err')) msg('msg', '');
 }
+
+// 輸出裝置（Chrome 的 AudioContext.setSinkId；手機通常只有一個，會自動藏起來）
+async function fillSinks() {
+  if (!ac || !ac.setSinkId || !navigator.mediaDevices.enumerateDevices) return;
+  const outs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audiooutput');
+  if (outs.length < 2) return;
+  const sel = $('sink'); sel.innerHTML = '';
+  outs.forEach(d => { const o = document.createElement('option'); o.value = d.deviceId; o.textContent = d.label || ('裝置 ' + (sel.length + 1)); sel.append(o); });
+  if (S.sink && outs.some(d => d.deviceId === S.sink)) { sel.value = S.sink; ac.setSinkId(S.sink).catch(() => {}); }
+  $('sinkBox').style.display = '';
+}
+$('sink').onchange = async e => { S.sink = e.target.value; save(); if (ac && ac.setSinkId) { try { await ac.setSinkId(S.sink); updateLatency(); } catch (err) { msg('msg', '換輸出裝置失敗：' + err.message, 'err'); } } };
+
+// 裝到主畫面
+let deferredInstall = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; $('install').style.display = ''; });
+$('install').onclick = async () => { if (!deferredInstall) return; deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; $('install').style.display = 'none'; };
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('voice-changer-sw.js', { scope: './voice-changer' }).catch(() => {});
 
 // 自相關法抓音高（70–450 Hz）
 function detectF0(buf, sr) {
@@ -402,6 +431,12 @@ function toggleRec() {
     const a = document.createElement('a'); a.className = 'dl'; a.href = url;
     a.download = '變聲-' + new Date().toISOString().slice(0, 19).replace(/[:T-]/g, '') + '.' + ext; a.textContent = '下載這段錄音';
     $('dlbox').append(au, a);
+    const file = new File([blob], a.download, { type: blob.type });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      const sh = document.createElement('button'); sh.textContent = '分享到 LINE 等 App'; sh.style.width = '100%'; sh.style.marginTop = '8px';
+      sh.onclick = () => navigator.share({ files: [file], title: '變聲錄音' }).catch(() => {});
+      $('dlbox').append(sh);
+    }
     $('rec').textContent = '錄一段'; $('rec').classList.remove('on');
   };
   recorder.start();
