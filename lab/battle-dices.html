@@ -122,6 +122,7 @@ button.warn{background:#a8443a}
   <button class="main" id="bAI">對電腦</button>
   <button id="bNet">線上對戰（房號）</button>
   <button id="bHot">雙人同機</button>
+  <button id="bDeck">組骰子</button>
   <button id="bHelp">玩法說明</button>
 </div>
 <script>
@@ -138,10 +139,10 @@ const CAP=10, TURN_CAP=100, TRAP_DMG=20;
 const MON={
  slime:{n:'奈米凝膠蟲',lv:1,atk:10,def:10,hp:10,f:'SSSSTM',sk:'被打倒時漏出黏膠，敵人走進去要多花 1 移動。'},
  acorn:{n:'街頭改造鼠',lv:1,atk:20,def:0,hp:10,f:'SSSSAM',sk:'沒有特技，最便宜的打手。'},
- firefly:{n:'偵察無人機蜂',lv:1,atk:10,def:0,hp:10,fly:1,skc:1,f:'SSSSMX',sk:'會飛：每格 2 移動，可越過怪獸，但一樣會觸發道具。特技 1 魔法：看穿對手所有蓋牌，之後新放的也看得到。'},
+ firefly:{n:'偵察無人機蜂',lv:1,atk:10,def:0,hp:10,fly:1,skc:1,f:'SSSSMX',sk:'會飛：每格 2 移動，可越過怪獸，但一樣會觸發道具，只能跟會飛的怪互打。特技 1 魔法：看穿對手現在所有的蓋牌（之後新放的要再看一次），每回合可以用。'},
  hedgehog:{n:'刺甲穿山甲',lv:2,atk:20,def:20,hp:20,f:'SSSDAT',sk:'被近身攻擊時，反刺攻擊者 10。'},
  mushroom:{n:'電弧蠍',lv:2,atk:10,def:10,hp:20,skc:2,f:'SSSXTM',sk:'特技 2 魔法：尾巴放電打 2 格內一隻敵人 20（可被防禦），算這回合的攻擊。'},
- mole:{n:'鑽頭鼴鼠',lv:2,atk:20,def:10,hp:20,tun:1,f:'SSSMMA',sk:'鑽地：移動時可以穿過敵人。'},
+ mole:{n:'鑽頭鼴鼠',lv:2,atk:20,def:10,hp:20,tun:1,f:'SSSMMA',sk:'鑽地：移動時可以穿過敵人，經過蓋牌不會觸發，停在上面才會。'},
  fox:{n:'霓虹獵狐',lv:3,atk:30,def:10,hp:30,f:'SSMMAD',sk:'輕快：1 個移動可以走 2 格。'},
  rhino:{n:'裝甲犀',lv:3,atk:20,def:30,hp:40,f:'SSDDAM',sk:'厚裝甲：魔法打不到牠。'},
  sheep:{n:'雷擊鴞',lv:3,atk:30,def:20,hp:30,fly:1,skc:3,f:'SSXXAT',sk:'會飛。特技 3 魔法：電周圍一圈的敵人各 10。'},
@@ -193,9 +194,10 @@ let HOOK={sleep:()=>Promise.resolve(),askDefend:async()=>false,fx:()=>{},log:()=
 const R=()=>HOOK.rand();
 function grid(v){return Array.from({length:H},()=>Array(W).fill(v));}
 function inB(x,y){return x>=0&&y>=0&&x<W&&y<H;}
-function mkP(i){return {i,dm:{x:5,y:i?0:H-1},hp:3,pool:{M:0,A:0,D:0,X:0,T:0},dice:DECK.map((m,k)=>({id:k,m,used:false})),summons:0,lvSum:0,dead:[]};}
-function newGame(mode){
- G={mode,turn:0,n:0,phase:'pick',tiles:grid(-1),sticky:grid(-1),trap:grid(-1),mons:[],uid:1,over:null,revealed:[false,false],items:[],grav:0,P:[mkP(0),mkP(1)],rolled:null,gambled:false,sel:null,place:null,busy:false,log:[],gid:Math.random().toString(36).slice(2,8)};
+function validDeck(d){return Array.isArray(d)&&d.length===15&&d.every(k=>MON[k])&&d.filter(k=>MON[k].lv===4).length<=3;}
+function mkP(i,deck){const dk=validDeck(deck)?deck:DECK;return {i,dm:{x:5,y:i?0:H-1},hp:3,pool:{M:0,A:0,D:0,X:0,T:0},dice:dk.map((m,k)=>({id:k,m,used:false})),summons:0,lvSum:0,dead:[]};}
+function newGame(mode,decks){decks=decks||[];
+ G={mode,turn:0,n:0,phase:'pick',tiles:grid(-1),sticky:grid(-1),trap:grid(-1),mons:[],uid:1,over:null,revealed:[false,false],items:[],grav:0,P:[mkP(0,decks[0]),mkP(1,decks[1])],rolled:null,gambled:false,sel:null,place:null,busy:false,log:[],gid:Math.random().toString(36).slice(2,8)};
  for(const P of G.P)G.tiles[P.dm.y][P.dm.x]=-2;
  if(typeof DEBUG!=='undefined'&&DEBUG)for(const k of CRS)G.P[0].pool[k]=6;
 }
@@ -250,13 +252,14 @@ function summon(p,dieId,cells,ax,ay,ik,spot){
  return m;
 }
 function stepUnits(m){const d=MON[m.m];const g=G.grav>0?2:1;if(d.fly||d.slow)return 4*g;if(m.m==='fox')return 1*g;return 2*g;}
-function knownTrap(p,x,y){const it=itemAt(x,y);if(!it)return false;if(it.o===p||G.revealed[p])return !!ITEMS[it.k].bad;return true;}
+function seenBy(it,p){return it.o===p||!!(it.sb&&it.sb[p]);}
+function knownTrap(p,x,y){const it=itemAt(x,y);if(!it)return false;if(seenBy(it,p))return !!ITEMS[it.k].bad;return true;}
 function reach(m,budget,avoid){
  const maxU=budget*2,d=MON[m.m];
  const dist=grid(Infinity),prev=grid(null),tc=grid(Infinity);dist[m.y][m.x]=0;tc[m.y][m.x]=0;
  const q=[[0,m.x,m.y]];
  while(q.length){
-  q.sort((a,b)=>a[0]-b[0]);const [u,x,y]=q.shift();if(u>dist[y][x])continue;if((x!==m.x||y!==m.y)&&itemAt(x,y))continue; // 蓋牌會讓怪停下
+  q.sort((a,b)=>a[0]-b[0]);const [u,x,y]=q.shift();if(u>dist[y][x])continue;if((x!==m.x||y!==m.y)&&itemAt(x,y)&&!d.tun)continue; // 蓋牌會讓怪停下（鑽地怪穿過不觸發）
   for(const [dx,dy] of D4){const nx=x+dx,ny=y+dy;if(!inB(nx,ny)||G.tiles[ny][nx]<0)continue;
    const oc=monAt(nx,ny);if(oc&&oc.o!==m.o&&!d.fly&&!d.tun)continue;
    let c=stepUnits(m);if(!d.fly&&G.sticky[ny][nx]>=0&&G.sticky[ny][nx]!==m.o)c+=2;
@@ -283,7 +286,7 @@ function allPaths(m,tx,ty,limit){
  (function dfs(x,y,u,kt){
   if(++nodes>40000||out.length>=60)return;
   if(x===tx&&y===ty){const k=cur.map(c=>c.join(',')).join(';');if(!seen.has(k)){seen.add(k);out.push({path:cur.map(c=>c.slice()),units:u,traps:kt});}return;}
-  if(cur.length&&itemAt(x,y))return; // 踩到蓋牌會停下，後面走不到
+  if(cur.length&&itemAt(x,y)&&!d.tun)return; // 踩到蓋牌會停下，後面走不到
   for(const [dx,dy] of D4.slice().sort((p,q)=>man(x+p[0],y+p[1],tx,ty)-man(x+q[0],y+q[1],tx,ty))){const nx=x+dx,ny=y+dy;if(!inB(nx,ny)||vis[ny][nx]||G.tiles[ny][nx]<0)continue;
    const oc=monAt(nx,ny);if(oc&&oc.o!==m.o&&!d.fly&&!d.tun)continue;
    const nu=u+step(nx,ny);if(nu>maxU)continue;
@@ -317,8 +320,8 @@ async function moveMon(m,tx,ty,avoid,given){
  for(const [x,y] of path){
   let u=stepUnits(m);if(!d.fly&&G.sticky[y][x]>=0&&G.sticky[y][x]!==m.o)u+=2;used+=u;
   m.x=x;m.y=y;HOOK.refresh();await HOOK.sleep(110);
-  const it=itemAt(x,y);
-  if(it&&!G.mons.some(k=>k!==m&&k.x===x&&k.y===y&&k.hp>0)){
+  const it=itemAt(x,y);const isEnd=x===path[path.length-1][0]&&y===path[path.length-1][1];
+  if(it&&(!d.tun||isEnd)&&!G.mons.some(k=>k!==m&&k.x===x&&k.y===y&&k.hp>0)){
    G.items=G.items.filter(i=>i!==it);const I=ITEMS[it.k];
    HOOK.fx({t:'txt',x,y,s:I.n,c:I.bad?'#ffb14a':'#8cffb0'});HOOK.log(d.n+' 觸發了'+(it.o===m.o?'自己':'對方')+'的蓋牌：'+I.n);
    await itemEffect(it,m,last);
@@ -331,7 +334,8 @@ async function moveMon(m,tx,ty,avoid,given){
  if(alive(m))HOOK.fx({t:'mv',x:m.x,y:m.y,fx:sx0,fy:sy0});
  m.moved=true;HOOK.refresh();return true;
 }
-function canAttack(a,t){return man(a.x,a.y,t.x,t.y)===1;}
+function sameLayer(a,t){return !!MON[a.m].fly===!!MON[t.m].fly;} // 原作：飛行怪只跟飛行怪互打
+function canAttack(a,t){return man(a.x,a.y,t.x,t.y)===1&&sameLayer(a,t);}
 function adjDM(m,p){const dm=G.P[p].dm;return man(m.x,m.y,dm.x,dm.y)===1;}
 async function decideDefend(def,dmg,att){
  const P=G.P[def.o];if(P.pool.D<1)return false;
@@ -355,6 +359,10 @@ async function doAttack(a,t,spell){
  if(!spell&&t.m==='hedgehog'){hurt(a,10);}
  HOOK.refresh();await HOOK.sleep(350);
 }
+const DM_ATK=10;
+function dmTargets(p){const dm=G.P[p].dm;return G.mons.filter(k=>k.o!==p&&k.hp>0&&man(k.x,k.y,dm.x,dm.y)===1);}
+function canDMStrike(p){return !G.P[p].dmHit&&G.P[p].pool.A>0&&dmTargets(p).length>0;}
+async function dmStrike(p,t){const P=G.P[p];P.pool.A-=1;P.dmHit=true;HOOK.fx({t:'hit',x:t.x,y:t.y});HOOK.log((p?'橘隊':'藍隊')+'主人反擊 '+MON[t.m].n+'，造成 '+DM_ATK);hurt(t,DM_ATK);HOOK.refresh();await HOOK.sleep(350);}
 async function attackDM(a){
  const P=G.P[a.o],E=G.P[1-a.o];P.pool.A-=1;a.attacked=true;a.moved=true;E.hp-=1;
  HOOK.fx({t:'hit',x:E.dm.x,y:E.dm.y});HOOK.fx({t:'txt',x:E.dm.x,y:E.dm.y,s:'-1',c:'#ff6b5e'});
@@ -366,14 +374,14 @@ function shockTargets(m){const out=[];for(const [dx,dy] of D8){const k=monAt(m.x
 function spellTargets(m){return G.mons.filter(k=>k.o!==m.o&&k.hp>0&&k.m!=='rhino'&&man(k.x,k.y,m.x,m.y)<=2);}
 function canSkill(m){
  const P=G.P[m.o],d=MON[m.m];if(!d.skc||P.pool.X<d.skc)return false;
- if(m.m==='firefly')return !m.skill&&!G.revealed[m.o];
+ if(m.m==='firefly')return !m.skill&&G.items.some(i=>!seenBy(i,m.o));
  if(m.m==='mushroom')return !m.attacked&&spellTargets(m).length>0;
  if(m.m==='sheep')return !m.skill&&shockTargets(m).length>0;
  if(m.m==='treant')return !m.skill&&!!bestPlacement(m.o,[I3V],0);
  return false;
 }
 async function shock(m){const P=G.P[m.o];P.pool.X-=3;m.skill=true;HOOK.log('雷擊鴞放電！');HOOK.fx({t:'zap',x:m.x,y:m.y});for(const k of shockTargets(m))hurt(k,10);HOOK.refresh();await HOOK.sleep(400);}
-function reveal(m){G.P[m.o].pool.X-=1;m.skill=true;G.revealed[m.o]=true;HOOK.log('偵察無人機蜂看穿了對手的蓋牌');HOOK.refresh();}
+function reveal(m){G.P[m.o].pool.X-=1;m.skill=true;for(const it of G.items)if(it.o!==m.o){if(!it.sb)it.sb=[0,0];it.sb[m.o]=1;}HOOK.log('偵察無人機蜂看穿了對手現在的蓋牌');HOOK.refresh();}
 function grow(m,cells){G.P[m.o].pool.X-=3;m.skill=true;for(const [x,y] of cells)G.tiles[y][x]=m.o;HOOK.log('工程巨像鋪出新通道');HOOK.refresh();}
 function canTrapAt(p,x,y){return inB(x,y)&&G.tiles[y][x]===p&&!monAt(x,y)&&G.trap[y][x]<0;}
 function setTrap(p,x,y){G.P[p].pool.T-=2;G.trap[y][x]=p;HOOK.log((isAI(p)&&G.mode==='ai')?'對手放了一個陷阱（看不見）':'放好陷阱');HOOK.refresh();}
@@ -392,7 +400,7 @@ function tiebreak(){
 }
 function startTurnState(){
  for(const m of G.mons)if(m.o===G.turn){m.moved=false;m.attacked=false;m.skill=false;}
- G.gambled=false;G.sel=null;G.place=null;G.spot=null;G.rolled=null;
+ G.gambled=false;G.sel=null;G.place=null;G.spot=null;G.rolled=null;G.dmSel=false;G.P[G.turn].dmHit=false;
  G.phase=diceLeft(G.P[G.turn])>0?'pick':'act';
 }
 function stuck(p){if(G.mons.some(m=>m.o===p&&alive(m)))return false;if(diceLeft(G.P[p])===0)return true;return !bestPlacement(p,NETV,0);}
@@ -472,7 +480,7 @@ function guardPlacement(p,th){
   if(s>bs){bs=s;best={ax,ay,cells};}}
  return best;
 }
-function canHit(a,t){return t.m==='hedgehog'?a.hp>10:true;}
+function canHit(a,t){if(!sameLayer(a,t))return false;return t.m==='hedgehog'?a.hp>10:true;}
 function expDmg(a,t){const ad=MON[a.m],td=MON[t.m];const E=G.P[t.o];let d=ad.atk+(a.ab||0);if(E.pool.D>0&&td.def>0)d=Math.max(0,d-td.def);if(a.m==='catking')d*=1.5;return d;}
 async function hitMon(a,t){if(!alive(a)||!alive(t)||a.attacked||G.P[a.o].pool.A<1||!canAttack(a,t))return false;await doAttack(a,t);return true;}
 async function approach(m,cells){ // move m to the cheapest of the given cells
@@ -501,7 +509,7 @@ async function ai2Skills(p,phase){
  for(const m of G.mons.filter(m=>m.o===p&&alive(m))){if(G.over)return;
   if(m.m==='treant'&&canSkill(m)){const b=placement2(p,[I3V]);if(b){grow(m,b.cells);await HOOK.sleep(250);}}
   else if(m.m==='sheep'&&canSkill(m)){const ts=shockTargets(m);if(ts.some(k=>k.hp<=10)||ts.length>=2||ts.some(k=>adjDM(k,p)))await shock(m);}
-  else if(m.m==='firefly'&&canSkill(m)&&G.items.some(i=>i.o===1-p)){reveal(m);}
+  else if(m.m==='firefly'&&canSkill(m)){reveal(m);}
   else if(m.m==='mushroom'&&canSkill(m)&&phase==='late'&&P.pool.X>=2){const ts=spellTargets(m).sort((a,b)=>a.hp-b.hp);const t=ts[0];if(t&&(t.hp<=20||P.pool.X>=4)){HOOK.fx({t:'zap',x:m.x,y:m.y});await doAttack(m,t,true);}}
  }
 }
@@ -532,6 +540,8 @@ async function ai2Act(p,V){
  const atkDM=async()=>{for(const m of G.mons.filter(m=>m.o===p&&alive(m))){if(G.over)return;if(!m.attacked&&P.pool.A>0&&adjDM(m,1-p)){await attackDM(m);await HOOK.sleep(150);}}};
  // 1. hit the enemy master with everyone already next to it
  await atkDM();if(G.over)return;
+ // 1b. 主人反擊旁邊的敵人
+ while(canDMStrike(p)){const ts=dmTargets(p).sort((a,b)=>a.hp-b.hp);await dmStrike(p,ts[0]);if(G.over)return;}
  // 2. gold die: bet the more plentiful of move/attack
  if(!G.gambled&&!V.noGamble){const k=P.pool.M>=2&&P.pool.M<=8?'M':(P.pool.A>=2&&P.pool.A<=6?'A':null);if(k){const g=gamble(p,k);HOOK.fx({t:'gold',r:g.r,res:g.res,k});await HOOK.sleep(700);}}
  // 3. defend: kill monsters next to my master, then those that can get there next turn
@@ -595,7 +605,7 @@ function evalState(p){
  s+=(frontier(p)-frontier(E))*1;
  return s;
 }
-function hideFoeTraps(p){if(G.revealed[p])return;for(const it of G.items)if(it.o!==p)it.k='mine';}
+function hideFoeTraps(p){for(const it of G.items)if(!seenBy(it,p))it.k='mine';}
 async function aiSearch(p){
  const base=G,hook=HOOK;const NR=CFG.nr,DEPTH=CFG.depth;let best=VARS[0],bs=-Infinity;
  SEARCH=true;HOOK=SILENT;
@@ -693,8 +703,9 @@ function drawCell(x,y){
 }
 function drawCard(x,y,o,k){const X=VX(x),Y=VY(y);const w=CELL*.84,h=CELL*.96;ctx.save();ctx.shadowColor=TEAMC[o];ctx.shadowBlur=CELL*.3;dimg('card_'+o,X+(CELL-w)/2,Y+(CELL-h)/2,w,h);ctx.restore();
  if(k&&ITEMS[k]){const s=ITEMS[k].n.slice(0,2);ctx.font=`bold ${Math.round(CELL*.22)}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='rgba(8,10,20,.85)';ctx.fillRect(X+CELL*.16,Y+CELL*.62,CELL*.68,CELL*.26);ctx.fillStyle=ITEMS[k].bad?'#ffcf8a':'#9dffbe';ctx.fillText(s,X+CELL/2,Y+CELL*.76);}}
-function drawItems(){if(!G.items)return;for(const it of G.items){const see=trapVisible(it.o);drawCard(it.x,it.y,it.o,see?it.k:null);}}
-function trapVisible(owner){if(G.over)return true;if(G.mode==='online')return owner===G.me||G.revealed[G.me];if(G.mode==='ai')return owner===0||G.revealed[0];return owner===G.turn||G.revealed[G.turn];}
+function drawItems(){if(!G.items)return;for(const it of G.items){const see=itemSeen(it);drawCard(it.x,it.y,it.o,see?it.k:null);}}
+function viewer(){if(G.mode==='online')return G.me;if(G.mode==='ai')return 0;if(G.mode==='watch')return -1;return G.turn;}
+function itemSeen(it){if(G.over)return true;const v=viewer();if(v<0||v>1)return G.mode==='watch';return seenBy(it,v);}
 let HL=null; // {move:[{x,y,cost}], atk:[{x,y}], dm:{x,y}, trap:[], spell:[]}
 function computeHL(){
  HL=null;if(!G||G.over)return;
@@ -703,10 +714,11 @@ function computeHL(){
  if(G.phase==='spot'&&G.spot){HL={trap:G.spot.cells.map(([x,y])=>({x,y}))};return;}
  if(G.phase==='trap'){HL={trap:[]};for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(canTrapAt(G.turn,x,y))HL.trap.push({x,y});return;}
  if(G.phase==='spell'&&G.sel){HL={spell:spellTargets(G.sel).map(k=>({x:k.x,y:k.y}))};return;}
+ if(G.phase==='act'&&G.dmSel){HL={atk:dmTargets(G.turn).map(k=>({x:k.x,y:k.y}))};return;}
  if(G.phase!=='act'||!alive(G.sel))return;
  const m=G.sel;HL={move:[],atk:[],dm:null};
  if(!m.moved&&P.pool.M>0)HL.move=reach(m,P.pool.M).cells;
- if(!m.attacked&&P.pool.A>0){for(const [dx,dy] of D4){const t=monAt(m.x+dx,m.y+dy);if(t&&t.o!==m.o)HL.atk.push({x:t.x,y:t.y});}
+ if(!m.attacked&&P.pool.A>0){for(const [dx,dy] of D4){const t=monAt(m.x+dx,m.y+dy);if(t&&t.o!==m.o&&sameLayer(m,t))HL.atk.push({x:t.x,y:t.y});}
   if(adjDM(m,1-m.o))HL.dm=G.P[1-m.o].dm;}
 }
 function draw(ts){
@@ -880,6 +892,11 @@ async function onTap(x,y){
  if(G.phase==='spell'){const t=m&&HL&&HL.spell&&HL.spell.find(c=>c.x===x&&c.y===y)?m:null;
   if(t){const a=G.sel;G.phase='act';G.busy=true;hidePanel();refresh();HOOK.fx({t:'zap',x:a.x,y:a.y});await doAttack(a,t,true);G.busy=false;afterAction();}return;}
  if(G.phase!=='act'){if(m)showPanel(monInfo(m)+`<div class="row"><button onclick="hidePanel()">收起</button></div>`,m.y);return;}
+ if(G.dmSel){G.dmSel=false;const t=m&&m.o!==G.turn&&dmTargets(G.turn).includes(m)?m:null;
+  if(t){G.busy=true;hidePanel();refresh();await dmStrike(G.turn,t);G.busy=false;afterAction();return;}hidePanel();refresh();hint();return;}
+ const dmo=dmAt(x,y);
+ if(dmo>=0){const can=dmo===G.turn&&canDMStrike(dmo);if(can){G.sel=null;G.dmSel=true;refresh();setMsg('點<b>紅框</b>的敵人，讓主人反擊（花 1 攻擊，打 10，不能被防禦）。');}
+  showPanel(`<div class="t"><span>${pname(dmo)}的主人</span><span style="margin-left:auto;color:#ff6b8a">${'♥'.repeat(G.P[dmo].hp)}</span></div><div class="sk">主人不會移動，也不受任何特技影響。旁邊有敵人時可以花 1 攻擊反擊一次（打 10，不能被防禦），每回合一次，飛行怪也打得到。${can?'':dmo===G.turn?(G.P[dmo].dmHit?'這回合已經反擊過了。':'現在旁邊沒有敵人或沒有攻擊紋章。'):''}</div><div class="row"><button onclick="G.dmSel=false;hidePanel();refresh();hint()">${can?'取消':'收起'}</button></div>`,dmo?0:H-1);return;}
  const s=G.sel;
  if(s&&alive(s)&&HL){
   const mv=HL.move&&HL.move.find(c=>c.x===x&&c.y===y);
@@ -896,7 +913,7 @@ async function onTap(x,y){
  const it=itemAt(x,y);if(it){itemPanel(it);return;}
  deselect();
 }
-function itemPanel(it){const see=trapVisible(it.o);G.sel=null;refresh();showPanel(`<div class="t"><img class="px" src="${spriteURL('card_'+it.o)}" style="width:48px;height:48px"><span>${see?ITEMS[it.k].n:'蓋著的道具卡'}</span><span style="margin-left:auto;font-size:13px;color:${TEAM[it.o]}">${pname(it.o)}</span></div><div class="sk">${see?ITEMS[it.k].d:'不知道是好是壞，雙方踩到都會觸發。'}</div><div class="row"><button onclick="hidePanel()">收起</button></div>`,it.y);}
+function itemPanel(it){const see=itemSeen(it);G.sel=null;refresh();showPanel(`<div class="t"><img class="px" src="${spriteURL('card_'+it.o)}" style="width:48px;height:48px"><span>${see?ITEMS[it.k].n:'蓋著的道具卡'}</span><span style="margin-left:auto;font-size:13px;color:${TEAM[it.o]}">${pname(it.o)}</span></div><div class="sk">${see?ITEMS[it.k].d:'不知道是好是壞，雙方踩到都會觸發。'}</div><div class="row"><button onclick="hidePanel()">收起</button></div>`,it.y);}
 function confirmAttack(a,t){
  const ad=MON[a.m],td=MON[t.m],E=G.P[t.o];
  const canD=E.pool.D>0;const ifD=Math.max(0,ad.atk-td.def);
@@ -1058,7 +1075,9 @@ function openHelp(){
  <li>其他面存成紋章（每種最多 10）：${crestImg('M')}移動 每格 1 個、${crestImg('A')}攻擊 打相鄰敵人花 1 個、${crestImg('D')}防禦 被打時擋、${crestImg('X')}魔法 放特技、${crestImg('T')}陷阱 之後用來發動反制能力（現在可以拿去賭金骰）。</li>
  <li>怪獸只能走在通道上（雙方的都行）。每隻每回合可以先移動再攻擊一次。有兩條以上的路能到同一格時，可以選路線。</li>
  <li>道具骰（1、2、3 級各一顆）：召喚成功時挑一張同等級的道具卡，蓋著放在通道上。對手只看到蓋牌，雙方的怪走到上面都會停下並觸發，然後卡片消失。點蓋牌可以看說明。</li>
- <li>會飛：每格花 2 個移動，可以越過敵方怪獸，但一樣會觸發蓋牌，不怕黏膠。</li>
+ <li>會飛：每格花 2 個移動，可以越過敵方怪獸，但一樣會觸發蓋牌，不怕黏膠。飛行怪只跟飛行怪互打（地面怪打不到牠，牠也打不到地面怪），但可以打主人，魔法也打得到牠。</li>
+ <li>主人：旁邊有敵人時，點自己的主人可以花 1 攻擊反擊一次（打 10，不能被防禦），每回合一次。</li>
+ <li>鑽地：經過蓋牌不會觸發，停在上面才會。</li>
  <li>防禦時傷害＝攻擊減防禦；不防禦就吃滿攻擊。血歸零退場。</li>
  <li>走到對方主人（水晶）旁邊攻擊，一下扣 1 顆心，先打光 3 顆心的人贏。</li>
  <li>提早判勝：一方沒有怪獸、也沒地方召喚，而且比分（心、召喚數量、召喚等級）也輸，就直接判輸。</li>
@@ -1122,6 +1141,20 @@ function openOnline(){
  <div class="row"><button onclick="closeModal()">取消</button></div>`);
  $('oNew').onclick=createRoom;if($('oBack'))$('oBack').onclick=()=>joinRoom(lastRoom());$('oJoin').onclick=()=>joinRoom(($('oCode').value||'').trim());
 }
+async function hostStart(){let d1=null;try{d1=JSON.parse((await NET.m.get(rref('deck1'))).val()||'null');}catch(e){}NET.decks=[myDeck(),validDeck(d1)?d1:DECK];
+ newGame('online',NET.decks);G.me=0;$('start').style.display='none';layout();refresh();beginTurn();}
+function myDeck(){try{const d=JSON.parse(localStorage.getItem('bd_deck')||'null');if(validDeck(d))return d;}catch(e){}return DECK.slice();}
+function openDeck(){let d=myDeck();const keys=Object.keys(MON).sort((a,b)=>MON[a].lv-MON[b].lv||(MON[a].item?1:0)-(MON[b].item?1:0));
+ const render=()=>{const n=d.length,l4=d.filter(k=>MON[k].lv===4).length;const ok=n===15&&l4<=3;
+  $('mbox').innerHTML=`<h2>組骰子</h2><p style="font-size:14px">挑 15 顆，同一種可以帶好幾顆，4 級最多 3 顆。對電腦和雙人同機用這組，線上對戰各用自己的。</p>
+  <p style="font-size:15px"><b style="color:${n===15?'#8cffb0':'#ffb14a'}">${n}/15 顆</b>　<b style="color:${l4<=3?'#8cffb0':'#ff6b5e'}">4 級 ${l4}/3</b></p>
+  <div class="mlist">${keys.map(k=>{const c=d.filter(x=>x===k).length;return `<div class="mi">${monImg(k,36)}<div class="x" style="flex:1"><b>${MON[k].n}</b> ${'★'.repeat(MON[k].lv)}</div><button data-m="${k}" style="min-height:38px;width:42px;padding:0">－</button><b style="width:22px;text-align:center">${c}</b><button data-p="${k}" style="min-height:38px;width:42px;padding:0">＋</button></div>`;}).join('')}</div>
+  <div class="row" style="margin-top:10px"><button id="dkDef">用預設</button><button class="main" id="dkOK" ${ok?'':'disabled'}>${ok?'存好了':n!==15?'要剛好 15 顆':'4 級太多'}</button></div>`;
+  document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const i=d.lastIndexOf(b.dataset.m);if(i>=0)d.splice(i,1);render();});
+  document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{if(d.length<15){d.push(b.dataset.p);d.sort((a,b)=>keys.indexOf(a)-keys.indexOf(b));}render();});
+  $('dkDef').onclick=()=>{d=DECK.slice();render();};
+  $('dkOK').onclick=()=>{if(!validDeck(d))return;try{localStorage.setItem('bd_deck',JSON.stringify(d));}catch(e){}closeModal();};};
+ $('modal').classList.add('show');render();}
 async function createRoom(){
  roomModal('<h2>建立房間中…</h2>');
  try{await netInit();}catch(e){roomModal('<h2>連不上線</h2><p>連線服務載入失敗，請確認網路後再試。</p>');return;}
@@ -1134,7 +1167,7 @@ async function createRoom(){
  $('rmShare').onclick=()=>{if(navigator.share)navigator.share({title:'Battle Dices 對戰',text:'房號 '+code,url:link}).catch(()=>{});else navigator.clipboard&&navigator.clipboard.writeText(link).then(()=>{$('rmShare').textContent='已複製';});};
  if(window.parent!==window)window.parent.postMessage({bdRoom:code},'*');
  const off=NET.m.onValue(rref('guest'),s=>{if(!s.val())return;off();closeModal();listenRoom();
-  newGame('online');G.me=0;$('start').style.display='none';layout();refresh();beginTurn();});
+  hostStart();});
  NET.offs.push(off);
 }
 async function joinRoom(code){
@@ -1148,7 +1181,7 @@ async function joinRoom(code){
  if(v.guest){watchRoom(code,v);return;}
  rememberRoom(code);
  NET.room=code;NET.me=1;NET.seq=0;NET.turnN=-1;NET.lastAsk=v.ask?v.ask.id:null;
- listenRoom();await NET.m.set(rref('guest'),NET.cid);
+ listenRoom();try{await NET.m.set(rref('deck1'),JSON.stringify(myDeck()));}catch(e){}await NET.m.set(rref('guest'),NET.cid);
  roomModal(`<h2>已加入房間 ${code}</h2><p>等房主開始…你是<b style="color:${TEAM[1]}">橘隊</b>，對手先手。</p>`);
 }
 
@@ -1156,9 +1189,9 @@ function resumeRoom(code,v,seat){
  netOff();NET.room=code;NET.me=seat;NET.seq=0;NET.turnN=-1;NET.lastAsk=v.ask?v.ask.id:null;rememberRoom(code);
  if(v.s){NET.resume=true;closeModal();listenRoom();setMsg('回到房間 '+code+'，接著打。');return;}
  if(seat===1){listenRoom();roomModal(`<h2>回到房間 ${code}</h2><p>等房主開始…你是<b style="color:${TEAM[1]}">橘隊</b>。</p>`);return;}
- if(v.guest){closeModal();listenRoom();newGame('online');G.me=0;$('start').style.display='none';layout();refresh();beginTurn();return;}
+ if(v.guest){closeModal();listenRoom();hostStart();return;}
  roomModal(`<h2>房號 <span style="letter-spacing:6px;color:var(--accent)">${code}</span></h2><p>等對手加入…</p>`);
- const off=NET.m.onValue(rref('guest'),s=>{if(!s.val())return;off();closeModal();listenRoom();newGame('online');G.me=0;$('start').style.display='none';layout();refresh();beginTurn();});NET.offs.push(off);
+ const off=NET.m.onValue(rref('guest'),s=>{if(!s.val())return;off();closeModal();listenRoom();hostStart();});NET.offs.push(off);
 }
 function watchRoom(code,v){
  NET.room=code;NET.me=2;NET.seq=0;NET.turnN=-1;listenRoom();
@@ -1193,10 +1226,10 @@ function gameOver(){
  setMsg(`<b>${t}</b>（${o.why}）`);
  modal(`<h2>${t}</h2><p>${o.why}。</p><div class="row">${online()?(G.me===0?`<button class="main" onclick="closeModal();rematch()">再玩一次</button>`:'<span>等房主按再玩一次…</span>'):`<button class="main" onclick="closeModal();startGame('${G.mode}')">再玩一次</button>`}<button onclick="closeModal();backToStart()">回主畫面</button></div>`);
 }
-function startGame(mode){newGame(mode);$('start').style.display='none';layout();refresh();beginTurn();}
-function rematch(){newGame('online');G.me=0;NET.turnN=-1;layout();refresh();beginTurn();}
+function startGame(mode){newGame(mode,mode==='ai'?[myDeck(),DECK]:mode==='hot'?[myDeck(),myDeck()]:[]);$('start').style.display='none';layout();refresh();beginTurn();}
+function rematch(){newGame('online',NET.decks);G.me=0;NET.turnN=-1;layout();refresh();beginTurn();}
 function backToStart(){netOff();NET.room=null;G=null;closeSheet();hidePanel();closeModal();$('start').style.display='flex';}
-$('bAI').onclick=()=>startGame('ai');$('bNet').onclick=openOnline;$('bHot').onclick=()=>startGame('hot');$('bHelp').onclick=openHelp;
+$('bDeck').onclick=openDeck;$('bAI').onclick=()=>startGame('ai');$('bNet').onclick=openOnline;$('bHot').onclick=()=>startGame('hot');$('bHelp').onclick=openHelp;
 $('modal').addEventListener('pointerdown',e=>{if(e.target.id==='modal'&&!$('mbox').querySelector('#dY')&&!$('mbox').querySelector('#hgo'))closeModal();});
 layout();requestAnimationFrame(draw);
 loadArt().then(()=>{$('parade').innerHTML=Object.keys(MON).filter(k=>!MON[k].item).map((k,i)=>monImg(k,56,i%2)).join('');if(QS.has('watch'))startGame('watch');else if(QS.has('autohost'))createRoom();else if(QS.get('room'))joinRoom(QS.get('room'));});
