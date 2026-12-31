@@ -67,7 +67,7 @@
 <body>
 <main>
   <h1>即時變聲器</h1>
-  <div class="ver">男聲變女聲　版次 2026-12-31 v3</div>
+  <div class="ver">男聲變女聲　版次 2026-12-31 v3.1</div>
 
   <button id="install" style="width:100%;margin-top:10px;display:none">把變聲器裝到手機主畫面</button>
 
@@ -121,7 +121,7 @@
     </div>
     <div class="ctl">
       <div class="top"><b>語調起伏<em>細修</em></b><span id="exV"></span></div>
-      <div class="hint">女生講話音高上下起伏比男生大。往右調，抑揚頓挫會被放大；100% 是不放大。</div>
+      <div class="hint">女生講話音高上下起伏比男生大。往右調，抑揚頓挫會被放大；100% 是不放大。唱歌一定要 100%，不然旋律會跑掉。</div>
       <div class="adj"><button data-k="ex" data-d="-10">−</button><input id="ex" type="range" min="100" max="200" step="10"><button data-k="ex" data-d="10">＋</button></div>
     </div>
     <div class="ctl">
@@ -194,12 +194,12 @@
 const LIB = './voice-changer-assets/SignalsmithStretch.mjs';
 // 目標音高（Hz）與各項起點，依據見 voice-changer 結論檔
 const PRESETS = {
-  natural: { target: 195, fm: 2,   ex: 140, br: 15, lc: 120, hi: 3 },
-  sweet:   { target: 230, fm: 3,   ex: 160, br: 20, lc: 150, hi: 5 },
-  mature:  { target: 170, fm: 1.5, ex: 120, br: 10, lc: 100, hi: 2 },
+  natural: { target: 195, fm: 2,   ex: 100, br: 15, lc: 120, hi: 3 },
+  sweet:   { target: 230, fm: 3,   ex: 100, br: 20, lc: 150, hi: 5 },
+  mature:  { target: 170, fm: 1.5, ex: 100, br: 10, lc: 100, hi: 2 },
   f2m:     { target: 120, fm: -2,  ex: 100, br: 0,  lc: 40,  hi: 0 },
 };
-const DEFAULT = { preset: 'natural', st: 8, fm: 2, ex: 140, br: 15, lc: 120, hi: 3,
+const DEFAULT = { preset: 'natural', st: 8, fm: 2, ex: 100, br: 15, lc: 120, hi: 3,
   base: 120, comp: true, block: 70, vol: 1, nr: false };
 const $ = id => document.getElementById(id);
 const S = Object.assign({}, DEFAULT);
