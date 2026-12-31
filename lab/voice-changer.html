@@ -67,7 +67,7 @@
 <body>
 <main>
   <h1>即時變聲器</h1>
-  <div class="ver">男聲變女聲　版次 2026-12-31 v3.2</div>
+  <div class="ver">男聲變女聲　版次 2026-12-31 v4</div>
 
   <button id="install" style="width:100%;margin-top:10px;display:none">把變聲器裝到手機主畫面</button>
 
@@ -91,7 +91,7 @@
 
   <div class="card">
     <h2>2. 對準你的聲音（建議做一次）</h2>
-    <div class="hint">按下去後用平常的聲音說 5 秒話。我會量你的平均音高，自動算出音高要升多少，剛好到你選的目標。</div>
+    <div class="hint">按下去後用平常的聲音說 5 秒話，最好念一句有「啊、一、嗚」不同母音的句子。我會量你的平均音高和喉嚨長度，自動算出音高和喉嚨大小要調多少，剛好到你選的目標。</div>
     <div style="height:8px"></div>
     <button id="cal" style="width:100%">開始對準（說 5 秒話）</button>
     <div id="calmsg"></div>
@@ -121,7 +121,7 @@
     </div>
     <div class="ctl">
       <div class="top"><b>咽腔共鳴<em>第二重要的細修</em></b><span id="phV"></span></div>
-      <div class="hint">模擬練女嗓時把咽腔收小、喉頭抬高：低的共振峰往上推，聲音更小、更亮、不悶。跟上面的喉嚨大小不同，它不是全部一起移。0% 是不用。</div>
+      <div class="hint">模擬練女嗓時把咽腔收小、喉頭抬高：共振峰全部稍微往上，低的再多推一點，聲音更小、更亮、不悶。0% 是不用。</div>
       <div class="adj"><button data-k="ph" data-d="-10">−</button><input id="ph" type="range" min="0" max="100" step="10"><button data-k="ph" data-d="10">＋</button></div>
     </div>
     <div class="ctl">
@@ -131,7 +131,7 @@
     </div>
     <div class="ctl">
       <div class="top"><b>氣音<em>細修</em></b><span id="brV"></span></div>
-      <div class="hint">加一點吐氣的沙沙聲，聲音會變軟。研究顯示男女差別不大，少量就好。</div>
+      <div class="hint">加一點吐氣的沙沙聲，聲音會變軟。研究顯示男女差別不大，覺得沙沙的就調回 0%。</div>
       <div class="adj"><button data-k="br" data-d="-5">−</button><input id="br" type="range" min="0" max="100" step="5"><button data-k="br" data-d="5">＋</button></div>
     </div>
     <div class="ctl">
@@ -199,12 +199,12 @@
 const LIB = './voice-changer-assets/SignalsmithStretch.mjs';
 // 目標音高（Hz）與各項起點，依據見 voice-changer 結論檔
 const PRESETS = {
-  natural: { target: 195, fm: 2,   ex: 100, br: 15, lc: 120, hi: 3 },
-  sweet:   { target: 230, fm: 3,   ex: 100, br: 20, lc: 150, hi: 5 },
-  mature:  { target: 170, fm: 1.5, ex: 100, br: 10, lc: 100, hi: 2 },
-  f2m:     { target: 120, fm: -2,  ex: 100, br: 0,  lc: 40,  hi: 0 },
+  natural: { target: 195, vtl: 15.0, fm: 2,   ex: 100, br: 0, lc: 120, hi: 3 },
+  sweet:   { target: 230, vtl: 14.3, fm: 3,   ex: 100, br: 0, lc: 150, hi: 5 },
+  mature:  { target: 170, vtl: 15.5, fm: 1.5, ex: 100, br: 0, lc: 100, hi: 2 },
+  f2m:     { target: 120, vtl: 17.0, fm: -2,  ex: 100, br: 0, lc: 40,  hi: 0 },
 };
-const DEFAULT = { preset: 'natural', st: 8, fm: 2, ph: 0, ex: 100, br: 15, lc: 120, hi: 3,
+const DEFAULT = { preset: 'natural', st: 8, fm: 2, ph: 0, ex: 100, br: 0, lc: 120, hi: 3,
   base: 120, comp: true, block: 70, vol: 1, nr: false };
 const $ = id => document.getElementById(id);
 const S = Object.assign({}, DEFAULT);
@@ -218,6 +218,7 @@ let SS = null, ac = null, stream = null, stretch = null, wet = null, dry = null,
 async function lib() { if (!SS) SS = (await import(LIB)).default; return SS; }
 const sgn = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
 function msg(id, t, cls = '') { const m = $(id); m.textContent = t; m.className = cls; }
+const fmFor = (vtl, target) => Math.max(-6, Math.min(6, Math.round(24 * Math.log2(vtl / target)) / 2));
 const stFor = (target, base) => Math.max(-12, Math.min(12, Math.round(24 * Math.log2(target / base)) / 2));
 
 function render() {
@@ -239,7 +240,7 @@ function render() {
 let liveSt = null; // 語調放大時即時改的音高
 function pushStretch(st) {
   if (!stretch) return;
-  stretch.schedule({ active: true, semitones: st, formantSemitones: S.fm,
+  stretch.schedule({ active: true, semitones: st, formantSemitones: S.fm + 0.85 * (S.ph || 0) / 100,
     formantCompensation: S.comp, formantBaseHz: S.base });
 }
 function apply() {
@@ -255,6 +256,7 @@ function setPreset(p) {
   const P = PRESETS[p]; S.preset = p;
   Object.assign(S, { fm: P.fm, ex: P.ex, br: P.br, lc: P.lc, hi: P.hi });
   S.st = stFor(P.target, S.base);
+  if (S.vtl) S.fm = fmFor(S.vtl, P.vtl);
   apply();
 }
 
@@ -342,8 +344,8 @@ function stop() {
   if (!$('msg').classList.contains('err')) msg('msg', '');
 }
 
-// 咽腔共鳴：壓掉 450 Hz 附近的悶聲，推高 1.2 kHz（第一共振峰往上）和 2.5 kHz（第二共振峰往前）
-const PH_BANDS = [[450, 1.2, -6], [1200, 1.0, 4], [2500, 1.2, 4]];
+// 咽腔共鳴（依女嗓訓練研究：F1 約升 13%、F2 約 8%、F3 約 5%）：整體共振峰多升 0.85 半音（≈F3 的 5%），再用等化器把低共振峰區域額外推高
+const PH_BANDS = [[450, 1.2, -4], [1100, 1.0, 4], [2500, 1.2, 1.5]];
 const phGains = v => PH_BANDS.map(b => b[2] * v / 100);
 function makePh(ctx) {
   return PH_BANDS.map(([f, q]) => { const b = ctx.createBiquadFilter(); b.type = 'peaking'; b.frequency.value = f; b.Q.value = q; b.gain.value = 0; return b; });
@@ -393,7 +395,7 @@ function loop(t = 0) {
   const { rms, f0 } = detectF0(buf, ac.sampleRate);
   $('lvl').style.width = Math.min(100, rms * 400) + '%';
   if (cal) {
-    if (f0) cal.vals.push(f0);
+    if (f0) { cal.vals.push(f0); if (rms > 0.02) { const fr = lpcFormants(buf, ac.sampleRate); if (fr.length >= 3) cal.fmts.push(fr); } }
     const left = Math.max(0, 5 - (t - cal.t0) / 1000);
     msg('calmsg', `請繼續說話… 還有 ${left.toFixed(1)} 秒（已收到 ${cal.vals.length} 個音）`);
     if (left <= 0) finishCal();
@@ -415,17 +417,62 @@ function loop(t = 0) {
 // 對準
 async function startCal() {
   if (!running && !(await start())) return;
-  cal = { t0: performance.now(), vals: [] };
+  cal = { t0: performance.now(), vals: [], fmts: [] };
 }
 function finishCal() {
-  const v = cal.vals.sort((a, b) => a - b); cal = null;
+  const v = cal.vals.sort((a, b) => a - b); const cal_fmts = cal.fmts; cal = null;
   if (v.length < 15) { msg('calmsg', '收到的聲音太少，請靠近麥克風、連續說話，再按一次。', 'err'); return; }
+  const fmts = cal_fmts; 
   const med = v[Math.floor(v.length / 2)];
   S.base = Math.max(70, Math.min(300, Math.round(med / 5) * 5));
   const P = PRESETS[S.preset] || PRESETS.natural;
   S.st = stFor(P.target, S.base);
+  const vtl = vtlFrom(fmts);
+  let vtlMsg = '喉嚨長度量不準（母音不夠清楚），喉嚨大小維持原設定。';
+  if (vtl) { S.vtl = vtl; S.fm = fmFor(vtl, P.vtl); vtlMsg = `你的聲道約 ${vtl.toFixed(1)} 公分（一般男生約 16.9、女生約 15.0），喉嚨大小設成 ${sgn(S.fm)}。`; }
   apply();
-  msg('calmsg', `你的平均音高約 ${Math.round(med)} Hz，音高設成 ${sgn(S.st)} 半音，變聲後約 ${Math.round(med * 2 ** (S.st / 12))} Hz。`, 'ok');
+  msg('calmsg', `你的平均音高約 ${Math.round(med)} Hz，音高設成 ${sgn(S.st)} 半音，變聲後約 ${Math.round(med * 2 ** (S.st / 12))} Hz。${vtlMsg}`, 'ok');
+}
+
+// 從一段聲音估共振峰：降取樣到約 11 kHz、預強調、LPC 14 階、找頻譜包絡的峰
+function lpcFormants(x, sr) {
+  const D = Math.max(1, Math.round(sr / 11025)), fs = sr / D, n = Math.floor(x.length / D), y = new Float64Array(n);
+  for (let i = 0; i < n; i++) { let a = 0; for (let k = 0; k < D; k++) a += x[i * D + k]; y[i] = a / D; }
+  for (let i = n - 1; i > 0; i--) y[i] -= 0.97 * y[i - 1];
+  for (let i = 0; i < n; i++) y[i] *= 0.54 - 0.46 * Math.cos(2 * Math.PI * i / (n - 1));
+  const p = 14, r = new Float64Array(p + 1);
+  for (let k = 0; k <= p; k++) { let a = 0; for (let i = k; i < n; i++) a += y[i] * y[i - k]; r[k] = a; }
+  if (r[0] <= 0) return [];
+  let a = new Float64Array(p + 1), e = r[0]; a[0] = 1;
+  for (let i = 1; i <= p; i++) {
+    let acc = r[i]; for (let j = 1; j < i; j++) acc += a[j] * r[i - j];
+    const k = -acc / e, b = a.slice();
+    for (let j = 1; j < i; j++) b[j] = a[j] + k * a[i - j];
+    b[i] = k; a = b; e *= (1 - k * k); if (e <= 0) return [];
+  }
+  const N = 512, env = new Float64Array(N);
+  for (let m = 0; m < N; m++) { const w = Math.PI * m / N; let re = 0, im = 0;
+    for (let j = 0; j <= p; j++) { re += a[j] * Math.cos(w * j); im -= a[j] * Math.sin(w * j); }
+    env[m] = 1 / Math.sqrt(re * re + im * im); }
+  const out = [];
+  for (let m = 1; m < N - 1; m++) {
+    const f = m * fs / 2 / N;
+    if (f < 200 || f > 4800) continue;
+    if (env[m] > env[m - 1] && env[m] >= env[m + 1] && (!out.length || f - out[out.length - 1] > 250)) out.push(f);
+    if (out.length === 4) break;
+  }
+  return out;
+}
+// 聲道長度：各共振峰取中位數，用 Fn = (2n−1)·c/(4L) 過原點迴歸（Reby 等的做法），c = 35400 cm/s
+function vtlFrom(list) {
+  if (!list || list.length < 10) return 0;
+  const F = [];
+  for (let n = 0; n < 4; n++) { const v = list.map(f => f[n]).filter(Boolean).sort((a, b) => a - b); if (v.length >= list.length * 0.5) F.push(v[Math.floor(v.length / 2)]); }
+  if (F.length < 3) return 0;
+  let sxy = 0, sxx = 0;
+  F.forEach((f, i) => { const x = (2 * i + 1) / 2; sxy += f * x; sxx += x * x; });
+  const L = 35400 / (2 * (sxy / sxx));
+  return L >= 12 && L <= 21 ? L : 0;
 }
 
 // 錄音
@@ -467,7 +514,7 @@ function setDry(on) {
 }
 
 // 我的設定（3 格）
-const KEYS = ['preset', 'st', 'fm', 'ph', 'ex', 'br', 'lc', 'hi', 'base', 'comp'];
+const KEYS = ['preset', 'st', 'fm', 'ph', 'vtl', 'ex', 'br', 'lc', 'hi', 'base', 'comp'];
 function slots() { try { return JSON.parse(localStorage.getItem('vc2-slots') || '[null,null,null]'); } catch (e) { return [null, null, null]; } }
 function renderSlots() {
   const sl = slots(), box = $('slots'); box.innerHTML = '';
@@ -561,6 +608,7 @@ async function selftest() {
       const fr = new Float32Array([200, 450, 1200, 2500, 5000]), tot = new Float32Array(fr.length).fill(0);
       fs.forEach(b => { const m = new Float32Array(fr.length), p2 = new Float32Array(fr.length); b.getFrequencyResponse(fr, m, p2); m.forEach((v, i) => tot[i] += 20 * Math.log10(v)); });
       lines.push('咽腔共鳴 100% 的頻率響應：' + Array.from(fr).map((f, i) => `${f} Hz ${tot[i] >= 0 ? '+' : ''}${tot[i].toFixed(1)} dB`).join('、')); }
+    { const fr = lpcFormants(male.subarray(48000, 48000 + 2048), sr); lines.push(`共振峰估計（合成男聲 700/1220/2600 Hz）：${fr.map(f => Math.round(f)).join(' / ')} Hz，聲道約 ${vtlFrom(Array(12).fill(fr)).toFixed(1)} 公分（理論 17.8）`); }
     lines.push(`對準計算：原本 120 Hz 選自然女聲 → ${sgn(stFor(195, 120))} 半音（約 ${Math.round(120 * 2 ** (stFor(195, 120) / 12))} Hz）`);
     box.textContent = lines.join('\n'); window.__selftest = lines;
   } catch (e) { box.textContent = '自我測試失敗：' + (e && e.stack || e); window.__selftest = ['FAIL ' + e]; }
