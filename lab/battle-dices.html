@@ -138,7 +138,7 @@ const CAP=10, TURN_CAP=100, TRAP_DMG=20;
 const MON={
  slime:{n:'奈米凝膠蟲',lv:1,atk:10,def:10,hp:10,f:'SSSSTM',sk:'被打倒時漏出黏膠，敵人走進去要多花 1 移動。'},
  acorn:{n:'街頭改造鼠',lv:1,atk:20,def:0,hp:10,f:'SSSSAM',sk:'沒有特技，最便宜的打手。'},
- firefly:{n:'偵察無人機蜂',lv:1,atk:10,def:0,hp:10,fly:1,skc:1,f:'SSSSMX',sk:'會飛：每格 2 移動，可越過怪獸，但一樣會踩到陷阱。特技 1 魔法：掃描出對手所有陷阱。'},
+ firefly:{n:'偵察無人機蜂',lv:1,atk:10,def:0,hp:10,fly:1,skc:1,f:'SSSSMX',sk:'會飛：每格 2 移動，可越過怪獸，但一樣會觸發道具。特技 1 魔法：看穿對手所有蓋牌，之後新放的也看得到。'},
  hedgehog:{n:'刺甲穿山甲',lv:2,atk:20,def:20,hp:20,f:'SSSDAT',sk:'被近身攻擊時，反刺攻擊者 10。'},
  mushroom:{n:'電弧蠍',lv:2,atk:10,def:10,hp:20,skc:2,f:'SSSXTM',sk:'特技 2 魔法：尾巴放電打 2 格內一隻敵人 20（可被防禦），算這回合的攻擊。'},
  mole:{n:'鑽頭鼴鼠',lv:2,atk:20,def:10,hp:20,tun:1,f:'SSSMMA',sk:'鑽地：移動時可以穿過敵人。'},
@@ -147,9 +147,25 @@ const MON={
  sheep:{n:'雷擊鴞',lv:3,atk:30,def:20,hp:30,fly:1,skc:3,f:'SSXXAT',sk:'會飛。特技 3 魔法：電周圍一圈的敵人各 10。'},
  treant:{n:'工程巨像',lv:4,atk:40,def:30,hp:50,slow:1,skc:3,f:'SXXDAM',sk:'笨重：每格 2 移動。特技 3 魔法：鋪出 3 格新通道。'},
  dragon:{n:'機械飛龍',lv:4,atk:50,def:20,hp:40,fly:1,f:'SAAMXD',sk:'會飛，攻擊最高。'},
- catking:{n:'賭場機械貓',lv:4,atk:30,def:20,hp:40,f:'SAXTMD',sk:'賭運：每次攻擊再擲一顆，一半機率傷害翻倍。'}
+ catking:{n:'賭場機械貓',lv:4,atk:30,def:20,hp:40,f:'SAXTMD',sk:'賭運：每次攻擊再擲一顆，一半機率傷害翻倍。'},
+ itm1:{n:'1 級道具骰',lv:1,item:1,atk:0,def:0,hp:0,f:'SSSSMT',sk:''},
+ itm2:{n:'2 級道具骰',lv:2,item:1,atk:0,def:0,hp:0,f:'SSSMXT',sk:''},
+ itm3:{n:'3 級道具骰',lv:3,item:1,atk:0,def:0,hp:0,f:'SSMADT',sk:''}
 };
-const DECK=['slime','slime','acorn','acorn','firefly','hedgehog','hedgehog','mushroom','mole','fox','rhino','sheep','treant','dragon','catking'];
+const ITEMS={
+ rewind:{n:'時光迴路',lv:1,bad:1,d:'踩到的怪被彈回上一格。'},
+ boost:{n:'超頻晶片',lv:1,bad:0,d:'踩到的怪攻擊永久 +20。'},
+ tsteal:{n:'陷阱紋章竊取',lv:1,bad:1,d:'踩到的那一方少 1 個陷阱紋章。'},
+ xsteal:{n:'魔法紋章竊取',lv:1,bad:1,d:'踩到的那一方少 1 個魔法紋章。'},
+ heal:{n:'修復奈米包',lv:2,bad:0,d:'踩到的怪回 20 血（不超過上限）。'},
+ grav:{n:'重力場',lv:2,bad:1,d:'從這回合起 4 個回合（雙方各 2），所有怪的移動花費加倍。'},
+ revive:{n:'重啟協定',lv:2,bad:0,d:'踩到的那一方復活最近一隻被打倒的怪，出現在旁邊的空通道。'},
+ mine:{n:'爆破地雷',lv:3,bad:1,d:'踩到的怪受 20 傷害。'},
+ portal:{n:'傳送門',lv:3,bad:1,d:'踩到的怪被傳回牠自己主人旁邊最近的空通道。'}
+};
+for(const k of ['itm1','itm2','itm3']){const lv=MON[k].lv;MON[k].sk='召喚時從 '+lv+' 級道具卡挑一張，蓋著放在通道上，雙方踩到都會觸發：'+Object.keys(ITEMS).filter(i=>ITEMS[i].lv===lv).map(i=>ITEMS[i].n+'（'+ITEMS[i].d.replace(/。$/,'')+'）').join('、')+'。';}
+function itemKinds(lv){return Object.keys(ITEMS).filter(i=>ITEMS[i].lv===lv);}
+const DECK=['slime','acorn','firefly','itm1','hedgehog','mushroom','mole','itm2','fox','rhino','sheep','itm3','treant','dragon','catking'];
 const NETS_RAW=[
  [[1,0],[0,1],[1,1],[2,1],[3,1],[1,2]],[[0,0],[0,1],[1,1],[2,1],[3,1],[0,2]],[[0,0],[0,1],[1,1],[2,1],[3,1],[1,2]],
  [[0,0],[0,1],[1,1],[2,1],[3,1],[2,2]],[[0,0],[0,1],[1,1],[2,1],[3,1],[3,2]],[[1,0],[0,1],[1,1],[2,1],[3,1],[2,2]],
@@ -177,9 +193,9 @@ let HOOK={sleep:()=>Promise.resolve(),askDefend:async()=>false,fx:()=>{},log:()=
 const R=()=>HOOK.rand();
 function grid(v){return Array.from({length:H},()=>Array(W).fill(v));}
 function inB(x,y){return x>=0&&y>=0&&x<W&&y<H;}
-function mkP(i){return {i,dm:{x:5,y:i?0:H-1},hp:3,pool:{M:0,A:0,D:0,X:0,T:0},dice:DECK.map((m,k)=>({id:k,m,used:false})),summons:0,lvSum:0};}
+function mkP(i){return {i,dm:{x:5,y:i?0:H-1},hp:3,pool:{M:0,A:0,D:0,X:0,T:0},dice:DECK.map((m,k)=>({id:k,m,used:false})),summons:0,lvSum:0,dead:[]};}
 function newGame(mode){
- G={mode,turn:0,n:0,phase:'pick',tiles:grid(-1),sticky:grid(-1),trap:grid(-1),mons:[],uid:1,over:null,revealed:[false,false],P:[mkP(0),mkP(1)],rolled:null,gambled:false,sel:null,place:null,busy:false,log:[],gid:Math.random().toString(36).slice(2,8)};
+ G={mode,turn:0,n:0,phase:'pick',tiles:grid(-1),sticky:grid(-1),trap:grid(-1),mons:[],uid:1,over:null,revealed:[false,false],items:[],grav:0,P:[mkP(0),mkP(1)],rolled:null,gambled:false,sel:null,place:null,busy:false,log:[],gid:Math.random().toString(36).slice(2,8)};
  for(const P of G.P)G.tiles[P.dm.y][P.dm.x]=-2;
  if(typeof DEBUG!=='undefined'&&DEBUG)for(const k of CRS)G.P[0].pool[k]=6;
 }
@@ -221,23 +237,26 @@ function rollDice(p,ids){
  const gain={};for(const r of res)if(r.face!=='S'){addCrest(P,r.face,1);gain[r.face]=(gain[r.face]||0)+1;}
  G.rolled={res,elig,gain};return G.rolled;
 }
-function summon(p,dieId,cells,ax,ay){
+function itemAt(x,y){return G.items?G.items.find(i=>i.x===x&&i.y===y)||null:null;}
+function summon(p,dieId,cells,ax,ay,ik){
  const P=G.P[p],d=P.dice[dieId];d.used=true;
  for(const [x,y] of cells)G.tiles[y][x]=p;
  const md=MON[d.m];
+ if(md.item){const k=ik||itemKinds(md.lv)[0];G.items.push({x:ax,y:ay,o:p,k,id:G.uid++});
+  HOOK.fx({t:'summon',x:ax,y:ay,cells:cells.map(c=>[c[0],c[1]]),uid:-1});HOOK.log((p?'橘隊':'藍隊')+'放了一張蓋牌');return null;}
  const m={uid:G.uid++,m:d.m,o:p,x:ax,y:ay,hp:md.hp,moved:false,attacked:false,skill:false};
  G.mons.push(m);P.summons++;P.lvSum+=md.lv;
  HOOK.fx({t:'summon',x:ax,y:ay,cells:cells.map(c=>[c[0],c[1]]),uid:m.uid});HOOK.log((p?'橘隊':'藍隊')+'召喚了 '+md.n);
  return m;
 }
-function stepUnits(m){const d=MON[m.m];if(d.fly||d.slow)return 4;if(m.m==='fox')return 1;return 2;}
-function knownTrap(p,x,y){return G.trap[y][x]>=0&&G.trap[y][x]!==p&&!!G.revealed[p];}
+function stepUnits(m){const d=MON[m.m];const g=G.grav>0?2:1;if(d.fly||d.slow)return 4*g;if(m.m==='fox')return 1*g;return 2*g;}
+function knownTrap(p,x,y){const it=itemAt(x,y);if(!it)return false;if(it.o===p||G.revealed[p])return !!ITEMS[it.k].bad;return true;}
 function reach(m,budget,avoid){
  const maxU=budget*2,d=MON[m.m];
  const dist=grid(Infinity),prev=grid(null),tc=grid(Infinity);dist[m.y][m.x]=0;tc[m.y][m.x]=0;
  const q=[[0,m.x,m.y]];
  while(q.length){
-  q.sort((a,b)=>a[0]-b[0]);const [u,x,y]=q.shift();if(u>dist[y][x])continue;
+  q.sort((a,b)=>a[0]-b[0]);const [u,x,y]=q.shift();if(u>dist[y][x])continue;if((x!==m.x||y!==m.y)&&itemAt(x,y))continue; // 蓋牌會讓怪停下
   for(const [dx,dy] of D4){const nx=x+dx,ny=y+dy;if(!inB(nx,ny)||G.tiles[ny][nx]<0)continue;
    const oc=monAt(nx,ny);if(oc&&oc.o!==m.o&&!d.fly&&!d.tun)continue;
    let c=stepUnits(m);if(!d.fly&&G.sticky[ny][nx]>=0&&G.sticky[ny][nx]!==m.o)c+=2;
@@ -250,6 +269,7 @@ function reach(m,budget,avoid){
 }
 function killMon(m){
  if(m.m==='slime')G.sticky[m.y][m.x]=m.o;
+ if(G.P[m.o].dead)G.P[m.o].dead.push(m.m);
  m.hp=0;G.mons=G.mons.filter(k=>k!==m);HOOK.fx({t:'die',x:m.x,y:m.y});HOOK.log(MON[m.m].n+' 被打倒了');
  if(G.sel===m)G.sel=null;
 }
@@ -263,7 +283,7 @@ function allPaths(m,tx,ty,limit){
  (function dfs(x,y,u,kt){
   if(++nodes>40000||out.length>=60)return;
   if(x===tx&&y===ty){const k=cur.map(c=>c.join(',')).join(';');if(!seen.has(k)){seen.add(k);out.push({path:cur.map(c=>c.slice()),units:u,traps:kt});}return;}
-  if(cur.length&&knownTrap(m.o,x,y))return; // 踩到陷阱會停下，後面走不到
+  if(cur.length&&itemAt(x,y))return; // 踩到蓋牌會停下，後面走不到
   for(const [dx,dy] of D4.slice().sort((p,q)=>man(x+p[0],y+p[1],tx,ty)-man(x+q[0],y+q[1],tx,ty))){const nx=x+dx,ny=y+dy;if(!inB(nx,ny)||vis[ny][nx]||G.tiles[ny][nx]<0)continue;
    const oc=monAt(nx,ny);if(oc&&oc.o!==m.o&&!d.fly&&!d.tun)continue;
    const nu=u+step(nx,ny);if(nu>maxU)continue;
@@ -272,6 +292,21 @@ function allPaths(m,tx,ty,limit){
  })(m.x,m.y,0,0);
  out.sort((a,b)=>a.traps-b.traps||a.units-b.units||a.path.length-b.path.length);
  return out.slice(0,limit||6);
+}
+function nearestFree(x0,y0,p){let best=null,bd=1e9;for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(G.tiles[y][x]<0||monAt(x,y)||itemAt(x,y)||dmAt(x,y)>=0)continue;if(p!==undefined&&G.tiles[y][x]!==p)continue;const dd=man(x,y,x0,y0);if(dd<bd){bd=dd;best=[x,y];}}return best;}
+async function itemEffect(it,m,last){
+ const P=G.P[m.o],md=MON[m.m];
+ if(it.k==='mine')hurt(m,TRAP_DMG);
+ else if(it.k==='rewind'){m.x=last[0];m.y=last[1];}
+ else if(it.k==='boost'){m.ab=(m.ab||0)+20;HOOK.fx({t:'txt',x:m.x,y:m.y-0.4,s:'攻+20',c:'#8cffb0'});}
+ else if(it.k==='tsteal'){if(P.pool.T>0)P.pool.T--;}
+ else if(it.k==='xsteal'){if(P.pool.X>0)P.pool.X--;}
+ else if(it.k==='heal'){m.hp=Math.min(md.hp,m.hp+20);HOOK.fx({t:'txt',x:m.x,y:m.y-0.4,s:'+20',c:'#8cffb0'});}
+ else if(it.k==='grav'){G.grav=4;}
+ else if(it.k==='portal'){const dm=P.dm;const c=nearestFree(dm.x,dm.y);if(c){m.x=c[0];m.y=c[1];}}
+ else if(it.k==='revive'){const k=P.dead.pop();if(k){let c=null;for(const [dx,dy] of D4){const x=m.x+dx,y=m.y+dy;if(inB(x,y)&&G.tiles[y][x]>=0&&!monAt(x,y)&&!itemAt(x,y)&&dmAt(x,y)<0){c=[x,y];break;}}
+   if(!c)c=nearestFree(m.x,m.y);if(c){const nm={uid:G.uid++,m:k,o:m.o,x:c[0],y:c[1],hp:MON[k].hp,moved:true,attacked:true,skill:false};G.mons.push(nm);HOOK.fx({t:'txt',x:c[0],y:c[1],s:'復活',c:'#8cffb0'});HOOK.log(MON[k].n+' 復活了');}}}
+ HOOK.refresh();await HOOK.sleep(300);
 }
 async function moveMon(m,tx,ty,avoid,given){
  const P=G.P[m.o],d=MON[m.m];let path;
@@ -282,11 +317,12 @@ async function moveMon(m,tx,ty,avoid,given){
  for(const [x,y] of path){
   let u=stepUnits(m);if(!d.fly&&G.sticky[y][x]>=0&&G.sticky[y][x]!==m.o)u+=2;used+=u;
   m.x=x;m.y=y;HOOK.refresh();await HOOK.sleep(110);
-  if(G.trap[y][x]>=0&&G.trap[y][x]!==m.o){
-   G.trap[y][x]=-1;HOOK.fx({t:'txt',x,y,s:'陷阱！',c:'#ffb14a'});HOOK.log(d.n+' 踩到陷阱');
-   const oc=G.mons.find(k=>k!==m&&k.x===x&&k.y===y&&k.hp>0);
-   hurt(m,TRAP_DMG);if(!alive(m))break;
-   if(!oc)break;
+  const it=itemAt(x,y);
+  if(it&&!G.mons.some(k=>k!==m&&k.x===x&&k.y===y&&k.hp>0)){
+   G.items=G.items.filter(i=>i!==it);const I=ITEMS[it.k];
+   HOOK.fx({t:'txt',x,y,s:I.n,c:I.bad?'#ffb14a':'#8cffb0'});HOOK.log(d.n+' 觸發了'+(it.o===m.o?'自己':'對方')+'的蓋牌：'+I.n);
+   await itemEffect(it,m,last);
+   break;
   }
   last=[x,y];
  }
@@ -309,7 +345,7 @@ async function doAttack(a,t,spell){
  if(spell){P.pool.X-=2;}else P.pool.A-=1;
  a.attacked=true;a.moved=true;
  HOOK.fx({t:'hit',x:t.x,y:t.y});
- let dmg=spell?20:ad.atk;
+ let dmg=spell?20:ad.atk+(a.ab||0);
  const lucky=!spell&&a.m==='catking'&&R()<0.5;
  const def=await decideDefend(t,dmg,a);
  if(def){G.P[t.o].pool.D-=1;dmg=Math.max(0,dmg-td.def);HOOK.fx({t:'txt',x:t.x,y:t.y-0.4,s:'防禦',c:'#9fd8ff'});}
@@ -337,7 +373,7 @@ function canSkill(m){
  return false;
 }
 async function shock(m){const P=G.P[m.o];P.pool.X-=3;m.skill=true;HOOK.log('雷擊鴞放電！');HOOK.fx({t:'zap',x:m.x,y:m.y});for(const k of shockTargets(m))hurt(k,10);HOOK.refresh();await HOOK.sleep(400);}
-function reveal(m){G.P[m.o].pool.X-=1;m.skill=true;G.revealed[m.o]=true;HOOK.log('偵察無人機蜂掃描出對手的陷阱');HOOK.refresh();}
+function reveal(m){G.P[m.o].pool.X-=1;m.skill=true;G.revealed[m.o]=true;HOOK.log('偵察無人機蜂看穿了對手的蓋牌');HOOK.refresh();}
 function grow(m,cells){G.P[m.o].pool.X-=3;m.skill=true;for(const [x,y] of cells)G.tiles[y][x]=m.o;HOOK.log('工程巨像鋪出新通道');HOOK.refresh();}
 function canTrapAt(p,x,y){return inB(x,y)&&G.tiles[y][x]===p&&!monAt(x,y)&&G.trap[y][x]<0;}
 function setTrap(p,x,y){G.P[p].pool.T-=2;G.trap[y][x]=p;HOOK.log((isAI(p)&&G.mode==='ai')?'對手放了一個陷阱（看不見）':'放好陷阱');HOOK.refresh();}
@@ -365,7 +401,7 @@ function checkStuck(){if(G.over)return;const s0=stuck(0),s1=stuck(1);
  else if(s0||s1){const w=s0?1:0;if(tbLoses(1-w))G.over={winner:w,why:`${pnameS(1-w)}沒有怪獸，也沒地方召喚了，連比分也贏不了，不可能再翻盤`};}}
 function tbLoses(p){const a=G.P[p],b=G.P[1-p];if(b.hp!==a.hp)return b.hp>a.hp;if(b.summons!==a.summons)return b.summons>a.summons;return b.lvSum>a.lvSum;}
 function pnameS(p){if(typeof pname!=='function'||G.mode==='online')return p?'橘隊':'藍隊';return pname(p);}
-function endTurnState(){checkStuck();if(G.over)return;G.turn^=1;G.n++;if(G.n>=TURN_CAP&&!G.over)tiebreak();}
+function endTurnState(){checkStuck();if(G.over)return;if(G.grav>0)G.grav--;G.turn^=1;G.n++;if(G.n>=TURN_CAP&&!G.over)tiebreak();}
 
 /* ---------- AI ---------- */
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
@@ -379,7 +415,7 @@ function faceVal(P,c){const q=P.pool;
  if(c==='A')return q.A<2?0.45:q.A<4?0.25:q.A<7?0.1:0;
  if(c==='D')return q.D<2?0.15:q.D<5?0.06:0;
  if(c==='X')return G.mons.some(m=>m.o===P.i&&MON[m.m].skc)&&q.X<4?0.12:0.03;
- if(c==='T')return q.T<2?0.08:0.02;return 0;}
+ if(c==='T')return 0.02;return 0;}
 function crestEV(p,ds){const P=G.P[p];let v=0;for(const d of ds)for(const c of MON[d.m].f){if(c==='S')continue;v+=faceVal(P,c)/6;}return v;}
 function aiPickSmart(p){
  const P=G.P[p];const avail=P.dice.filter(d=>!d.used);if(avail.length<=3)return avail.map(d=>d.id);
@@ -420,6 +456,13 @@ function placement2(p,varsets){
    if(s>bs){bs=s;best={ni,vi,ax,ay,cells};}}}
  return best;
 }
+function itemPlacement(p){ // 道具放在對手要來打我主人的路上，不擋自己往前的路
+ const md0=G.P[p].dm,foes=G.mons.filter(k=>k.o!==p);let best=null,bs=-1e9;
+ for(let ni=0;ni<NETV.length;ni++)for(const rel of NETV[ni])for(let ay=0;ay<H;ay++)for(let ax=0;ax<W;ax++){if(G.tiles[ay][ax]!==-1)continue;const cells=absCells(rel,ax,ay);if(!canPlace(p,cells))continue;
+  const dh=man(ax,ay,md0.x,md0.y);const df=foes.length?Math.min(...foes.map(k=>man(k.x,k.y,ax,ay))):8;
+  const s=-dh*3-df*2+(dh===1?(G.n>=6?12:-15):0)+R();if(s>bs){bs=s;best={ax,ay,cells};}}
+ return best;
+}
 function guardPlacement(p,th){
  const ops=openings(p);const md0=G.P[p].dm;let best=null,bs=0;
  for(let ni=0;ni<NETV.length;ni++)for(const rel of NETV[ni])for(let ay=0;ay<H;ay++)for(let ax=0;ax<W;ax++){if(G.tiles[ay][ax]!==-1)continue;const cells=absCells(rel,ax,ay);if(!canPlace(p,cells))continue;
@@ -430,7 +473,7 @@ function guardPlacement(p,th){
  return best;
 }
 function canHit(a,t){return t.m==='hedgehog'?a.hp>10:true;}
-function expDmg(a,t){const ad=MON[a.m],td=MON[t.m];const E=G.P[t.o];let d=ad.atk;if(E.pool.D>0&&td.def>0)d=Math.max(0,d-td.def);if(a.m==='catking')d*=1.5;return d;}
+function expDmg(a,t){const ad=MON[a.m],td=MON[t.m];const E=G.P[t.o];let d=ad.atk+(a.ab||0);if(E.pool.D>0&&td.def>0)d=Math.max(0,d-td.def);if(a.m==='catking')d*=1.5;return d;}
 async function hitMon(a,t){if(!alive(a)||!alive(t)||a.attacked||G.P[a.o].pool.A<1||!canAttack(a,t))return false;await doAttack(a,t);return true;}
 async function approach(m,cells){ // move m to the cheapest of the given cells
  const P=G.P[m.o];if(m.moved||P.pool.M<1)return false;const r=reach(m,P.pool.M);let best=null;
@@ -458,21 +501,23 @@ async function ai2Skills(p,phase){
  for(const m of G.mons.filter(m=>m.o===p&&alive(m))){if(G.over)return;
   if(m.m==='treant'&&canSkill(m)){const b=placement2(p,[I3V]);if(b){grow(m,b.cells);await HOOK.sleep(250);}}
   else if(m.m==='sheep'&&canSkill(m)){const ts=shockTargets(m);if(ts.some(k=>k.hp<=10)||ts.length>=2||ts.some(k=>adjDM(k,p)))await shock(m);}
-  else if(m.m==='firefly'&&canSkill(m)&&G.trap.some(r=>r.some(v=>v===1-p))){reveal(m);}
+  else if(m.m==='firefly'&&canSkill(m)&&G.items.some(i=>i.o===1-p)){reveal(m);}
   else if(m.m==='mushroom'&&canSkill(m)&&phase==='late'&&P.pool.X>=2){const ts=spellTargets(m).sort((a,b)=>a.hp-b.hp);const t=ts[0];if(t&&(t.hp<=20||P.pool.X>=4)){HOOK.fx({t:'zap',x:m.x,y:m.y});await doAttack(m,t,true);}}
  }
 }
 function ai2Pick(p){const ids=aiPickSmart(p);return rollDice(p,ids);}
 async function ai2Summon(p,V){
  const P=G.P[p];const r=G.rolled;if(!r||r.done||!r.elig.length)return;r.done=true;
- let ds=r.elig.map(id=>P.dice[id]).sort((a,b)=>MON[b.m].lv-MON[a.m].lv||MON[b.m].atk-MON[a.m].atk);
+ const mineN=G.mons.filter(m=>m.o===p).length;
+ let ds=r.elig.map(id=>P.dice[id]).sort((a,b)=>{const ia=MON[a.m].item?1:0,ib=MON[b.m].item?1:0;if(ia!==ib)return mineN>=4?ib-ia:ia-ib;return MON[b.m].lv-MON[a.m].lv||MON[b.m].atk-MON[a.m].atk;});
  const d=(V.die&&ds.length>1)?ds[1]:ds[0];
  const th0=dmThreats(p).filter(o=>o.now||o.cost<=2);let b=null;
  if(V.place==='guard')b=guardPlacement(p,dmThreats(p));
  else if(V.place==='wide'){const o=[CFG.wF,CFG.wE];CFG.wF=3;CFG.wE=3;b=placement2(p,NETV);[CFG.wF,CFG.wE]=o;}
  else if(th0.length)b=guardPlacement(p,th0);
  if(!b)b=placement2(p,NETV);
- if(b){summon(p,d.id,b.cells,b.ax,b.ay);HOOK.refresh();await HOOK.sleep(500);}
+ if(MON[d.m].item){const ib=itemPlacement(p);if(ib)b=ib;}
+ if(b){const md=MON[d.m];const ik=md.item?({1:'rewind',2:'grav',3:'mine'})[md.lv]:undefined;summon(p,d.id,b.cells,b.ax,b.ay,ik);HOOK.refresh();await HOOK.sleep(500);}
 }
 async function aiTurn(){
  const p=G.turn;
@@ -501,12 +546,6 @@ async function ai2Act(p,V){
    for(const {m} of cands){if(await approach(m,[op]))break;}
   }
   for(const o of dmThreats(p).filter(o=>o.cost<=1)){if(o.k&&alive(o.k))await killThreat(p,o.k);}
- }
- // 5. traps on the entrances / enemy approach
- while(P.pool.T>=2){
-  const foes=G.mons.filter(k=>k.o!==p);let best=null,bs=1e9;const gdHome=graphDist(1-p);
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(canTrapAt(p,x,y)){const h=gdHome[y][x];if(!isFinite(h))continue;const f=foes.length?Math.min(...foes.map(k=>man(k.x,k.y,x,y))):8;const s=h*2+f+R();if(s<bs){bs=s;best=[x,y];}}
-  if(!best)break;setTrap(p,best[0],best[1]);
  }
  await ai2Skills(p,'early');if(G.over)return;
  // 6. attack: march toward the enemy master, front runners first
@@ -556,7 +595,7 @@ function evalState(p){
  s+=(frontier(p)-frontier(E))*1;
  return s;
 }
-function hideFoeTraps(p){if(G.revealed[p])return;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(G.trap[y][x]===1-p)G.trap[y][x]=-1;}
+function hideFoeTraps(p){if(G.revealed[p])return;for(const it of G.items)if(it.o!==p)it.k='mine';}
 async function aiSearch(p){
  const base=G,hook=HOOK;const NR=CFG.nr,DEPTH=CFG.depth;let best=VARS[0],bs=-Infinity;
  SEARCH=true;HOOK=SILENT;
@@ -597,6 +636,9 @@ const TEAMC=['#25e6ff','#ff7a1a'];
 function framePhoto(src,t){return new Promise(r=>{const im=new Image();im.onload=()=>{const S=200,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');const R=34,i=7;
  g.beginPath();g.roundRect(i,i,S-2*i,S-2*i,R);g.save();g.clip();g.drawImage(im,i,i,S-2*i,S-2*i);g.restore();
  g.lineWidth=12;g.strokeStyle='rgba(5,6,14,.9)';g.stroke();g.lineWidth=7;g.strokeStyle=TEAMC[t];g.stroke();r(c.toDataURL('image/png'));};im.onerror=()=>r(null);im.src=src;});}
+function cardSVG(t,lv){const c=TEAMC[t];const st=lv?Array.from({length:lv},(_,i)=>`<polygon transform="translate(${50+(i-(lv-1)/2)*16} ${lv?82:0}) scale(.9)" points="0,-6 1.8,-1.9 6,-1.9 2.6,0.8 3.8,5.2 0,2.6 -3.8,5.2 -2.6,0.8 -6,-1.9 -1.8,-1.9" fill="#f6cd4a"/>`).join(''):'';
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a2550"/><stop offset="1" stop-color="#0d1020"/></linearGradient></defs><rect x="14" y="6" width="72" height="88" rx="9" fill="url(#g)" stroke="${c}" stroke-width="4"/><rect x="22" y="14" width="56" height="${lv?58:72}" rx="5" fill="none" stroke="${c}" stroke-opacity=".45" stroke-width="2"/><path d="M50 ${lv?24:30} l14 14 -14 14 -14 -14z" fill="none" stroke="${c}" stroke-width="3"/><text x="50" y="${lv?44:50}" font-size="15" font-weight="900" text-anchor="middle" dominant-baseline="middle" fill="#fff" font-family="system-ui">?</text>${st}</svg>`;}
+for(const t of [0,1]){ART['card_'+t]=cardSVG(t,0);for(const lv of [1,2,3])ART['itm'+lv+'_'+t]=cardSVG(t,lv);}
 async function loadArt(){
  if(PHOTO&&typeof document!=='undefined'){await Promise.all(Object.keys(PHOTO).flatMap(m=>/^dm[01]$/.test(m)?[(async()=>{const u=await framePhoto(PHOTO[m],+m[2]);if(u)ARTURL[m]=u;})()]:[0,1].map(async t=>{const u=await framePhoto(PHOTO[m],t);if(u)ARTURL[m+'_'+t]=u;})));}
  return Promise.all(Object.keys(ART).map(k=>new Promise(r=>{const im=new Image();im.onload=()=>{ARTIMG[k]=im;r();};im.onerror=()=>r();im.src=spriteURL(k);})));}
@@ -648,9 +690,10 @@ function drawCell(x,y){
  const r=hash(x,y,2);ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=Math.max(1,u*.5);ctx.beginPath();
  if(r<.5){ctx.moveTo(X+CELL*.5,Y+p);ctx.lineTo(X+CELL*.5,Y+CELL*.35);}else{ctx.moveTo(X+p,Y+CELL*.6);ctx.lineTo(X+CELL*.3,Y+CELL*.6);}ctx.stroke();
  if(G.sticky[y][x]>=0){ctx.save();ctx.fillStyle='rgba(150,255,90,.45)';ctx.shadowColor='#9cff5a';ctx.shadowBlur=CELL*.2;ctx.beginPath();ctx.ellipse(X+CELL*.5,Y+CELL*.66,CELL*.32,CELL*.15,0,0,7);ctx.fill();ctx.restore();}
- const tr=G.trap[y][x];
- if(tr>=0&&trapVisible(tr)){ctx.globalAlpha=.95;dimg('c_T',X+CELL*.52,Y+CELL*.06,CELL*.42,CELL*.42);ctx.globalAlpha=1;}
 }
+function drawCard(x,y,o,k){const X=VX(x),Y=VY(y);const w=CELL*.62,h=CELL*.78;dimg('card_'+o,X+(CELL-w)/2,Y+(CELL-h)/2,w,h);
+ if(k&&ITEMS[k]){const s=ITEMS[k].n.slice(0,2);ctx.font=`bold ${Math.round(CELL*.22)}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='rgba(8,10,20,.85)';ctx.fillRect(X+CELL*.16,Y+CELL*.62,CELL*.68,CELL*.26);ctx.fillStyle=ITEMS[k].bad?'#ffcf8a':'#9dffbe';ctx.fillText(s,X+CELL/2,Y+CELL*.76);}}
+function drawItems(){if(!G.items)return;for(const it of G.items){const see=trapVisible(it.o);drawCard(it.x,it.y,it.o,see?it.k:null);}}
 function trapVisible(owner){if(G.over)return true;if(G.mode==='online')return owner===G.me||G.revealed[G.me];if(G.mode==='ai')return owner===0||G.revealed[0];return owner===G.turn||G.revealed[G.turn];}
 let HL=null; // {move:[{x,y,cost}], atk:[{x,y}], dm:{x,y}, trap:[], spell:[]}
 function computeHL(){
@@ -694,8 +737,9 @@ function draw(ts){
  if(G.place&&humanTurn()){const pl=G.place;const rel=pl.kind==='grow'?I3V[pl.vi]:NETV[pl.ni][pl.vi];const cells=absCells(rel,pl.ax,pl.ay);const ok=canPlace(G.turn,cells);
   for(const [x,y] of cells){if(!inB(x,y))continue;ctx.fillStyle=ok?'rgba(139,224,143,.65)':'rgba(255,90,80,.55)';ctx.fillRect(VX(x)+1,VY(y)+1,CELL-2,CELL-2);
    ctx.strokeStyle=ok?'#e9ffe9':'#ffd2cc';ctx.lineWidth=2;ctx.strokeRect(VX(x)+2,VY(y)+2,CELL-4,CELL-4);}
-  if(pl.kind==='summon'&&inB(pl.ax,pl.ay)){ctx.globalAlpha=.85;dimg(G.P[G.turn].dice[pl.die].m+'_'+G.turn,VX(pl.ax)+off,VY(pl.ay)+off,sp,sp);ctx.globalAlpha=1;}
+  if(pl.kind==='summon'&&inB(pl.ax,pl.ay)){ctx.globalAlpha=.85;const dm_=G.P[G.turn].dice[pl.die].m;if(MON[dm_].item)drawCard(pl.ax,pl.ay,G.turn,pl.item);else dimg(dm_+'_'+G.turn,VX(pl.ax)+off,VY(pl.ay)+off,sp,sp);ctx.globalAlpha=1;}
  }
+ drawItems();
  // monsters
  let popM=null,popK=1;if(UNF){const t=performance.now()-UNF.t0-UNF.pop;popK=t<=0?0:t>=UNF_POP?1:t/UNF_POP;}
  for(const m of G.mons){const X=VX(m.x),Y=VY(m.y);const d=MON[m.m];
@@ -769,13 +813,13 @@ function renderActions(){
  if(G.phase==='pick'){a.innerHTML=`<button class="main" onclick="openPick()">選 3 顆骰子擲</button>`;return;}
  if(G.phase==='place'||G.phase==='trap'||G.phase==='spell')return;
  const canG=!G.gambled&&CRS.some(k=>P.pool[k]>=2);
- a.innerHTML=(canG?`<button onclick="openGamble()">金骰</button>`:'')+(P.pool.T>=2?`<button onclick="startTrap()">放陷阱</button>`:'')+`<button class="main" onclick="endTurn()">結束回合</button>`;
+ a.innerHTML=(canG?`<button onclick="openGamble()">金骰</button>`:'')+`<button class="main" onclick="endTurn()">結束回合</button>`;
 }
 function hint(){
  if(!G||G.over)return;
  if(!humanTurn()){setMsg(online()&&!spectating()&&!NET.peerOn?'對手暫時離線，回來後會接著打。':`<b>${pname(G.turn)}</b>的回合…`);return;}
  if(G.phase==='pick')setMsg('挑 3 顆骰子擲。擲出 <b>2 顆同等級的召喚</b>就能召喚。');
- else if(G.phase==='act')setMsg((G.P[G.turn].dice.length&&G.mons.some(m=>m.o===G.turn)?'點自己的怪獸：黃格是能走的地方（數字是要花的移動），紅框可以攻擊。':'這回合沒有怪獸可以動，可以結束回合。')+(G.P[G.turn].pool.T===1?'（陷阱紋章要 2 個才能放，現在 1 個）':''));
+ else if(G.phase==='act')setMsg((G.P[G.turn].dice.length&&G.mons.some(m=>m.o===G.turn)?'點自己的怪獸：黃格是能走的地方（數字是要花的移動），紅框可以攻擊。':'這回合沒有怪獸可以動，可以結束回合。')+(G.grav>0?`（重力場還有 ${G.grav} 回合，移動花費加倍）`:''));
 }
 
 /* ---- panel (monster info / confirm) ---- */
@@ -792,7 +836,7 @@ function hidePanel(){$('panel').classList.remove('show');}
 function monInfo(m){
  const d=MON[m.m];const fc=[...d.f].map(k=>k==='S'?`<img class="px" src="${spriteURL('c_S')}" style="width:14px;height:14px">`:`<img class="px" src="${spriteURL('c_'+k)}" style="width:14px;height:14px">`).join('');
  return `<div class="t">${monImg(m.m,32,m.o)}<span>${d.n}</span><span style="color:var(--accent);font-size:13px">${'★'.repeat(d.lv)}</span><span style="margin-left:auto;font-size:13px;color:${TEAM[m.o]}">${pname(m.o)}</span></div>
- <div class="st">攻 <b>${d.atk}</b>　防 <b>${d.def}</b>　血 <b>${Math.max(0,m.hp)}</b>/${d.hp}　骰面 ${fc}</div><div class="sk">${d.sk}</div>`;
+ <div class="st">攻 <b>${d.atk+(m.ab||0)}</b>　防 <b>${d.def}</b>　血 <b>${Math.max(0,m.hp)}</b>/${d.hp}　骰面 ${fc}</div><div class="sk">${d.sk}</div>`;
 }
 let PANEL_OFF=false;
 function collapsePanel(){PANEL_OFF=true;hidePanel();setMsg('介紹卡收起了，怪獸還是選著，可以直接點黃格走、紅框打。再點一下怪獸打開介紹，點空地取消選取。');}
@@ -803,7 +847,7 @@ function selectMon(m,keep){
  showPanel(monInfo(m)+(st?`<div class="sk">這回合${st}</div>`:'')+`<div class="row">${btn}<button onclick="collapsePanel()">收起</button></div>`);
 }
 function routePanel(){const R=G.route;if(!R)return;const r=R.list[R.i];const c=Math.ceil(r.units/2);
- showPanel(`<div class="t">選路線（${R.i+1}/${R.list.length}）</div><div class="sk">這條花 <b>${c}</b> 個移動、走 ${r.path.length} 格。${r.traps?'<b style="color:#ffb14a">會踩到看得到的陷阱。</b>':'看不到的陷阱要自己猜。'}再點一次目的地也會出發。</div><div class="row"><button class="main" onclick="goRoute()">走這條</button><button onclick="nextRoute()">換一條路</button><button onclick="cancelRoute()">取消</button></div>`,R.y);}
+ showPanel(`<div class="t">選路線（${R.i+1}/${R.list.length}）</div><div class="sk">這條花 <b>${c}</b> 個移動、走 ${r.path.length} 格。${itemAt(R.x,R.y)?'<b style="color:#ffb14a">終點是蓋牌，走到會觸發。</b>':''}再點一次目的地也會出發。</div><div class="row"><button class="main" onclick="goRoute()">走這條</button><button onclick="nextRoute()">換一條路</button><button onclick="cancelRoute()">取消</button></div>`,R.y);}
 function nextRoute(){const R=G.route;if(!R)return;R.i=(R.i+1)%R.list.length;routePanel();}
 function cancelRoute(){G.route=null;if(G.sel)selectMon(G.sel,true);else hidePanel();}
 async function goRoute(){const R=G.route,s=G.sel;if(!R||!s)return;G.route=null;G.busy=true;hidePanel();refresh();await moveMon(s,R.x,R.y,false,R.list[R.i].path);G.busy=false;afterAction();}
@@ -847,8 +891,10 @@ async function onTap(x,y){
  }
  if(m&&m.o===G.turn){selectMon(m);return;}
  if(m){showPanel(monInfo(m)+`<div class="row"><button onclick="hidePanel()">收起</button></div>`,m.y);return;}
+ const it=itemAt(x,y);if(it){itemPanel(it);return;}
  deselect();
 }
+function itemPanel(it){const see=trapVisible(it.o);G.sel=null;refresh();showPanel(`<div class="t"><img class="px" src="${spriteURL('card_'+it.o)}" style="width:48px;height:48px"><span>${see?ITEMS[it.k].n:'蓋著的道具卡'}</span><span style="margin-left:auto;font-size:13px;color:${TEAM[it.o]}">${pname(it.o)}</span></div><div class="sk">${see?ITEMS[it.k].d:'不知道是好是壞，雙方踩到都會觸發。'}</div><div class="row"><button onclick="hidePanel()">收起</button></div>`,it.y);}
 function confirmAttack(a,t){
  const ad=MON[a.m],td=MON[t.m],E=G.P[t.o];
  const canD=E.pool.D>0;const ifD=Math.max(0,ad.atk-td.def);
@@ -884,6 +930,7 @@ function openMyDice(){const p=viewSeat();if(p<0)return;const P=G.P[p];
  openSheet(`<h3>我的骰子（剩 ${diceLeft(P)} 顆）</h3><div class="sub">灰色是已經用掉的。點一顆看介紹。</div><div class="dgrid">${cards}</div><div id="dinfo" class="dinfo">點一顆骰子可以看這隻怪獸的介紹。</div><div class="row"><button class="main" onclick="closeSheet()">關閉</button></div>`);
  document.querySelectorAll('.die').forEach(el=>el.onclick=()=>showDieInfo(P.dice.find(d=>d.id===+el.dataset.id),p));}
 function showDieInfo(d,t){const el=$('dinfo');if(!el||!d)return;const md=MON[d.m];if(t===undefined)t=G.turn;
+ if(md.item){el.innerHTML=`<div class="t">${monImg(d.m,60,t)}<b>${md.n}</b><span style="color:var(--accent)">${'★'.repeat(md.lv)}</span></div><div class="sk">${md.sk}</div>`;return;}
  el.innerHTML=`<div class="t">${monImg(d.m,60,t)}<b>${md.n}</b><span style="color:var(--accent)">${'★'.repeat(md.lv)}</span></div><div class="st">攻 <b>${md.atk}</b>　防 <b>${md.def}</b>　血 <b>${md.hp}</b></div><div class="sk">召喚後的能力：${md.sk}</div>`;}
 const CUBE_FACE=['rotateY(0deg)','rotateY(180deg)','rotateY(90deg)','rotateY(-90deg)','rotateX(90deg)','rotateX(-90deg)'];
 const CUBE_SHOW=[[0,0],[0,180],[0,-90],[0,90],[-90,0],[90,0]]; // [rx,ry] that brings face j to the front
@@ -930,11 +977,17 @@ async function showRoll(p,r,auto){
   $('bNoS').onclick=()=>{G.phase='act';G.busy=false;closeSheet();refresh();hint();};
  }else{btns.innerHTML=`<button class="main" id="bOK">繼續</button>`;$('bOK').onclick=()=>{G.phase='act';G.busy=false;closeSheet();refresh();hint();};}
 }
-function startPlace(dieId){
+function startPlace(dieId,ik){
+ const md=MON[G.P[G.turn].dice[dieId].m];
+ if(md.item&&!ik){openItemChoice(dieId);return;}
  const b=bestPlacement(G.turn,NETV,0);
  if(!b){alertBox('沒有地方可以鋪','這顆骰子找不到可以攤開的位置，這次召喚不了。');G.phase='act';G.busy=false;closeSheet();refresh();return;}
- G.place={kind:'summon',die:dieId,ni:b.ni,vi:b.vi,ax:b.ax,ay:b.ay};G.phase='place';G.busy=false;placeSheet();refresh();
+ G.place={kind:'summon',die:dieId,item:ik,ni:b.ni,vi:b.vi,ax:b.ax,ay:b.ay};G.phase='place';G.busy=false;placeSheet();refresh();
 }
+function openItemChoice(dieId){const md=MON[G.P[G.turn].dice[dieId].m];
+ openSheet(`<h3>挑一張 ${md.lv} 級道具卡</h3><div class="sub">蓋著放在通道上，對手只看到一張蓋牌。雙方的怪踩到都會觸發，然後卡片消失。</div><div class="mlist">${itemKinds(md.lv).map(k=>`<div class="mi" data-k="${k}" style="cursor:pointer"><img class="px" src="${spriteURL('card_'+G.turn)}" style="width:40px;height:40px"><div class="x"><b>${ITEMS[k].n}</b>${ITEMS[k].bad?'':' <span style="color:#8cffb0;font-size:12px">好處</span>'}<br>${ITEMS[k].d}</div></div>`).join('')}</div><div class="row" style="margin-top:8px"><button id="iBack">不放了</button></div>`);
+ document.querySelectorAll('.mi[data-k]').forEach(el=>el.onclick=()=>{closeSheet();startPlace(dieId,el.dataset.k);});
+ $('iBack').onclick=()=>{G.phase='act';G.busy=false;closeSheet();refresh();hint();};}
 function plVars(pl){return pl.kind==='grow'?I3V:NETV[pl.ni];}
 function plOK(pl,vi,ax,ay){return canPlace(G.turn,absCells(plVars(pl)[vi],ax,ay));}
 function snapPlace(pl,mode){ // mode: 'tap' | 'rot' | 'shape'
@@ -948,8 +1001,9 @@ function snapPlace(pl,mode){ // mode: 'tap' | 'rot' | 'shape'
 function placeSheet(){
  const pl=G.place;const rel=pl.kind==='grow'?I3V[pl.vi]:NETV[pl.ni][pl.vi];const ok=canPlace(G.turn,absCells(rel,pl.ax,pl.ay));
  closeSheet();
- const title=pl.kind==='grow'?'工程巨像鋪出 3 格通道':`攤開 <b>${MON[G.P[G.turn].dice[pl.die].m].n}</b> 的骰子`;
- setMsg(`${title}：點棋盤換位置${pl.kind==='summon'?'（怪獸站在點的那格）':''}。綠色能放，紅色不行（要貼著自己的主人或通道）。`);
+ const isItm=pl.kind==='summon'&&MON[G.P[G.turn].dice[pl.die].m].item;
+ const title=pl.kind==='grow'?'工程巨像鋪出 3 格通道':isItm?`攤開道具骰，放「${ITEMS[pl.item].n}」`:`攤開 <b>${MON[G.P[G.turn].dice[pl.die].m].n}</b> 的骰子`;
+ setMsg(`${title}：點棋盤換位置${pl.kind==='summon'?(isItm?'（蓋牌放在點的那格）':'（怪獸站在點的那格）'):''}。綠色能放，紅色不行（要貼著自己的主人或通道）。`);
  const a=$('actions');a.classList.add('multi');
  a.classList.remove('multi');a.innerHTML=(pl.kind==='summon'?`<button id="pNext">換形狀</button>`:'')+`<button id="pRot">轉向</button>
  <button class="main" id="pOK" ${ok?'':'disabled'}>${ok?'放這裡':'放不了'}</button><button id="pCancel">取消</button>`;
@@ -958,7 +1012,7 @@ function placeSheet(){
  const done=()=>{G.place=null;G.phase='act';a.classList.remove('multi');refresh();hint();layout();};
  $('pCancel').onclick=done;
  $('pOK').onclick=()=>{const cells=absCells(rel,pl.ax,pl.ay);if(!canPlace(G.turn,cells))return;
-  if(pl.kind==='summon')summon(G.turn,pl.die,cells,pl.ax,pl.ay);else grow(pl.mon,cells);
+  if(pl.kind==='summon')summon(G.turn,pl.die,cells,pl.ax,pl.ay,pl.item);else grow(pl.mon,cells);
   done();if(pl.kind==='grow'&&alive(pl.mon))selectMon(pl.mon);};
  computeHL();layout();
 }
@@ -991,20 +1045,20 @@ function askDefend(def,dmg,att){
   $('dY').onclick=()=>{closeModal();res(true);};$('dN').onclick=()=>{closeModal();res(false);};});
 }
 function openHelp(){
- const ml=Object.keys(MON).map(k=>{const d=MON[k];return `<div class="mi">${monImg(k,40)}<div class="x"><b>${d.n}</b> ${'★'.repeat(d.lv)}　攻 ${d.atk}／防 ${d.def}／血 ${d.hp}<br>${d.sk}</div></div>`;}).join('');
+ const ml=Object.keys(MON).filter(k=>!MON[k].item).map(k=>{const d=MON[k];return `<div class="mi">${monImg(k,40)}<div class="x"><b>${d.n}</b> ${'★'.repeat(d.lv)}　攻 ${d.atk}／防 ${d.def}／血 ${d.hp}<br>${d.sk}</div></div>`;}).join('');
  modal(`<h2>玩法說明</h2><ul class="help">
  <li>每人 15 顆骰子，每顆就是一隻怪獸。每回合挑 3 顆擲。</li>
  <li>擲出 <b>2 顆以上同等級的召喚（黃星）</b>就能召喚其中一隻，可以先點骰子看介紹再決定。那顆骰子攤成 6 格通道，要貼著自己的主人或自己的通道。</li>
- <li>其他面存成紋章（每種最多 10）：${crestImg('M')}移動 每格 1 個、${crestImg('A')}攻擊 打相鄰敵人花 1 個、${crestImg('D')}防禦 被打時擋、${crestImg('X')}魔法 放特技、${crestImg('T')}陷阱 2 個放一個陷阱。</li>
+ <li>其他面存成紋章（每種最多 10）：${crestImg('M')}移動 每格 1 個、${crestImg('A')}攻擊 打相鄰敵人花 1 個、${crestImg('D')}防禦 被打時擋、${crestImg('X')}魔法 放特技、${crestImg('T')}陷阱 之後用來發動反制能力（現在可以拿去賭金骰）。</li>
  <li>怪獸只能走在通道上（雙方的都行）。每隻每回合可以先移動再攻擊一次。有兩條以上的路能到同一格時，可以選路線。</li>
- <li>陷阱放在自己的通道上（沒有怪獸、沒放過的格子），對方踩到受 20 並停下，對方看不到。</li>
- <li>會飛：每格花 2 個移動，可以越過敵方怪獸，但一樣會踩到陷阱，不怕黏膠。</li>
+ <li>道具骰（1、2、3 級各一顆）：召喚成功時挑一張同等級的道具卡，蓋著放在通道上。對手只看到蓋牌，雙方的怪走到上面都會停下並觸發，然後卡片消失。點蓋牌可以看說明。</li>
+ <li>會飛：每格花 2 個移動，可以越過敵方怪獸，但一樣會觸發蓋牌，不怕黏膠。</li>
  <li>防禦時傷害＝攻擊減防禦；不防禦就吃滿攻擊。血歸零退場。</li>
  <li>走到對方主人（水晶）旁邊攻擊，一下扣 1 顆心，先打光 3 顆心的人贏。</li>
  <li>提早判勝：一方沒有怪獸、也沒地方召喚，而且比分（心、召喚數量、召喚等級）也輸，就直接判輸。</li>
  <li>金骰：每回合可押 2 個同種紋章，3 面翻倍、2 面拿回、1 面全沒。</li>
  <li>雙方各 50 回合還沒分勝負：比剩下的心，再比召喚數量，再比召喚等級。</li>
- <li>左上角「戰報」可以看雙方做過的事；對手剛做的動作會在棋盤上標出來。</li></ul>
+ <li>左上角「戰報」可以看雙方做過的事。</li></ul>
  <div class="mlist">${ml}</div><div class="row" style="margin-top:10px"><button class="main" onclick="closeModal()">知道了</button></div>`);
 }
 
@@ -1019,7 +1073,7 @@ async function netInit(){if(NET.db)return;const a=await import(`https://www.gsta
 function rref(path,room){return NET.m.ref(NET.db,NODE+'/'+(room||NET.room)+(path?'/'+path:''));}
 function online(){return G&&G.mode==='online';}
 function netOff(){for(const f of NET.offs)try{f();}catch(e){}NET.offs=[];clearTimeout(NET.timer);}
-function snapState(){return {log:G.log,gid:G.gid,turn:G.turn,n:G.n,phase:['place','trap','spell'].includes(G.phase)?'act':G.phase,tiles:G.tiles,sticky:G.sticky,trap:G.trap,mons:G.mons,uid:G.uid,over:G.over,revealed:G.revealed,P:G.P,rolled:G.rolled,gambled:G.gambled};}
+function snapState(){return {log:G.log,gid:G.gid,turn:G.turn,n:G.n,phase:['place','trap','spell'].includes(G.phase)?'act':G.phase,tiles:G.tiles,sticky:G.sticky,trap:G.trap,items:G.items,grav:G.grav,mons:G.mons,uid:G.uid,over:G.over,revealed:G.revealed,P:G.P,rolled:G.rolled,gambled:G.gambled};}
 function pushNow(){if(!online()||!NET.room)return Promise.resolve();clearTimeout(NET.timer);NET.timer=null;NET.seq++;
  const ev=NET.evq.splice(0);return NET.m.set(rref('s'),{by:NET.cid,seq:NET.seq,st:JSON.stringify(snapState()),ev:JSON.stringify(ev),t:Date.now()}).catch(e=>setMsg('連線出錯：'+e.message));}
 function pushState(){if(!online()||G.turn!==G.me||NET.timer)return;NET.timer=setTimeout(pushNow,120);}
@@ -1139,7 +1193,7 @@ function backToStart(){netOff();NET.room=null;G=null;closeSheet();hidePanel();cl
 $('bAI').onclick=()=>startGame('ai');$('bNet').onclick=openOnline;$('bHot').onclick=()=>startGame('hot');$('bHelp').onclick=openHelp;
 $('modal').addEventListener('pointerdown',e=>{if(e.target.id==='modal'&&!$('mbox').querySelector('#dY')&&!$('mbox').querySelector('#hgo'))closeModal();});
 layout();requestAnimationFrame(draw);
-loadArt().then(()=>{$('parade').innerHTML=Object.keys(MON).map((k,i)=>monImg(k,56,i%2)).join('');if(QS.has('watch'))startGame('watch');else if(QS.has('autohost'))createRoom();else if(QS.get('room'))joinRoom(QS.get('room'));});
+loadArt().then(()=>{$('parade').innerHTML=Object.keys(MON).filter(k=>!MON[k].item).map((k,i)=>monImg(k,56,i%2)).join('');if(QS.has('watch'))startGame('watch');else if(QS.has('autohost'))createRoom();else if(QS.get('room'))joinRoom(QS.get('room'));});
 if(QS.has('duotest')){document.body.innerHTML='<div style="display:flex;gap:4px;height:100vh;background:#000"><iframe id="fa" style="flex:1;border:0" src="?autohost=1'+(QS.get('duotest')==='r'?'&cid=tA'+Date.now():'')+'"></iframe><iframe id="fb" style="flex:1;border:0"></iframe>'+(QS.get('duotest')==='3'?'<iframe id="fc" style="flex:1;border:0"></iframe>':'')+'</div>';
  window.addEventListener('message',e=>{if(e.data&&e.data.bdRoom){const R=QS.get('duotest')==='r';document.getElementById('fb').src='?errlog=1&room='+e.data.bdRoom+(R?'&cid=tB':'');if(R){const fa=document.getElementById('fa');const ca=new URL(fa.src).searchParams.get('cid');setTimeout(()=>fa.src='?errlog=1&cid='+ca+'&room='+e.data.bdRoom,20000);}const fc=document.getElementById('fc');if(fc)setTimeout(()=>fc.src='?errlog=1&room='+e.data.bdRoom,4000);}});}
 if(DEBUG){const d=document.createElement('div');d.style.cssText='position:fixed;top:0;right:0;z-index:99;background:#000;padding:2px';d.innerHTML='<input id="dbgxy" size=5 placeholder="x,y"><button id="dbgb" style="min-height:20px;padding:2px 6px">點</button>';document.body.appendChild(d);$('dbgb').onclick=()=>{const [x,y]=$('dbgxy').value.split(',').map(Number);onTap(x,y);};}
