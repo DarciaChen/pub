@@ -209,6 +209,8 @@ const DEFAULT = { preset: 'natural', st: 8, fm: 2, ph: 0, ex: 100, br: 0, lc: 12
 const $ = id => document.getElementById(id);
 const S = Object.assign({}, DEFAULT);
 try { Object.assign(S, JSON.parse(localStorage.getItem('vc2-settings') || '{}')); } catch (e) {}
+// 舊版存下來的設定：語調起伏改回 100%、氣音改回 0%（這兩項的預設已改），其他保留
+if (S.v !== 4) { S.ex = 100; S.br = 0; S.v = 4; }
 const save = () => localStorage.setItem('vc2-settings', JSON.stringify(S));
 
 let SS = null, ac = null, stream = null, stretch = null, wet = null, dry = null, out = null,
