@@ -238,11 +238,11 @@ function rollDice(p,ids){
  G.rolled={res,elig,gain};return G.rolled;
 }
 function itemAt(x,y){return G.items?G.items.find(i=>i.x===x&&i.y===y)||null:null;}
-function summon(p,dieId,cells,ax,ay,ik){
+function summon(p,dieId,cells,ax,ay,ik,spot){
  const P=G.P[p],d=P.dice[dieId];d.used=true;
  for(const [x,y] of cells)G.tiles[y][x]=p;
  const md=MON[d.m];
- if(md.item){const k=ik||itemKinds(md.lv)[0];G.items.push({x:ax,y:ay,o:p,k,id:G.uid++});
+ if(md.item){const k=ik||itemKinds(md.lv)[0];const sp=spot||[ax,ay];G.items.push({x:sp[0],y:sp[1],o:p,k,id:G.uid++});
   HOOK.fx({t:'summon',x:ax,y:ay,cells:cells.map(c=>[c[0],c[1]]),uid:-1});HOOK.log((p?'橘隊':'藍隊')+'放了一張蓋牌');return null;}
  const m={uid:G.uid++,m:d.m,o:p,x:ax,y:ay,hp:md.hp,moved:false,attacked:false,skill:false};
  G.mons.push(m);P.summons++;P.lvSum+=md.lv;
@@ -392,7 +392,7 @@ function tiebreak(){
 }
 function startTurnState(){
  for(const m of G.mons)if(m.o===G.turn){m.moved=false;m.attacked=false;m.skill=false;}
- G.gambled=false;G.sel=null;G.place=null;G.rolled=null;
+ G.gambled=false;G.sel=null;G.place=null;G.spot=null;G.rolled=null;
  G.phase=diceLeft(G.P[G.turn])>0?'pick':'act';
 }
 function stuck(p){if(G.mons.some(m=>m.o===p&&alive(m)))return false;if(diceLeft(G.P[p])===0)return true;return !bestPlacement(p,NETV,0);}
@@ -700,6 +700,7 @@ function computeHL(){
  HL=null;if(!G||G.over)return;
  if(!humanTurn())return;
  const P=G.P[G.turn];
+ if(G.phase==='spot'&&G.spot){HL={trap:G.spot.cells.map(([x,y])=>({x,y}))};return;}
  if(G.phase==='trap'){HL={trap:[]};for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(canTrapAt(G.turn,x,y))HL.trap.push({x,y});return;}
  if(G.phase==='spell'&&G.sel){HL={spell:spellTargets(G.sel).map(k=>({x:k.x,y:k.y}))};return;}
  if(G.phase!=='act'||!alive(G.sel))return;
@@ -733,6 +734,7 @@ function draw(ts){
    const [ex,ey]=p[p.length-1];ctx.strokeStyle='#ffffff';ctx.lineWidth=3;ctx.strokeRect(VX(ex)+2,VY(ey)+2,CELL-4,CELL-4);}
   if(HL.trap)for(const c of HL.trap){ctx.strokeStyle='#ffb14a';ctx.lineWidth=3;ctx.strokeRect(VX(c.x)+3,VY(c.y)+3,CELL-6,CELL-6);}
  }
+ if(G.spot&&G.phase==='spot'&&humanTurn()){for(const [x,y] of G.spot.cells){ctx.fillStyle='rgba(139,224,143,.5)';ctx.fillRect(VX(x)+1,VY(y)+1,CELL-2,CELL-2);}}
  // placement preview
  if(G.place&&humanTurn()){const pl=G.place;const rel=pl.kind==='grow'?I3V[pl.vi]:NETV[pl.ni][pl.vi];const cells=absCells(rel,pl.ax,pl.ay);const ok=canPlace(G.turn,cells);
   for(const [x,y] of cells){if(!inB(x,y))continue;ctx.fillStyle=ok?'rgba(139,224,143,.65)':'rgba(255,90,80,.55)';ctx.fillRect(VX(x)+1,VY(y)+1,CELL-2,CELL-2);
@@ -811,7 +813,7 @@ function renderActions(){
  if(!humanTurn()||G.busy){a.innerHTML=`<button disabled>${isAI(G.turn)?'電腦思考中…':spectating()?'觀戰中':(online()&&G.turn!==G.me&&!G.over)?'對手的回合…':'請稍候…'}</button>`;return;}
  const P=G.P[G.turn];
  if(G.phase==='pick'){a.innerHTML=`<button class="main" onclick="openPick()">選 3 顆骰子擲</button>`;return;}
- if(G.phase==='place'||G.phase==='trap'||G.phase==='spell')return;
+ if(G.phase==='place'||G.phase==='trap'||G.phase==='spell'||G.phase==='spot')return;
  const canG=!G.gambled&&CRS.some(k=>P.pool[k]>=2);
  a.innerHTML=(canG?`<button onclick="openGamble()">金骰</button>`:'')+`<button class="main" onclick="endTurn()">結束回合</button>`;
 }
@@ -874,7 +876,7 @@ async function onTap(x,y){
  const m=monAt(x,y);
  if(!humanTurn()){if(m)showPanel(monInfo(m)+`<div class="row"><button onclick="hidePanel()">收起</button></div>`,m.y);return;}
  if(G.phase==='place'){G.place.ax=x;G.place.ay=y;snapPlace(G.place,'tap');placeSheet();return;}
- if(G.phase==='trap'){if(canTrapAt(G.turn,x,y)){setTrap(G.turn,x,y);G.phase='act';refresh();hint();}return;}
+ if(G.phase==='spot'&&G.spot){const S=G.spot;if(S.cells.some(c=>c[0]===x&&c[1]===y)){G.spot=null;G.phase='act';summon(G.turn,S.die,S.cells,S.ax,S.ay,S.ik,[x,y]);refresh();hint();layout();}return;}
  if(G.phase==='spell'){const t=m&&HL&&HL.spell&&HL.spell.find(c=>c.x===x&&c.y===y)?m:null;
   if(t){const a=G.sel;G.phase='act';G.busy=true;hidePanel();refresh();HOOK.fx({t:'zap',x:a.x,y:a.y});await doAttack(a,t,true);G.busy=false;afterAction();}return;}
  if(G.phase!=='act'){if(m)showPanel(monInfo(m)+`<div class="row"><button onclick="hidePanel()">收起</button></div>`,m.y);return;}
@@ -1003,7 +1005,7 @@ function placeSheet(){
  closeSheet();
  const isItm=pl.kind==='summon'&&MON[G.P[G.turn].dice[pl.die].m].item;
  const title=pl.kind==='grow'?'工程巨像鋪出 3 格通道':isItm?`攤開道具骰，放「${ITEMS[pl.item].n}」`:`攤開 <b>${MON[G.P[G.turn].dice[pl.die].m].n}</b> 的骰子`;
- setMsg(`${title}：點棋盤換位置${pl.kind==='summon'?(isItm?'（蓋牌放在點的那格）':'（怪獸站在點的那格）'):''}。綠色能放，紅色不行（要貼著自己的主人或通道）。`);
+ setMsg(`${title}：點棋盤換位置${pl.kind==='summon'?(isItm?'（下一步再選蓋牌放哪格）':'（怪獸站在點的那格）'):''}。綠色能放，紅色不行（要貼著自己的主人或通道）。`);
  const a=$('actions');a.classList.add('multi');
  a.classList.remove('multi');a.innerHTML=(pl.kind==='summon'?`<button id="pNext">換形狀</button>`:'')+`<button id="pRot">轉向</button>
  <button class="main" id="pOK" ${ok?'':'disabled'}>${ok?'放這裡':'放不了'}</button><button id="pCancel">取消</button>`;
@@ -1012,10 +1014,14 @@ function placeSheet(){
  const done=()=>{G.place=null;G.phase='act';a.classList.remove('multi');refresh();hint();layout();};
  $('pCancel').onclick=done;
  $('pOK').onclick=()=>{const cells=absCells(rel,pl.ax,pl.ay);if(!canPlace(G.turn,cells))return;
+  if(isItm){G.spot={die:pl.die,cells,ax:pl.ax,ay:pl.ay,ik:pl.item,back:pl};G.place=null;G.phase='spot';spotSheet();return;}
   if(pl.kind==='summon')summon(G.turn,pl.die,cells,pl.ax,pl.ay,pl.item);else grow(pl.mon,cells);
   done();if(pl.kind==='grow'&&alive(pl.mon))selectMon(pl.mon);};
  computeHL();layout();
 }
+function spotSheet(){const S=G.spot;setMsg(`通道位置定好了。點<b>橘框</b>六格裡的任一格，放「${ITEMS[S.ik].n}」的蓋牌。`);
+ const a=$('actions');a.classList.remove('multi');a.innerHTML=`<button id="sBack">回上一步</button>`;
+ $('sBack').onclick=()=>{G.place=S.back;G.spot=null;G.phase='place';placeSheet();refresh();};computeHL();layout();}
 function startTrap(){G.phase='trap';G.sel=null;hidePanel();refresh();setMsg('點<b>橘框</b>的自己通道放陷阱（花 2 陷阱），對手踩到受 20。');
  $('actions').innerHTML=`<button id="tCancel">取消放陷阱</button>`;
  $('tCancel').onclick=()=>{G.phase='act';refresh();hint();};}
@@ -1073,7 +1079,7 @@ async function netInit(){if(NET.db)return;const a=await import(`https://www.gsta
 function rref(path,room){return NET.m.ref(NET.db,NODE+'/'+(room||NET.room)+(path?'/'+path:''));}
 function online(){return G&&G.mode==='online';}
 function netOff(){for(const f of NET.offs)try{f();}catch(e){}NET.offs=[];clearTimeout(NET.timer);}
-function snapState(){return {log:G.log,gid:G.gid,turn:G.turn,n:G.n,phase:['place','trap','spell'].includes(G.phase)?'act':G.phase,tiles:G.tiles,sticky:G.sticky,trap:G.trap,items:G.items,grav:G.grav,mons:G.mons,uid:G.uid,over:G.over,revealed:G.revealed,P:G.P,rolled:G.rolled,gambled:G.gambled};}
+function snapState(){return {log:G.log,gid:G.gid,turn:G.turn,n:G.n,phase:['place','trap','spell','spot'].includes(G.phase)?'act':G.phase,tiles:G.tiles,sticky:G.sticky,trap:G.trap,items:G.items,grav:G.grav,mons:G.mons,uid:G.uid,over:G.over,revealed:G.revealed,P:G.P,rolled:G.rolled,gambled:G.gambled};}
 function pushNow(){if(!online()||!NET.room)return Promise.resolve();clearTimeout(NET.timer);NET.timer=null;NET.seq++;
  const ev=NET.evq.splice(0);return NET.m.set(rref('s'),{by:NET.cid,seq:NET.seq,st:JSON.stringify(snapState()),ev:JSON.stringify(ev),t:Date.now()}).catch(e=>setMsg('連線出錯：'+e.message));}
 function pushState(){if(!online()||G.turn!==G.me||NET.timer)return;NET.timer=setTimeout(pushNow,120);}
