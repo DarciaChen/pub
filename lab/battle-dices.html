@@ -139,7 +139,7 @@ const CAP=10, TURN_CAP=100, TRAP_DMG=20;
 const MON={
  slime:{n:'奈米凝膠蟲',lv:1,atk:10,def:10,hp:10,f:'SSSSTM',sk:'被打倒時漏出黏膠，敵人走進去要多花 1 移動。'},
  acorn:{n:'街頭改造鼠',lv:1,atk:20,def:0,hp:10,f:'SSSSAM',sk:'沒有特技，最便宜的打手。'},
- firefly:{n:'偵察無人機蜂',lv:1,atk:10,def:0,hp:10,fly:1,skc:1,f:'SSSSMX',sk:'會飛：每格 2 移動，可越過怪獸，但一樣會觸發道具，只能跟會飛的怪互打。特技 1 魔法：看穿對手現在所有的蓋牌（之後新放的要再看一次），每回合可以用。'},
+ firefly:{n:'偵察無人機蜂',lv:1,atk:10,def:0,hp:10,fly:1,skc:1,f:'SSSSMX',sk:'會飛：每格 2 移動，不能穿過敵方怪獸，經過蓋牌一樣會觸發，只能跟會飛的怪互打。特技 1 魔法：看穿對手現在所有的蓋牌（之後新放的要再看一次），每回合可以用。'},
  hedgehog:{n:'刺甲穿山甲',lv:2,atk:20,def:20,hp:20,f:'SSSDAT',sk:'被近身攻擊時，反刺攻擊者 10。'},
  mushroom:{n:'電弧蠍',lv:2,atk:10,def:10,hp:20,skc:2,f:'SSSXTM',sk:'特技 2 魔法：尾巴放電打 2 格內一隻敵人 20（可被防禦），算這回合的攻擊。'},
  mole:{n:'鑽頭鼴鼠',lv:2,atk:20,def:10,hp:20,tun:1,f:'SSSMMA',sk:'鑽地：移動時可以穿過敵人，經過蓋牌不會觸發，停在上面才會。'},
@@ -261,7 +261,7 @@ function reach(m,budget,avoid){
  while(q.length){
   q.sort((a,b)=>a[0]-b[0]);const [u,x,y]=q.shift();if(u>dist[y][x])continue;if((x!==m.x||y!==m.y)&&itemAt(x,y)&&!d.tun)continue; // 蓋牌會讓怪停下（鑽地怪穿過不觸發）
   for(const [dx,dy] of D4){const nx=x+dx,ny=y+dy;if(!inB(nx,ny)||G.tiles[ny][nx]<0)continue;
-   const oc=monAt(nx,ny);if(oc&&oc.o!==m.o&&!d.fly&&!d.tun)continue;
+   const oc=monAt(nx,ny);if(oc&&oc.o!==m.o&&!d.tun)continue;
    let c=stepUnits(m);if(!d.fly&&G.sticky[ny][nx]>=0&&G.sticky[ny][nx]!==m.o)c+=2;
    const kt=knownTrap(m.o,nx,ny)?1:0;if(avoid&&kt)continue;
    const nu=u+c,nt=tc[y][x]+kt;if(nu>maxU||nu>dist[ny][nx]||(nu===dist[ny][nx]&&nt>=tc[ny][nx]))continue;dist[ny][nx]=nu;tc[ny][nx]=nt;prev[ny][nx]=[x,y];q.push([nu,nx,ny]);}
@@ -288,7 +288,7 @@ function allPaths(m,tx,ty,limit){
   if(x===tx&&y===ty){const k=cur.map(c=>c.join(',')).join(';');if(!seen.has(k)){seen.add(k);out.push({path:cur.map(c=>c.slice()),units:u,traps:kt});}return;}
   if(cur.length&&itemAt(x,y)&&!d.tun)return; // 踩到蓋牌會停下，後面走不到
   for(const [dx,dy] of D4.slice().sort((p,q)=>man(x+p[0],y+p[1],tx,ty)-man(x+q[0],y+q[1],tx,ty))){const nx=x+dx,ny=y+dy;if(!inB(nx,ny)||vis[ny][nx]||G.tiles[ny][nx]<0)continue;
-   const oc=monAt(nx,ny);if(oc&&oc.o!==m.o&&!d.fly&&!d.tun)continue;
+   const oc=monAt(nx,ny);if(oc&&oc.o!==m.o&&!d.tun)continue;
    const nu=u+step(nx,ny);if(nu>maxU)continue;
    const lb=man(nx,ny,tx,ty)*stepUnits(m);if(nu+lb>maxU)continue;
    vis[ny][nx]=true;cur.push([nx,ny]);dfs(nx,ny,nu,kt+(knownTrap(m.o,nx,ny)?1:0));cur.pop();vis[ny][nx]=false;}
@@ -1075,7 +1075,7 @@ function openHelp(){
  <li>其他面存成紋章（每種最多 10）：${crestImg('M')}移動 每格 1 個、${crestImg('A')}攻擊 打相鄰敵人花 1 個、${crestImg('D')}防禦 被打時擋、${crestImg('X')}魔法 放特技、${crestImg('T')}陷阱 之後用來發動反制能力（現在可以拿去賭金骰）。</li>
  <li>怪獸只能走在通道上（雙方的都行）。每隻每回合可以先移動再攻擊一次。有兩條以上的路能到同一格時，可以選路線。</li>
  <li>道具骰（1、2、3 級各一顆）：召喚成功時挑一張同等級的道具卡，蓋著放在通道上。對手只看到蓋牌，雙方的怪走到上面都會停下並觸發，然後卡片消失。點蓋牌可以看說明。</li>
- <li>會飛：每格花 2 個移動，可以越過敵方怪獸，但一樣會觸發蓋牌，不怕黏膠。飛行怪只跟飛行怪互打（地面怪打不到牠，牠也打不到地面怪），但可以打主人，魔法也打得到牠。</li>
+ <li>會飛：每格花 2 個移動，不能穿過敵方怪獸，經過蓋牌一樣會觸發，不怕黏膠。飛行怪只跟飛行怪互打（地面怪打不到牠，牠也打不到地面怪），但可以打主人，魔法也打得到牠。</li>
  <li>主人：旁邊有敵人時，點自己的主人可以花 1 攻擊反擊一次（打 10，不能被防禦），每回合一次。</li>
  <li>鑽地：經過蓋牌不會觸發，停在上面才會。</li>
  <li>防禦時傷害＝攻擊減防禦；不防禦就吃滿攻擊。血歸零退場。</li>
