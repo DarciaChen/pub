@@ -1056,7 +1056,7 @@ function placeSheet(){
  closeSheet();
  const isItm=pl.kind==='summon'&&MON[G.P[G.turn].dice[pl.die].m].item;
  const title=pl.kind==='grow'?'工程巨像鋪出 3 格通道':isItm?`攤開道具骰，放「${ITEMS[pl.item].n}」`:`攤開 <b>${MON[G.P[G.turn].dice[pl.die].m].n}</b> 的骰子`;
- setMsg(`${title}：點棋盤換位置${pl.kind==='summon'?(isItm?'（下一步再選蓋牌放哪格）':'（怪獸站在點的那格）'):''}。綠色能放，紅色不行（要貼著自己的主人或通道）。`);
+ setMsg(`${title}：點棋盤換位置${pl.kind==='summon'?(isItm?(ITEMS[pl.item]&&ITEMS[pl.item].now?'（放下就立刻啟動）':'（下一步再選蓋牌放哪格）'):'（怪獸站在點的那格）'):''}。綠色能放，紅色不行（要貼著自己的主人或通道）。`);
  const a=$('actions');a.classList.add('multi');
  a.classList.remove('multi');a.innerHTML=(pl.kind==='summon'?`<button id="pNext">換形狀</button>`:'')+`<button id="pRot">轉向</button>
  <button class="main" id="pOK" ${ok?'':'disabled'}>${ok?'放這裡':'放不了'}</button><button id="pCancel">取消</button>`;
