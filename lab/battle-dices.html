@@ -164,7 +164,7 @@ const ITEMS={
  tsteal:{n:'陷阱紋章竊取',lv:1,bad:1,d:'踩到的那一方少 1 個陷阱紋章。'},
  xsteal:{n:'魔法紋章竊取',lv:1,bad:1,d:'踩到的那一方少 1 個魔法紋章。'},
  heal:{n:'修復奈米包',lv:2,bad:0,d:'踩到的怪回 20 血（不超過上限）。'},
- grav:{n:'重力場',lv:2,bad:1,d:'從這回合起 4 個回合（雙方各 2），所有怪的移動花費加倍。'},
+ grav:{n:'重力場',lv:2,bad:1,now:1,d:'召喚時立刻啟動，之後整場所有怪的移動花費加倍。'},
  revive:{n:'重啟協定',lv:2,bad:0,d:'踩到的那一方復活最近一隻被打倒的怪，出現在旁邊的空通道。'},
  mine:{n:'爆破地雷',lv:3,bad:1,d:'踩到的怪受 20 傷害。'},
  portal:{n:'傳送門',lv:3,bad:1,d:'踩到的怪被傳回牠自己主人旁邊最近的空通道。'}
@@ -202,7 +202,7 @@ function inB(x,y){return x>=0&&y>=0&&x<W&&y<H;}
 function validDeck(d){return Array.isArray(d)&&d.length===15&&d.every(k=>MON[k])&&d.filter(k=>MON[k].lv===4).length<=3;}
 function mkP(i,deck){const dk=validDeck(deck)?deck:DECK;return {i,dm:{x:5,y:i?0:H-1},hp:3,pool:{M:0,A:0,D:0,X:0,T:0},dice:dk.map((m,k)=>({id:k,m,used:false})),summons:0,lvSum:0,dead:[]};}
 function newGame(mode,decks){decks=decks||[];
- G={mode,turn:0,n:0,phase:'pick',tiles:grid(-1),sticky:grid(-1),trap:grid(-1),mons:[],uid:1,over:null,revealed:[false,false],items:[],grav:0,P:[mkP(0,decks[0]),mkP(1,decks[1])],rolled:null,gambled:false,sel:null,place:null,busy:false,log:[],gid:Math.random().toString(36).slice(2,8)};
+ G={mode,turn:0,n:0,phase:'pick',tiles:grid(-1),sticky:grid(-1),trap:grid(-1),mons:[],uid:1,over:null,revealed:[false,false],items:[],grav:0,gravP:false,P:[mkP(0,decks[0]),mkP(1,decks[1])],rolled:null,gambled:false,sel:null,place:null,busy:false,log:[],gid:Math.random().toString(36).slice(2,8)};
  for(const P of G.P)G.tiles[P.dm.y][P.dm.x]=-2;
  if(typeof DEBUG!=='undefined'&&DEBUG)for(const k of CRS)G.P[0].pool[k]=6;
 }
@@ -252,6 +252,8 @@ function summon(p,dieId,cells,ax,ay,ik,spot){
  const P=G.P[p],d=P.dice[dieId];d.used=true;
  for(const [x,y] of cells)G.tiles[y][x]=p;
  const md=MON[d.m];
+ if(md.item&&ITEMS[ik||itemKinds(md.lv)[0]].now){const k=ik||itemKinds(md.lv)[0];if(k==='grav')G.gravP=true;
+  HOOK.fx({t:'summon',x:ax,y:ay,cells:cells.map(c=>[c[0],c[1]]),uid:-1});HOOK.fx({t:'txt',x:ax,y:ay,s:ITEMS[k].n,c:'#ffb14a'});HOOK.log((p?'橘隊':'藍隊')+'召喚了道具「'+ITEMS[k].n+'」，立刻啟動：'+ITEMS[k].d.replace('召喚時立刻啟動，',''));return null;}
  if(md.item){const k=ik||itemKinds(md.lv)[0];const sp=spot||[ax,ay];G.items.push({x:sp[0],y:sp[1],o:p,k,id:G.uid++});
   HOOK.fx({t:'summon',x:ax,y:ay,cells:cells.map(c=>[c[0],c[1]]),uid:-1});HOOK.log((p?'橘隊':'藍隊')+'放了一張蓋牌');return null;}
  const m={uid:G.uid++,m:d.m,o:p,x:ax,y:ay,hp:md.hp,moved:false,attacked:false,skill:false};
@@ -260,7 +262,7 @@ function summon(p,dieId,cells,ax,ay,ik,spot){
  if(md.bon){addCrest(P,md.bon,1);HOOK.log(md.n+' 送了 1 個'+CRN[md.bon]+'紋章');}
  return m;
 }
-function stepUnits(m){const d=MON[m.m];const g=G.grav>0?2:1;if(isFly(m)||d.slow)return 4*g;if(m.m==='fox'||d.fast)return 1*g;return 2*g;}
+function stepUnits(m){const d=MON[m.m];const g=(G.grav>0||G.gravP)?2:1;if(isFly(m)||d.slow)return 4*g;if(m.m==='fox'||d.fast)return 1*g;return 2*g;}
 function seenBy(it,p){return it.o===p||!!(it.sb&&it.sb[p]);}
 function knownTrap(p,x,y){const it=itemAt(x,y);if(!it)return false;if(seenBy(it,p))return !!ITEMS[it.k].bad;return true;}
 function reach(m,budget,avoid){
@@ -862,7 +864,7 @@ function hint(){
  if(!G||G.over)return;
  if(!humanTurn()){setMsg(online()&&!spectating()&&!NET.peerOn?'對手暫時離線，回來後會接著打。':`<b>${pname(G.turn)}</b>的回合…`);return;}
  if(G.phase==='pick')setMsg('挑 3 顆骰子擲。擲出 <b>2 顆同等級的召喚</b>就能召喚。');
- else if(G.phase==='act')setMsg((G.P[G.turn].dice.length&&G.mons.some(m=>m.o===G.turn)?'點自己的怪獸：黃格是能走的地方（數字是要花的移動），紅框可以攻擊。':'這回合沒有怪獸可以動，可以結束回合。')+(G.grav>0?`（重力場還有 ${G.grav} 回合，移動花費加倍）`:''));
+ else if(G.phase==='act')setMsg((G.P[G.turn].dice.length&&G.mons.some(m=>m.o===G.turn)?'點自己的怪獸：黃格是能走的地方（數字是要花的移動），紅框可以攻擊。':'這回合沒有怪獸可以動，可以結束回合。')+(G.gravP?'（重力場啟動中，整場移動花費加倍）':G.grav>0?`（重力場還有 ${G.grav} 回合，移動花費加倍）`:''));
 }
 
 /* ---- panel (monster info / confirm) ---- */
@@ -1036,7 +1038,7 @@ function startPlace(dieId,ik){
  G.place={kind:'summon',die:dieId,item:ik,ni:b.ni,vi:b.vi,ax:b.ax,ay:b.ay};G.phase='place';G.busy=false;placeSheet();refresh();
 }
 function openItemChoice(dieId){const md=MON[G.P[G.turn].dice[dieId].m];
- openSheet(`<h3>挑一張 ${md.lv} 級道具卡</h3><div class="sub">蓋著放在通道上，對手只看到一張蓋牌。雙方的怪踩到都會觸發，然後卡片消失。</div><div class="mlist">${itemKinds(md.lv).map(k=>`<div class="mi" data-k="${k}" style="cursor:pointer"><img class="px" src="${spriteURL('card_'+G.turn)}" style="width:40px;height:40px"><div class="x"><b>${ITEMS[k].n}</b>${ITEMS[k].bad?'':' <span style="color:#8cffb0;font-size:12px">好處</span>'}<br>${ITEMS[k].d}</div></div>`).join('')}</div><div class="row" style="margin-top:8px"><button id="iBack">不放了</button></div>`);
+ openSheet(`<h3>挑一張 ${md.lv} 級道具卡</h3><div class="sub">蓋著放在通道上，對手只看到一張蓋牌。雙方的怪踩到都會觸發，然後卡片消失（重力場例外：召喚時立刻啟動，整場有效）。</div><div class="mlist">${itemKinds(md.lv).map(k=>`<div class="mi" data-k="${k}" style="cursor:pointer"><img class="px" src="${spriteURL('card_'+G.turn)}" style="width:40px;height:40px"><div class="x"><b>${ITEMS[k].n}</b>${ITEMS[k].bad?'':' <span style="color:#8cffb0;font-size:12px">好處</span>'}<br>${ITEMS[k].d}</div></div>`).join('')}</div><div class="row" style="margin-top:8px"><button id="iBack">不放了</button></div>`);
  document.querySelectorAll('.mi[data-k]').forEach(el=>el.onclick=()=>{closeSheet();startPlace(dieId,el.dataset.k);});
  $('iBack').onclick=()=>{G.phase='act';G.busy=false;closeSheet();refresh();hint();};}
 function plVars(pl){return pl.kind==='grow'?I3V:NETV[pl.ni];}
@@ -1063,6 +1065,7 @@ function placeSheet(){
  const done=()=>{G.place=null;G.phase='act';a.classList.remove('multi');refresh();hint();layout();};
  $('pCancel').onclick=done;
  $('pOK').onclick=()=>{const cells=absCells(rel,pl.ax,pl.ay);if(!canPlace(G.turn,cells))return;
+  if(isItm&&ITEMS[pl.item]&&ITEMS[pl.item].now){summon(G.turn,pl.die,cells,pl.ax,pl.ay,pl.item);done();return;}
   if(isItm){G.spot={die:pl.die,cells,ax:pl.ax,ay:pl.ay,ik:pl.item,back:pl};G.place=null;G.phase='spot';spotSheet();return;}
   if(pl.kind==='summon')summon(G.turn,pl.die,cells,pl.ax,pl.ay,pl.item);else grow(pl.mon,cells);
   done();if(pl.kind==='grow'&&alive(pl.mon))selectMon(pl.mon);};
@@ -1117,7 +1120,7 @@ function openHelp(){
  <li>擲出 <b>2 顆以上同等級的召喚（黃星）</b>就能召喚其中一隻，可以先點骰子看介紹再決定。那顆骰子攤成 6 格通道，要貼著自己的主人或自己的通道。</li>
  <li>其他面存成紋章（每種最多 10）：${crestImg('M')}移動 每格 1 個、${crestImg('A')}攻擊 打相鄰敵人花 1 個、${crestImg('D')}防禦 被打時擋、${crestImg('X')}魔法 放特技、${crestImg('T')}陷阱 用來發動反制能力，也可以賭金骰。</li>
  <li>怪獸只能走在通道上（雙方的都行）。每隻每回合可以先移動再攻擊一次。有兩條以上的路能到同一格時，可以選路線。</li>
- <li>道具骰（1、2、3 級各一顆）：召喚成功時挑一張同等級的道具卡，蓋著放在通道上。對手只看到蓋牌，雙方的怪走到上面都會停下並觸發，然後卡片消失。點蓋牌可以看說明。</li>
+ <li>道具骰（1、2、3 級各一顆）：召喚成功時挑一張同等級的道具卡，蓋著放在通道上。對手只看到蓋牌，雙方的怪走到上面都會停下並觸發，然後卡片消失。重力場例外：召喚時立刻啟動，之後整場移動花費加倍。點蓋牌可以看說明。</li>
  <li>會飛：每格花 2 個移動，不能穿過敵方怪獸，經過蓋牌一樣會觸發，不怕黏膠。飛行怪只跟飛行怪互打（地面怪打不到牠，牠也打不到地面怪），但可以打主人，魔法也打得到牠。</li>
  <li>主人：旁邊有敵人時，點自己的主人可以花 1 攻擊反擊一次（打 10，不能被防禦），每回合一次。</li>
  <li>鑽地：經過蓋牌不會觸發，停在上面才會。</li>
@@ -1143,7 +1146,7 @@ async function netInit(){if(NET.db)return;const a=await import(`https://www.gsta
 function rref(path,room){return NET.m.ref(NET.db,NODE+'/'+(room||NET.room)+(path?'/'+path:''));}
 function online(){return G&&G.mode==='online';}
 function netOff(){for(const f of NET.offs)try{f();}catch(e){}NET.offs=[];clearTimeout(NET.timer);}
-function snapState(){return {log:G.log,gid:G.gid,turn:G.turn,n:G.n,phase:['place','trap','spell','spot'].includes(G.phase)?'act':G.phase,tiles:G.tiles,sticky:G.sticky,trap:G.trap,items:G.items,grav:G.grav,mons:G.mons,uid:G.uid,over:G.over,revealed:G.revealed,P:G.P,rolled:G.rolled,gambled:G.gambled};}
+function snapState(){return {log:G.log,gid:G.gid,turn:G.turn,n:G.n,phase:['place','trap','spell','spot'].includes(G.phase)?'act':G.phase,tiles:G.tiles,sticky:G.sticky,trap:G.trap,items:G.items,grav:G.grav,gravP:G.gravP,mons:G.mons,uid:G.uid,over:G.over,revealed:G.revealed,P:G.P,rolled:G.rolled,gambled:G.gambled};}
 function pushNow(){if(!online()||!NET.room)return Promise.resolve();clearTimeout(NET.timer);NET.timer=null;NET.seq++;
  const ev=NET.evq.splice(0);return NET.m.set(rref('s'),{by:NET.cid,seq:NET.seq,st:JSON.stringify(snapState()),ev:JSON.stringify(ev),t:Date.now()}).catch(e=>setMsg('連線出錯：'+e.message));}
 function pushState(){if(!online()||G.turn!==G.me||NET.timer)return;NET.timer=setTimeout(pushNow,120);}
